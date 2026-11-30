@@ -8,6 +8,12 @@ use Illuminate\Http\Request;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(web: __DIR__.'/../routes/web.php', commands: __DIR__.'/../routes/console.php', health: '/up')
     ->withMiddleware(function (Middleware $middleware): void {
+improve/project-quality-baseline
+        $middleware->alias([
+            'admin' => App\Http\Middleware\EnsureAdminAuthenticated::class,
+            'inventory.role' => App\Http\Middleware\EnsureInventoryRole::class,
+        ]);
+
         // Codespaces serves the application through a forwarded HTTPS proxy.
         // Trust forwarded host/protocol headers so Laravel generates links and
         // redirects using the public Codespaces URL instead of localhost.
@@ -20,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $middleware->alias(['admin' => App\Http\Middleware\EnsureAdminAuthenticated::class]);
+ main
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Laravel registra el manejo estándar de excepciones.
