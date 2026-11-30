@@ -23,14 +23,9 @@ class ProductController extends Controller
             ->with(['supplier:id,name', 'categoryRecord:id,name'])
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
                 $query->where('name', 'like', "%{$search}%")
-
                     ->orWhere('sku', 'like', "%{$search}%")
                     ->orWhere('category', 'like', "%{$search}%")
                     ->orWhereHas('supplier', fn ($supplierQuery) => $supplierQuery->where('name', 'like', "%{$search}%"));
-
-                    ->orWhere('category', 'like', "%{$search}%")
-                    ->orWhere('sku', 'like', "%{$search}%");
-
             }))
             ->orderBy('name')
             ->paginate(12)
