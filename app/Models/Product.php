@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
-improve/project-quality-baseline
     protected $fillable = [
         'sku',
         'name',
@@ -21,8 +20,6 @@ improve/project-quality-baseline
         'sale_price',
     ];
 
-    protected $fillable = ['sku', 'name', 'category', 'stock', 'minimum_stock', 'buy_price', 'sale_price'];
-main
 
     protected function casts(): array
     {
