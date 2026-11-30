@@ -6,11 +6,7 @@
     <meta name="theme-color" content="#101312">
     <meta name="description" content="Inventario WM: una forma clara y sencilla de llevar el control de tu tienda.">
     <title>@yield('title', 'Inventario WM')</title>
- backup/redesign-industrial-dark-before-integration-20261130
-    <link rel="stylesheet" href="/css/app.css?v=industrial-dark-2">
-
-    <link rel="stylesheet" href="/css/app.css?v=industrial-dark-2-login-contrast">
-main
+    <link rel="stylesheet" href="/css/app.css?v=industrial-dark-3-table-contrast-main-20261130">
 </head>
 <body class="@if (session('inventory_authenticated') || session('admin_authenticated')) app-shell @else auth-shell @endif">
     @if (session('inventory_authenticated') || session('admin_authenticated'))
