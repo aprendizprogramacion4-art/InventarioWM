@@ -25,7 +25,7 @@
 
 <div class="section-kicker"><span>02</span><span>Operación diaria</span><i></i></div>
 <div class="columns operation-grid">
-improve/project-quality-baseline
+
     @if (session('inventory_role') === 'admin' || session('admin_authenticated'))
         <section class="panel panel-form panel-create">
             <div class="panel-heading"><div class="panel-heading-icon">＋</div><div><p class="eyebrow">Ampliar catálogo</p><h2>Nuevo producto</h2></div></div>
@@ -44,40 +44,6 @@ improve/project-quality-baseline
             </form>
         </section>
     @endif
-
-    <section class="panel panel-form panel-create">
-        <div class="panel-heading">
-            <div class="panel-heading-icon">＋</div>
-            <div><p class="eyebrow">Ampliar catálogo</p><h2>Nuevo producto</h2></div>
-        </div>
-        <p class="panel-description">Agrega un artículo y define sus valores iniciales.</p>
-        <form method="POST" action="{{ route('products.store') }}" class="form-grid">
-            @csrf
-            <label class="field-wide">Nombre del producto
-                <input name="name" value="{{ old('name') }}" required maxlength="150" placeholder="Ej. Café molido 500 g">
-            </label>
-            <label class="field-wide">Código SKU <span class="muted">(opcional)</span>
-                <input name="sku" value="{{ old('sku') }}" maxlength="40" placeholder="Ej. CAF-500 o déjalo vacío para generarlo automáticamente">
-            </label>
-            <label>Categoría
-                <input name="category" value="{{ old('category') }}" placeholder="General">
-            </label>
-            <label>Existencia inicial
-                <input type="number" name="stock" value="{{ old('stock', 0) }}" min="0" required>
-            </label>
-            <label>Stock mínimo
-                <input type="number" name="minimum_stock" value="{{ old('minimum_stock', 5) }}" min="0" required>
-            </label>
-            <label>Precio de compra
-                <input type="number" name="buy_price" value="{{ old('buy_price', 0) }}" min="0" step="0.01" required>
-            </label>
-            <label>Precio de venta
-                <input type="number" name="sale_price" value="{{ old('sale_price', 0) }}" min="0" step="0.01" required>
-            </label>
-            <button class="button button-dark" type="submit">Guardar producto <span aria-hidden="true">↗</span></button>
-        </form>
-    </section>
-main
 
     <section class="panel panel-form panel-movement">
         <div class="panel-heading"><div class="panel-heading-icon icon-orange">⇄</div><div><p class="eyebrow">Actualizar existencias</p><h2>Registrar movimiento</h2></div></div>
@@ -104,7 +70,7 @@ main
             @if ($search !== '')<a class="button quiet" href="{{ route('dashboard') }}">Limpiar</a>@endif
         </form>
     </div>
-improve/project-quality-baseline
+
     <div class="table-scroll"><table>
         <thead><tr><th scope="col">SKU</th><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col">Proveedor</th><th scope="col">Existencia</th><th scope="col">Estado</th><th scope="col">Mínimo</th><th scope="col">Compra</th><th scope="col">Venta</th>@if (session('inventory_role') === 'admin' || session('admin_authenticated'))<th scope="col">Acciones</th>@endif</tr></thead>
         <tbody>
@@ -124,41 +90,6 @@ improve/project-quality-baseline
     </table></div>
 
 
-    <div class="table-scroll">
-        <table>
-            <thead><tr>
-                <th scope="col">Código</th><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col">Existencia</th><th scope="col">Estado</th><th scope="col">Mínimo</th><th scope="col">Compra</th><th scope="col">Venta</th><th scope="col">Acciones</th>
-            </tr></thead>
-            <tbody>
-                @forelse ($products as $product)
-                    @php
-                        $status = $product->stock <= $product->minimum_stock ? 'Reponer' : 'Disponible';
-                        $statusClass = $product->stock <= $product->minimum_stock ? 'badge-warning' : 'badge-good';
-                    @endphp
-                    <tr>
-                        <td><code>{{ $product->sku }}</code></td>
-                        <td><strong class="product-name">{{ $product->name }}</strong></td>
-                        <td><span class="category-label">{{ $product->category }}</span></td>
-                        <td><strong>{{ $product->stock }}</strong></td>
-                        <td><span class="badge {{ $statusClass }}"><i></i>{{ $status }}</span></td>
-                        <td>{{ $product->minimum_stock }}</td>
-                        <td>${{ number_format((float) $product->buy_price, 2) }}</td>
-                        <td>${{ number_format((float) $product->sale_price, 2) }}</td>
-                        <td class="actions">
-                            <a href="{{ route('products.edit', $product) }}">Editar</a>
-                            <form method="POST" action="{{ route('products.destroy', $product) }}" onsubmit="return confirm('¿Seguro que deseas eliminar este producto?')">
-                                @csrf @method('DELETE')
-                                <button class="text-danger" type="submit">Eliminar</button>
-                            </form>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="9" class="empty"><span class="empty-mark">▦</span><strong>No hay productos para mostrar.</strong><span>Prueba con otra búsqueda o agrega un producto nuevo.</span></td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-main
     {{ $products->links() }}
 </section>
 
