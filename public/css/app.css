@@ -705,3 +705,20 @@ code { color: #ffad80; background: #30251f; }
     color: var(--empty-icon-color);
     font-size: 24px;
 }
+
+
+/* Fix Chrome credential autofill without changing the login field theme. */
+.login-panel input:-webkit-autofill,
+.login-panel input:-webkit-autofill:hover,
+.login-panel input:-webkit-autofill:focus,
+.login-panel input:-webkit-autofill:active {
+    -webkit-text-fill-color: #eef0eb;
+    -webkit-box-shadow: 0 0 0 1000px #111614 inset;
+    box-shadow: 0 0 0 1000px #111614 inset;
+    caret-color: var(--orange);
+}
+.login-panel input:autofill {
+    -webkit-text-fill-color: #eef0eb;
+    box-shadow: 0 0 0 1000px #111614 inset;
+    caret-color: var(--orange);
+}
