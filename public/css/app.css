@@ -621,8 +621,6 @@ code { color: #ffad80; background: #30251f; }
     .stat:hover { transform: translateY(-2px); border-color: #59655d; }
 }
 
-
-fix/login-autofill-contrast
 /* Ajuste de contraste para credenciales y autocompletado del navegador. */
 .login-panel input {
     color: #eef0eb;
@@ -721,52 +719,7 @@ fix/login-autofill-contrast
 }
 
 
-backup/redesign-industrial-dark-before-integration-20261130
-/* Fix Chrome credential autofill without changing the login field theme. */
-main
-.login-panel input:-webkit-autofill,
-.login-panel input:-webkit-autofill:hover,
-.login-panel input:-webkit-autofill:focus,
-.login-panel input:-webkit-autofill:active {
-    -webkit-text-fill-color: #eef0eb;
-    -webkit-box-shadow: 0 0 0 1000px #111614 inset;
-    box-shadow: 0 0 0 1000px #111614 inset;
-    caret-color: var(--orange);
-}
-.login-panel input:autofill {
-    -webkit-text-fill-color: #eef0eb;
-    box-shadow: 0 0 0 1000px #111614 inset;
-    caret-color: var(--orange);
-fix/login-autofill-contrast
 
-
-/* Inicio de sesión: texto legible y foco visible en todos los estados. */
-.login-panel input {
-    color: #eef0eb;
-    caret-color: var(--orange);
-    color-scheme: dark;
-    background-color: #111614;
-}
-.login-panel input::placeholder {
-    color: #929a94;
-    opacity: 1;
-}
-
-/* Contraste legible cuando el navegador autocompleta las credenciales. */
-.login-panel input:is(:autofill, :-webkit-autofill) {
-    color-scheme: light;
-    color: #20332b;
-    -webkit-text-fill-color: #20332b;
-    caret-color: #20332b;
-    border-color: var(--orange);
-    box-shadow: inset 0 0 0 1000px #fffef9;
-}
-.login-panel input:is(:autofill, :-webkit-autofill):focus-visible {
-    outline: 2px solid rgb(255 120 62 / 35%);
-    outline-offset: 2px;
-main
-main
-}
 
 /* FIX DEFINITIVO DE SUPERFICIES DE TABLA — aplicado en main.
    El color se asigna también a cada celda (no solo a la fila), para que
