@@ -622,10 +622,9 @@ code { color: #ffad80; background: #30251f; }
 }
 
 
-/* Ajuste de contraste para credenciales y autocompletado del navegador. */
+/* Inicio de sesión: texto legible y foco visible en todos los estados. */
 .login-panel input {
     color: #eef0eb;
-    -webkit-text-fill-color: #eef0eb;
     caret-color: var(--orange);
     color-scheme: dark;
     background-color: #111614;
@@ -634,17 +633,22 @@ code { color: #ffad80; background: #30251f; }
     color: #929a94;
     opacity: 1;
 }
-.login-panel input:-webkit-autofill,
-.login-panel input:-webkit-autofill:hover,
-.login-panel input:-webkit-autofill:focus,
-.login-panel input:-webkit-autofill:active {
-    -webkit-text-fill-color: #eef0eb;
-    -webkit-box-shadow: 0 0 0 1000px #111614 inset;
-    box-shadow: 0 0 0 1000px #111614 inset;
-    caret-color: var(--orange);
+
+/*
+ * Los navegadores pueden aplicar sus propios colores al autocompletar.
+ * En ese estado usamos una superficie clara y texto oscuro para mantener
+ * el contraste incluso cuando el navegador conserva su fondo nativo.
+ * :is() permite que cada motor ignore el selector que no reconoce.
+ */
+.login-panel input:is(:autofill, :-webkit-autofill) {
+    color-scheme: light;
+    color: #20332b;
+    -webkit-text-fill-color: #20332b;
+    caret-color: #20332b;
+    border-color: var(--orange);
+    box-shadow: inset 0 0 0 1000px #fffef9;
 }
-.login-panel input:autofill {
-    -webkit-text-fill-color: #eef0eb;
-    box-shadow: 0 0 0 1000px #111614 inset;
-    caret-color: var(--orange);
+.login-panel input:is(:autofill, :-webkit-autofill):focus-visible {
+    outline: 2px solid rgb(255 120 62 / 35%);
+    outline-offset: 2px;
 }
