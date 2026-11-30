@@ -732,3 +732,62 @@ code { color: #ffad80; background: #30251f; }
     outline: 2px solid rgb(255 120 62 / 35%);
     outline-offset: 2px;
 }
+
+/* FIX GLOBAL DE CONTRASTE — inventario, movimientos y reportes.
+   Se aplican superficies explícitas para evitar que el navegador o
+   estilos heredados de tablas vuelvan a pintar el contenido de blanco. */
+.app-shell .table-scroll {
+    background: #171d1a !important;
+    border-color: #354139 !important;
+}
+.app-shell .table-scroll table {
+    background: #171d1a !important;
+    color: #d8e0d9 !important;
+}
+.app-shell .table-scroll thead,
+.app-shell .table-scroll thead tr,
+.app-shell .table-scroll thead th {
+    background: #202724 !important;
+    color: #c0c9c1 !important;
+    border-color: #3b4540 !important;
+}
+.app-shell .table-scroll tbody {
+    background: #171d1a !important;
+}
+.app-shell .table-scroll tbody tr,
+.app-shell .table-scroll tbody tr:nth-child(odd) {
+    background: #1b211e !important;
+}
+.app-shell .table-scroll tbody tr:nth-child(even) {
+    background: #202724 !important;
+}
+.app-shell .table-scroll tbody td {
+    background-color: transparent !important;
+    color: #d8e0d9 !important;
+    border-color: #354139 !important;
+}
+.app-shell .table-scroll tbody td strong,
+.app-shell .table-scroll tbody td .product-name {
+    color: #f0f2ed !important;
+}
+.app-shell .table-scroll tbody tr:hover,
+.app-shell .table-scroll tbody tr:nth-child(even):hover {
+    background: #29332d !important;
+}
+.app-shell .table-scroll tbody td.empty,
+.app-shell .table-scroll tbody td[colspan].empty,
+.app-shell .table-scroll .empty-state,
+.app-shell .table-scroll .empty-state-wrapper {
+    background: #171d1a !important;
+    color: #b9c3bb !important;
+}
+.app-shell .table-scroll tbody td.empty strong,
+.app-shell .table-scroll .empty-state strong,
+.app-shell .table-scroll .empty-state-wrapper strong {
+    color: #f0f2ed !important;
+}
+.app-shell .table-scroll tbody td.empty span,
+.app-shell .table-scroll .empty-state p,
+.app-shell .table-scroll .empty-state-wrapper p {
+    color: #b9c3bb !important;
+}
