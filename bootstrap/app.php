@@ -1,9 +1,9 @@
 <?php
 
-use Illuminate\\Foundation\\Application;
-use Illuminate\\Foundation\\Configuration\\Exceptions;
-use Illuminate\\Foundation\\Configuration\\Middleware;
-use Illuminate\\Http\\Request;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -13,8 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'admin' => App\\Http\\Middleware\\EnsureAdminAuthenticated::class,
-            'inventory.role' => App\\Http\\Middleware\\EnsureInventoryRole::class,
+            'admin' => App\Http\Middleware\EnsureAdminAuthenticated::class,
+            'inventory.role' => App\Http\Middleware\EnsureInventoryRole::class,
         ]);
 
         // Codespaces serves the application through a forwarded HTTPS proxy.
