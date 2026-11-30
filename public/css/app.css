@@ -622,6 +622,20 @@ code { color: #ffad80; background: #30251f; }
 }
 
 
+fix/login-autofill-contrast
+/* Ajuste de contraste para credenciales y autocompletado del navegador. */
+.login-panel input {
+    color: #eef0eb;
+    -webkit-text-fill-color: #eef0eb;
+    caret-color: var(--orange);
+    color-scheme: dark;
+    background-color: #111614;
+}
+.login-panel input::placeholder {
+    color: #929a94;
+    opacity: 1;
+}
+
 /* INVENTARIO WM — DARK TABLE SURFACES AND EMPTY STATES
    Surface tokens shared by product and movement tables. */
 :root {
@@ -709,6 +723,7 @@ code { color: #ffad80; background: #30251f; }
 
 backup/redesign-industrial-dark-before-integration-20261130
 /* Fix Chrome credential autofill without changing the login field theme. */
+main
 .login-panel input:-webkit-autofill,
 .login-panel input:-webkit-autofill:hover,
 .login-panel input:-webkit-autofill:focus,
@@ -722,6 +737,8 @@ backup/redesign-industrial-dark-before-integration-20261130
     -webkit-text-fill-color: #eef0eb;
     box-shadow: 0 0 0 1000px #111614 inset;
     caret-color: var(--orange);
+fix/login-autofill-contrast
+
 
 /* Inicio de sesión: texto legible y foco visible en todos los estados. */
 .login-panel input {
@@ -747,5 +764,6 @@ backup/redesign-industrial-dark-before-integration-20261130
 .login-panel input:is(:autofill, :-webkit-autofill):focus-visible {
     outline: 2px solid rgb(255 120 62 / 35%);
     outline-offset: 2px;
+main
 main
 }
