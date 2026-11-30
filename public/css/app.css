@@ -707,6 +707,22 @@ code { color: #ffad80; background: #30251f; }
 }
 
 
+backup/redesign-industrial-dark-before-integration-20261130
+/* Fix Chrome credential autofill without changing the login field theme. */
+.login-panel input:-webkit-autofill,
+.login-panel input:-webkit-autofill:hover,
+.login-panel input:-webkit-autofill:focus,
+.login-panel input:-webkit-autofill:active {
+    -webkit-text-fill-color: #eef0eb;
+    -webkit-box-shadow: 0 0 0 1000px #111614 inset;
+    box-shadow: 0 0 0 1000px #111614 inset;
+    caret-color: var(--orange);
+}
+.login-panel input:autofill {
+    -webkit-text-fill-color: #eef0eb;
+    box-shadow: 0 0 0 1000px #111614 inset;
+    caret-color: var(--orange);
+
 /* Inicio de sesión: texto legible y foco visible en todos los estados. */
 .login-panel input {
     color: #eef0eb;
@@ -731,4 +747,5 @@ code { color: #ffad80; background: #30251f; }
 .login-panel input:is(:autofill, :-webkit-autofill):focus-visible {
     outline: 2px solid rgb(255 120 62 / 35%);
     outline-offset: 2px;
+main
 }
