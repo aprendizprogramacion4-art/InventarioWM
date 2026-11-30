@@ -620,3 +620,31 @@ code { color: #ffad80; background: #30251f; }
     .panel:hover { border-color: #465149; }
     .stat:hover { transform: translateY(-2px); border-color: #59655d; }
 }
+
+
+/* Ajuste de contraste para credenciales y autocompletado del navegador. */
+.login-panel input {
+    color: #eef0eb;
+    -webkit-text-fill-color: #eef0eb;
+    caret-color: var(--orange);
+    color-scheme: dark;
+    background-color: #111614;
+}
+.login-panel input::placeholder {
+    color: #929a94;
+    opacity: 1;
+}
+.login-panel input:-webkit-autofill,
+.login-panel input:-webkit-autofill:hover,
+.login-panel input:-webkit-autofill:focus,
+.login-panel input:-webkit-autofill:active {
+    -webkit-text-fill-color: #eef0eb;
+    -webkit-box-shadow: 0 0 0 1000px #111614 inset;
+    box-shadow: 0 0 0 1000px #111614 inset;
+    caret-color: var(--orange);
+}
+.login-panel input:autofill {
+    -webkit-text-fill-color: #eef0eb;
+    box-shadow: 0 0 0 1000px #111614 inset;
+    caret-color: var(--orange);
+}
