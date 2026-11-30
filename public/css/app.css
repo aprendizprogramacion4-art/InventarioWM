@@ -767,3 +767,59 @@ fix/login-autofill-contrast
 main
 main
 }
+
+/* FIX DEFINITIVO DE SUPERFICIES DE TABLA — aplicado en main.
+   El color se asigna también a cada celda (no solo a la fila), para que
+   ningún estilo heredado o del navegador deje fondos blancos visibles. */
+body.app-shell .table-scroll {
+    background-color: #171d1a !important;
+    border-color: #354139 !important;
+    color: #d8e0d9 !important;
+}
+body.app-shell .table-scroll > table {
+    background-color: #171d1a !important;
+    color: #d8e0d9 !important;
+}
+body.app-shell .table-scroll > table thead,
+body.app-shell .table-scroll > table thead tr,
+body.app-shell .table-scroll > table thead th {
+    background-color: #202724 !important;
+    color: #c0c9c1 !important;
+    border-color: #3b4540 !important;
+}
+body.app-shell .table-scroll > table tbody {
+    background-color: #171d1a !important;
+}
+body.app-shell .table-scroll > table tbody tr,
+body.app-shell .table-scroll > table tbody tr:nth-child(odd) {
+    background-color: #1b211e !important;
+}
+body.app-shell .table-scroll > table tbody tr:nth-child(even) {
+    background-color: #202724 !important;
+}
+body.app-shell .table-scroll > table tbody tr > td {
+    background-color: #1b211e !important;
+    color: #d8e0d9 !important;
+    border-color: #354139 !important;
+}
+body.app-shell .table-scroll > table tbody tr:nth-child(even) > td {
+    background-color: #202724 !important;
+}
+body.app-shell .table-scroll > table tbody tr:hover,
+body.app-shell .table-scroll > table tbody tr:hover > td {
+    background-color: #29332d !important;
+}
+body.app-shell .table-scroll > table tbody tr > td.empty {
+    min-height: 150px;
+    padding: 38px 20px;
+    background-color: #171d1a !important;
+    color: #b9c3bb !important;
+    text-align: center;
+    white-space: normal;
+}
+body.app-shell .table-scroll > table tbody tr > td.empty strong {
+    color: #f0f2ed !important;
+}
+body.app-shell .table-scroll > table tbody tr > td.empty span {
+    color: #b9c3bb !important;
+}
