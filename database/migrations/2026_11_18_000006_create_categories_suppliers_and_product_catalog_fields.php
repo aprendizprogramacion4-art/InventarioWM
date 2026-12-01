@@ -26,7 +26,6 @@ return new class extends Migration {
         });
 
         Schema::table('products', function (Blueprint $table) {
-            $table->string('sku', 64)->nullable()->unique();
             $table->foreignId('category_id')->nullable()->constrained('categories')->restrictOnDelete();
             $table->foreignId('supplier_id')->nullable()->constrained('suppliers')->restrictOnDelete();
         });
@@ -58,7 +57,6 @@ return new class extends Migration {
             }
 
             DB::table('products')->where('id', $product->id)->update([
-                'sku' => 'WM-'.str_pad((string) $product->id, 6, '0', STR_PAD_LEFT),
                 'category_id' => $categoryId ?: $defaultCategoryId,
                 'category' => $categoryName,
             ]);
@@ -70,8 +68,7 @@ return new class extends Migration {
         Schema::table('products', function (Blueprint $table) {
             $table->dropForeign(['category_id']);
             $table->dropForeign(['supplier_id']);
-            $table->dropUnique(['sku']);
-            $table->dropColumn(['sku', 'category_id', 'supplier_id']);
+            $table->dropColumn(['category_id', 'supplier_id']);
         });
 
         Schema::dropIfExists('suppliers');
