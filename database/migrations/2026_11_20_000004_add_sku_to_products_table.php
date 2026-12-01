@@ -8,9 +8,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        // The catalog migration (2026_11_18_000006) already creates this
-        // column and its unique index. Keep this migration compatible with
-        // databases where that earlier migration has already been applied.
+        // Some existing installations already have SKU from the earlier
+        // catalog migration. Do not attempt to add the same column twice.
         if (Schema::hasColumn('products', 'sku')) {
             return;
         }
@@ -37,8 +36,7 @@ return new class extends Migration {
 
     public function down(): void
     {
-        // Do not drop the column here: it may have been created by the
-        // catalog migration and is still required by the products table.
-        // The catalog migration owns the schema for this field.
+        // Keep SKU data intact to avoid deleting identifiers that may be
+        // referenced by products or exports from an existing installation.
     }
 };
