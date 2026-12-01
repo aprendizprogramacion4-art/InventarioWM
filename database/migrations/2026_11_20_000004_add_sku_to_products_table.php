@@ -8,6 +8,13 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
+        // The catalog migration (2026_11_18_000006) already creates this
+        // column and its unique index. Keep this migration compatible with
+        // databases where that earlier migration has already been applied.
+        if (Schema::hasColumn('products', 'sku')) {
+            return;
+        }
+
         Schema::table('products', function (Blueprint $table) {
             $table->string('sku', 40)->nullable();
         });
@@ -30,9 +37,8 @@ return new class extends Migration {
 
     public function down(): void
     {
-        Schema::table('products', function (Blueprint $table) {
-            $table->dropUnique(['sku']);
-            $table->dropColumn('sku');
-        });
+        // Do not drop the column here: it may have been created by the
+        // catalog migration and is still required by the products table.
+        // The catalog migration owns the schema for this field.
     }
 };
