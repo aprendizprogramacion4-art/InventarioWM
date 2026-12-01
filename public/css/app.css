@@ -776,3 +776,19 @@ body.app-shell .table-scroll > table tbody tr > td.empty strong {
 body.app-shell .table-scroll > table tbody tr > td.empty span {
     color: #b9c3bb !important;
 }
+
+/* Focus states: keep form fields calm and consistent with the dark surface.
+   Orange remains reserved for primary actions; text fields use a soft sage
+   focus treatment so the control does not look like a validation error. */
+input:focus, select:focus, textarea:focus {
+    border-color: #8fa99a;
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(143 169 154 / 16%);
+}
+
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+    border-color: #a5b9ab;
+    outline: 2px solid #8fa99a;
+    outline-offset: 2px;
+    box-shadow: none;
+}
