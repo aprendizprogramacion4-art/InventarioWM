@@ -177,7 +177,7 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 .stat-foot { display: flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 13px; color: #829087; font: 10px/1.2 "DM Mono", monospace; }
 .stat-line { width: 19px; height: 1px; background: #96a99a; }
 .stat-warning { border-top-color: #e7a26c; }
-.stat-warning .stat-symbol { background: #fff0df; color: #a65c2e; }
+.stat-warning .stat-symbol { background: var(--orange-pale); color: var(--orange-dark); }
 .stat-warning.has-alert { background: #fffaf3; }
 .stat-warning.has-alert .stat-content strong { color: #a65c2e; }
 .stat-value { border-top-color: var(--orange); }
@@ -249,7 +249,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .button-outline { border-color: #d6dbd0; background: transparent; color: var(--forest); }
 .button-outline:hover { border-color: #9daf9f; background: #edf0e9; }
 .button.quiet { border-color: transparent; background: transparent; color: var(--muted); }
-.button.quiet:hover { background: #eeeee6; box-shadow: none; }
+.button.quiet:hover { background: var(--surface-soft); box-shadow: none; }
 .form-grid > .button { grid-column: 1 / -1; justify-self: start; min-width: 190px; margin-top: 3px; }
 .movement-form-row { gap: 12px; }
 
@@ -268,10 +268,10 @@ td { color: #59665d; font-size: 12px; }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr { transition: background .15s ease; }
 tbody tr:hover { background: #f9faf4; }
-td strong { color: var(--forest-deep); }
+td strong { color: var(--ink); }
 .product-name { font-size: 12px; }
 .category-label { display: inline-block; padding: 3px 7px; border-radius: 5px; background: #f2f3eb; color: #68796b; font-size: 10px; }
-.badge { display: inline-flex; align-items: center; gap: 6px; min-height: 23px; padding: 4px 8px; border-radius: 5px; background: #e8f0e7; color: #3c7253; font: 600 10px/1 "DM Sans", sans-serif; }
+.badge { display: inline-flex; align-items: center; gap: 6px; min-height: 23px; padding: 4px 8px; border-radius: 5px; background: var(--sage); color: var(--success); font: 600 10px/1 "DM Sans", sans-serif; }
 .badge i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .badge-warning { background: #fff0e5; color: #a45b31; }
 .badge-good { background: #e8f0e7; color: #3c7253; }
