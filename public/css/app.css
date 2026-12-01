@@ -1,26 +1,4 @@
-:root {
-    color-scheme: light;
-    --ink: #20332b;
-    --ink-soft: #53645a;
-    --muted: #7b877f;
-    --line: #e4e3d9;
-    --line-strong: #d5d8cb;
-    --paper: #f4f2e9;
-    --surface: #fffef9;
-    --surface-soft: #f9f8f1;
-    --forest: #203b32;
-    --forest-deep: #172e27;
-    --forest-light: #355548;
-    --orange: #ed7548;
-    --orange-dark: #c95d37;
-    --orange-pale: #fff0e8;
-    --sage: #e6ece2;
-    --success: #32745b;
-    --warning: #ad5c2e;
-    --danger: #ad4c42;
-    --radius: 17px;
-    --shadow: 0 14px 38px rgb(32 51 43 / 6%);
-}
+
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -448,29 +426,7 @@ nav[role="navigation"] svg { width: 14px; height: 14px; }
    Capa visual del rediseño. Mantiene intacta la estructura
    Blade y las clases existentes para reducir riesgos.
    ========================================================= */
-:root {
-    color-scheme: dark;
-    --ink: #f0f1ed;
-    --ink-soft: #c0c5bf;
-    --muted: #929a94;
-    --line: #343a38;
-    --line-strong: #48504c;
-    --paper: #101312;
-    --surface: #191e1c;
-    --surface-soft: #202624;
-    --forest: #151a18;
-    --forest-deep: #0d100f;
-    --forest-light: #303a35;
-    --orange: #ff783e;
-    --orange-dark: #ff925f;
-    --orange-pale: #382219;
-    --sage: #29332e;
-    --success: #75c69a;
-    --warning: #ffad70;
-    --danger: #ff8278;
-    --radius: 13px;
-    --shadow: 0 16px 42px rgb(0 0 0 / 24%);
-}
+
 html { background: var(--paper); }
 body { background: var(--paper); color: var(--ink); }
 ::selection { background: #ff783e; color: #17110e; }
