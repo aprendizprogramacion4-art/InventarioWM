@@ -634,161 +634,547 @@ code { color: #ffad80; background: #30251f; }
     opacity: 1;
 }
 
-/* INVENTARIO WM — DARK TABLE SURFACES AND EMPTY STATES
-   Surface tokens shared by product and movement tables. */
+
+/* =========================================================
+   INVENTARIO WM — CAPA GLOBAL DE COMPONENTES
+   Un único conjunto de colores para todas las vistas.
+   Conserva la estructura y las reglas responsive existentes.
+   ========================================================= */
 :root {
-    --table-head-bg: #202724;
-    --table-body-bg: #171d1a;
-    --table-row-bg: #1b211e;
-    --table-row-alt-bg: #1e2521;
-    --table-row-hover-bg: #28312b;
-    --table-border-color: #354139;
-    --table-text-color: #d8e0d9;
-    --empty-title-color: #f0f2ed;
-    --empty-description-color: #b9c3bb;
-    --empty-icon-bg: #33241e;
-    --empty-icon-color: #ff9868;
+    color-scheme: dark;
+    --ink: #eef1ed;
+    --ink-soft: #c3cbc4;
+    --muted: #929c94;
+    --line: #354039;
+    --line-strong: #48534b;
+    --paper: #101312;
+    --surface: #191e1c;
+    --surface-soft: #202724;
+    --surface-raised: #252d29;
+    --forest: #18211c;
+    --forest-deep: #0d100f;
+    --forest-light: #36463b;
+    --orange: #ff783e;
+    --orange-dark: #ff986b;
+    --orange-pale: #39261f;
+    --sage: #29342e;
+    --success: #91d7ad;
+    --warning: #ffb27f;
+    --danger: #ff8c82;
+    --shadow: 0 16px 42px rgb(0 0 0 / 24%);
+
+    --ui-page: #101312;
+    --ui-surface: #191e1c;
+    --ui-surface-soft: #202724;
+    --ui-surface-hover: #28312b;
+    --ui-border: #354139;
+    --ui-text: #eef1ed;
+    --ui-text-soft: #c3cbc4;
+    --ui-muted: #929c94;
+    --ui-accent: #ff783e;
+    --ui-accent-soft: #39261f;
+    --ui-success: #91d7ad;
+    --ui-success-bg: #1d3327;
+    --ui-warning: #ffb27f;
+    --ui-warning-bg: #3b281e;
+    --ui-danger: #ff9a8e;
+    --ui-danger-bg: #3a2422;
 }
 
-/* The scroll wrapper, table and every body cell must paint their own
-   dark surface: this avoids a white canvas showing through empty rows. */
-.panel-table .table-scroll {
-    background-color: var(--table-body-bg);
-    border-color: var(--table-border-color);
-    scrollbar-color: #59665d var(--table-body-bg);
-}
-.panel-table .table-scroll > table {
-    width: 100%;
-    background-color: var(--table-body-bg);
-}
-.panel-table .table-scroll > table thead th {
-    background-color: var(--table-head-bg);
-    color: var(--ink-soft);
-    border-bottom-color: var(--table-border-color);
-}
-.panel-table .table-scroll > table tbody {
-    background-color: var(--table-body-bg);
-}
-.panel-table .table-scroll > table tbody tr {
-    background-color: var(--table-row-bg);
-}
-.panel-table .table-scroll > table tbody tr:nth-child(even) {
-    background-color: var(--table-row-alt-bg);
-}
-.panel-table .table-scroll > table tbody td {
-    background-color: inherit;
-    color: var(--table-text-color);
-    border-bottom-color: var(--table-border-color);
-}
-.panel-table .table-scroll > table tbody td strong {
-    color: var(--ink);
-}
-.panel-table .table-scroll > table tbody tr:hover,
-.panel-table .table-scroll > table tbody tr:nth-child(even):hover {
-    background-color: var(--table-row-hover-bg);
-}
-.panel-table .table-scroll > table tbody td.empty {
-    min-height: 150px;
-    padding: 38px 20px;
-    background-color: var(--table-body-bg);
-    color: var(--empty-description-color);
-    text-align: center;
-    white-space: normal;
-}
-.panel-table .table-scroll > table tbody td.empty strong {
-    margin: 7px 0 5px;
-    color: var(--empty-title-color);
-    font-size: 14px;
-    font-weight: 700;
-}
-.panel-table .table-scroll > table tbody td.empty span:last-child {
-    color: var(--empty-description-color);
-    font-size: 12px;
-}
-.panel-table .table-scroll > table tbody td.empty .empty-mark {
-    display: grid;
-    width: 46px;
-    height: 46px;
-    margin: 0 auto 10px;
-    place-items: center;
-    border: 1px solid var(--table-border-color);
-    border-radius: 12px;
-    background: var(--empty-icon-bg);
-    color: var(--empty-icon-color);
-    font-size: 24px;
+html,
+body,
+body.app-shell,
+body.auth-shell {
+    min-height: 100%;
+    background: var(--ui-page);
+    color: var(--ui-text);
 }
 
-
-
-
-/* FIX DEFINITIVO DE SUPERFICIES DE TABLA — aplicado en main.
-   El color se asigna también a cada celda (no solo a la fila), para que
-   ningún estilo heredado o del navegador deje fondos blancos visibles. */
-body.app-shell .table-scroll {
-    background-color: #171d1a !important;
-    border-color: #354139 !important;
-    color: #d8e0d9 !important;
-}
-body.app-shell .table-scroll > table {
-    background-color: #171d1a !important;
-    color: #d8e0d9 !important;
-}
-body.app-shell .table-scroll > table thead,
-body.app-shell .table-scroll > table thead tr,
-body.app-shell .table-scroll > table thead th {
-    background-color: #202724 !important;
-    color: #c0c9c1 !important;
-    border-color: #3b4540 !important;
-}
-body.app-shell .table-scroll > table tbody {
-    background-color: #171d1a !important;
-}
-body.app-shell .table-scroll > table tbody tr,
-body.app-shell .table-scroll > table tbody tr:nth-child(odd) {
-    background-color: #1b211e !important;
-}
-body.app-shell .table-scroll > table tbody tr:nth-child(even) {
-    background-color: #202724 !important;
-}
-body.app-shell .table-scroll > table tbody tr > td {
-    background-color: #1b211e !important;
-    color: #d8e0d9 !important;
-    border-color: #354139 !important;
-}
-body.app-shell .table-scroll > table tbody tr:nth-child(even) > td {
-    background-color: #202724 !important;
-}
-body.app-shell .table-scroll > table tbody tr:hover,
-body.app-shell .table-scroll > table tbody tr:hover > td {
-    background-color: #29332d !important;
-}
-body.app-shell .table-scroll > table tbody tr > td.empty {
-    min-height: 150px;
-    padding: 38px 20px;
-    background-color: #171d1a !important;
-    color: #b9c3bb !important;
-    text-align: center;
-    white-space: normal;
-}
-body.app-shell .table-scroll > table tbody tr > td.empty strong {
-    color: #f0f2ed !important;
-}
-body.app-shell .table-scroll > table tbody tr > td.empty span {
-    color: #b9c3bb !important;
+body.app-shell,
+body.auth-shell {
+    color-scheme: dark;
 }
 
-/* Focus states: keep form fields calm and consistent with the dark surface.
-   Orange remains reserved for primary actions; text fields use a soft sage
-   focus treatment so the control does not look like a validation error. */
-input:focus, select:focus, textarea:focus {
+body.app-shell .container,
+body.auth-shell .container {
+    color: var(--ui-text);
+}
+
+body.app-shell h1,
+body.app-shell h2,
+body.app-shell h3,
+body.app-shell h4,
+body.app-shell strong,
+body.auth-shell h1,
+body.auth-shell h2,
+body.auth-shell h3 {
+    color: var(--ui-text);
+}
+
+body.app-shell .page-heading h1,
+body.app-shell .panel h2,
+body.app-shell .panel-heading h2,
+body.app-shell .section-heading h2,
+body.auth-shell .login-panel h2 {
+    color: var(--ui-text);
+}
+
+body.app-shell p,
+body.app-shell li,
+body.app-shell td,
+body.app-shell label,
+body.app-shell small {
+    color: var(--ui-text-soft);
+}
+
+body.app-shell .muted,
+body.app-shell .section-subtitle,
+body.app-shell .panel-description,
+body.app-shell .small,
+body.app-shell .result-count,
+body.app-shell .stat-label,
+body.app-shell .stat-foot,
+body.app-shell .stock-note p,
+body.app-shell .stock-note > span {
+    color: var(--ui-muted);
+}
+
+body.app-shell .eyebrow,
+body.app-shell .section-kicker > span:first-child {
+    color: var(--ui-accent);
+}
+
+body.app-shell .section-kicker {
+    color: var(--ui-text-soft);
+}
+
+body.app-shell .section-kicker i {
+    background: var(--ui-border);
+}
+
+body.app-shell .topbar {
+    background: #0b0e0d;
+    color: var(--ui-text);
+    border-bottom-color: var(--ui-border);
+}
+
+body.app-shell .brand-name,
+body.app-shell .main-nav a,
+body.app-shell .link-button {
+    color: var(--ui-text-soft);
+}
+
+body.app-shell .brand-name strong,
+body.app-shell .link-button {
+    color: var(--ui-accent);
+}
+
+body.app-shell .brand-caption,
+body.app-shell .nav-number {
+    color: var(--ui-muted);
+}
+
+body.app-shell .main-nav a:hover,
+body.app-shell .link-button:hover {
+    background: var(--ui-surface-raised);
+    color: #fff;
+}
+
+body.app-shell .main-nav a[aria-current="page"] {
+    color: #fff;
+    background: var(--ui-surface-raised);
+    border-color: var(--ui-border);
+}
+
+body.app-shell .main-nav a[aria-current="page"] .nav-number {
+    color: var(--ui-accent);
+}
+
+body.app-shell .stat,
+body.app-shell .panel {
+    color: var(--ui-text);
+    background: var(--ui-surface);
+    border-color: var(--ui-border);
+    box-shadow: var(--shadow);
+}
+
+body.app-shell .panel-form,
+body.app-shell .filter-panel,
+body.app-shell .form-panel {
+    background: var(--ui-surface);
+}
+
+body.app-shell .stat-content strong,
+body.app-shell .stock-note strong,
+body.app-shell td strong,
+body.app-shell .empty strong {
+    color: var(--ui-text);
+}
+
+body.app-shell .stat-symbol,
+body.app-shell .panel-heading-icon {
+    color: var(--ui-text-soft);
+    background: var(--ui-surface-raised);
+}
+
+body.app-shell .stat-value .stat-symbol,
+body.app-shell .panel-heading-icon.icon-orange {
+    color: var(--ui-accent);
+    background: var(--ui-accent-soft);
+}
+
+body.app-shell .stat-warning .stat-symbol {
+    color: var(--ui-warning);
+    background: var(--ui-warning-bg);
+}
+
+body.app-shell .stat-warning.has-alert {
+    background: #241c18;
+    border-color: #68412d;
+}
+
+body.app-shell .stat-warning.has-alert .stat-content strong {
+    color: var(--ui-warning);
+}
+
+body.app-shell label {
+    color: var(--ui-text-soft);
+}
+
+body.app-shell input,
+body.app-shell select,
+body.app-shell textarea {
+    color-scheme: dark;
+    color: var(--ui-text);
+    -webkit-text-fill-color: var(--ui-text);
+    caret-color: var(--ui-accent);
+    background: #111614;
+    border-color: #3a443e;
+}
+
+body.app-shell input::placeholder,
+body.app-shell textarea::placeholder {
+    color: #87928a;
+    opacity: 1;
+}
+
+body.app-shell input:hover,
+body.app-shell select:hover,
+body.app-shell textarea:hover {
+    border-color: #65746a;
+}
+
+body.app-shell input:focus,
+body.app-shell select:focus,
+body.app-shell textarea:focus {
+    color: var(--ui-text);
+    background: #141a16;
     border-color: #8fa99a;
     outline: none;
     box-shadow: 0 0 0 3px rgb(143 169 154 / 16%);
 }
 
-input:focus-visible, select:focus-visible, textarea:focus-visible {
-    border-color: #a5b9ab;
+body.app-shell input:focus-visible,
+body.app-shell select:focus-visible,
+body.app-shell textarea:focus-visible,
+body.app-shell button:focus-visible,
+body.app-shell a:focus-visible {
     outline: 2px solid #8fa99a;
     outline-offset: 2px;
-    box-shadow: none;
+}
+
+body.app-shell select option {
+    color: var(--ui-text);
+    background: var(--ui-surface);
+}
+
+body.app-shell .button-dark {
+    color: #171c19;
+    background: #e9ece6;
+    border-color: #e9ece6;
+}
+
+body.app-shell .button-dark:hover {
+    color: #101312;
+    background: #fff;
+    border-color: #fff;
+}
+
+body.app-shell .button-orange,
+body.app-shell .button-orange:hover,
+body.app-shell .button-search {
+    color: #17110e;
+    background: var(--ui-accent);
+    border-color: var(--ui-accent);
+}
+
+body.app-shell .button-orange:hover {
+    background: #ff9568;
+    border-color: #ff9568;
+}
+
+body.app-shell .button-outline,
+body.app-shell .button.quiet,
+body.app-shell .button-search {
+    border-color: #465149;
+}
+
+body.app-shell .button-outline,
+body.app-shell .button.quiet {
+    color: var(--ui-text-soft);
+    background: var(--ui-surface-soft);
+}
+
+body.app-shell .button-outline:hover,
+body.app-shell .button.quiet:hover,
+body.app-shell .button-search:hover {
+    color: #fff;
+    background: var(--ui-surface-raised);
+    border-color: #66746a;
+}
+
+body.app-shell .table-scroll {
+    background: var(--ui-surface);
+    border-color: var(--ui-border);
+    scrollbar-color: #59665d var(--ui-surface);
+}
+
+body.app-shell .table-scroll table {
+    width: 100%;
+    color: var(--ui-text-soft);
+    background: var(--ui-surface);
+}
+
+body.app-shell .table-scroll thead,
+body.app-shell .table-scroll thead tr,
+body.app-shell .table-scroll th {
+    color: var(--ui-text-soft);
+    background: var(--ui-surface-soft);
+    border-color: var(--ui-border);
+}
+
+body.app-shell .table-scroll tbody {
+    background: var(--ui-surface);
+}
+
+body.app-shell .table-scroll tbody tr,
+body.app-shell .table-scroll tbody tr:nth-child(odd) {
+    background: #1b211e;
+}
+
+body.app-shell .table-scroll tbody tr:nth-child(even) {
+    background: #202724;
+}
+
+body.app-shell .table-scroll tbody td {
+    color: var(--ui-text-soft);
+    background: inherit;
+    border-color: #354139;
+}
+
+body.app-shell .table-scroll tbody tr:hover,
+body.app-shell .table-scroll tbody tr:hover td {
+    background: var(--ui-surface-hover);
+}
+
+body.app-shell .product-name {
+    color: var(--ui-text);
+}
+
+body.app-shell .category-label {
+    color: var(--ui-text-soft);
+    background: #29322d;
+}
+
+body.app-shell .badge {
+    color: var(--ui-success);
+    background: var(--ui-success-bg);
+}
+
+body.app-shell .badge-good,
+body.app-shell .movement-type.entry {
+    color: var(--ui-success);
+    background: var(--ui-success-bg);
+}
+
+body.app-shell .badge-warning {
+    color: var(--ui-warning);
+    background: var(--ui-warning-bg);
+}
+
+body.app-shell .movement-type.exit {
+    color: var(--ui-danger);
+    background: var(--ui-danger-bg);
+}
+
+body.app-shell .actions a {
+    color: var(--ui-accent);
+}
+
+body.app-shell .actions a:hover {
+    color: #ffc09f;
+}
+
+body.app-shell .text-danger {
+    color: var(--ui-danger);
+}
+
+body.app-shell .empty,
+body.app-shell .table-scroll td.empty {
+    color: var(--ui-muted);
+    background: var(--ui-surface);
+    text-align: center;
+}
+
+body.app-shell .empty strong,
+body.app-shell .table-scroll td.empty strong {
+    color: var(--ui-text);
+}
+
+body.app-shell .empty span,
+body.app-shell .table-scroll td.empty span {
+    color: var(--ui-text-soft);
+}
+
+body.app-shell .empty-mark {
+    color: var(--ui-accent);
+}
+
+body.app-shell .stock-note {
+    color: var(--ui-text);
+    background: #202923;
+    border-color: #3b4b40;
+}
+
+body.app-shell .stock-note strong {
+    color: var(--ui-text);
+}
+
+body.app-shell .notice {
+    color: #a8e0ba;
+    background: #1c3025;
+    border-color: #365b43;
+}
+
+body.app-shell .notice-mark {
+    color: #a8e0ba;
+    background: #294c35;
+}
+
+body.app-shell .error-box {
+    color: #ffb0a5;
+    background: #382321;
+    border-color: #70413a;
+}
+
+body.app-shell .error-box li,
+body.app-shell .error-box strong {
+    color: inherit;
+}
+
+body.app-shell nav[role="navigation"] a,
+body.app-shell nav[role="navigation"] span[aria-current="page"] span,
+body.app-shell nav[role="navigation"] span[aria-disabled="true"] span {
+    color: var(--ui-text-soft);
+    background: var(--ui-surface-soft);
+    border-color: var(--ui-border);
+}
+
+body.app-shell nav[role="navigation"] span[aria-current="page"] span {
+    color: #17110e;
+    background: var(--ui-accent);
+    border-color: var(--ui-accent);
+}
+
+body.app-shell .app-footer {
+    color: #87928a;
+}
+
+body.app-shell .app-footer b {
+    color: var(--ui-accent);
+}
+
+body.auth-shell .login-layout {
+    color: var(--ui-text);
+    background: var(--ui-surface);
+    border-color: var(--ui-border);
+    box-shadow: 0 24px 70px rgb(0 0 0 / 35%);
+}
+
+body.auth-shell .login-story {
+    color: var(--ui-text);
+    background: linear-gradient(145deg, #242d28, #111614 78%);
+}
+
+body.auth-shell .login-story-copy h1,
+body.auth-shell .login-panel h2 {
+    color: var(--ui-text);
+}
+
+body.auth-shell .login-story-copy h1 em,
+body.auth-shell .login-symbol {
+    color: var(--ui-accent);
+}
+
+body.auth-shell .login-story-copy > p:last-child,
+body.auth-shell .login-panel > .muted,
+body.auth-shell .login-side-note {
+    color: var(--ui-muted);
+}
+
+body.auth-shell .login-side,
+body.auth-shell .login-layout {
+    background-color: var(--ui-surface);
+}
+
+body.auth-shell .login-panel input {
+    color-scheme: dark;
+    color: var(--ui-text);
+    -webkit-text-fill-color: var(--ui-text);
+    caret-color: var(--ui-accent);
+    background: #111614;
+    border-color: #3a443e;
+}
+
+body.auth-shell .login-panel input::placeholder {
+    color: #929a94;
+    opacity: 1;
+}
+
+body.auth-shell .login-panel input:focus {
+    border-color: #8fa99a;
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(143 169 154 / 16%);
+}
+
+body.auth-shell .login-panel .button-dark {
+    color: #171c19;
+    background: #e9ece6;
+}
+
+body.auth-shell .login-side-note b {
+    color: var(--ui-accent);
+}
+
+body.app-shell code,
+body.auth-shell code {
+    color: #ffad80;
+    background: #30251f;
+}
+
+@media (max-width: 760px) {
+    body.app-shell .topbar {
+        background: #0b0e0d;
+    }
+
+    body.app-shell .main-nav form {
+        border-left-color: #3a443e;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.app-shell *,
+    body.auth-shell * {
+        transition-duration: .01ms !important;
+    }
 }
