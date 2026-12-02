@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#101312">
     <meta name="description" content="Inventario WM: una forma clara y sencilla de llevar el control de tu tienda.">
     <title>@yield('title', 'Inventario WM')</title>
-    <link rel="stylesheet" href="/css/app.css?v=product-form-structure-20261202-3">
+    <link rel="stylesheet" href="/css/app.css?v=provider-label-no-wrap-20261202-4">
 </head>
 <body class="@if (session('inventory_authenticated') || session('admin_authenticated')) app-shell @else auth-shell @endif">
     @if (session('inventory_authenticated') || session('admin_authenticated'))
