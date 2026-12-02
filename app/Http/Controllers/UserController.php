@@ -14,7 +14,11 @@ class UserController extends Controller
     public function index(): View
     {
         return view('users.index', [
-            'users' => User::query()->where('role', 'employee')->orderBy('name')->get(),
+            'users' => User::query()
+                ->select(['id', 'name', 'username', 'is_active'])
+                ->where('role', 'employee')
+                ->orderBy('name')
+                ->get(),
         ]);
     }
 
