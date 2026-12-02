@@ -37,7 +37,7 @@ class UserManagementTest extends TestCase
 
     public function test_employee_cannot_manage_products_or_users(): void
     {
-        User::create([
+        $employee = User::create([
             'name' => 'Empleado de prueba',
             'username' => 'employee.two',
             'password' => 'employee-secret',
@@ -49,6 +49,7 @@ class UserManagementTest extends TestCase
             'inventory_authenticated' => true,
             'inventory_role' => 'employee',
             'inventory_username' => 'employee.two',
+            'inventory_user_id' => $employee->id,
         ]);
 
         $this->post(route('products.store'), [
@@ -60,11 +61,20 @@ class UserManagementTest extends TestCase
         ])->assertForbidden();
 
         $this->get(route('users.index'))->assertForbidden();
+        $this->patch(route('users.status', $employee))->assertForbidden();
         $this->assertDatabaseMissing('products', ['name' => 'Producto no autorizado']);
     }
 
     public function test_employee_can_register_a_movement_and_the_username_is_audited(): void
     {
+        $employee = User::create([
+            'name' => 'Empleado auditor',
+            'username' => 'employee.audit',
+            'password' => 'employee-secret',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+
         $product = Product::create([
             'name' => 'Producto de empleado',
             'category' => 'Pruebas',
@@ -78,6 +88,7 @@ class UserManagementTest extends TestCase
             'inventory_authenticated' => true,
             'inventory_role' => 'employee',
             'inventory_username' => 'employee.audit',
+            'inventory_user_id' => $employee->id,
         ])->post(route('movements.store'), [
             'product_id' => $product->id,
             'type' => 'entry',
@@ -141,11 +152,68 @@ class UserManagementTest extends TestCase
             'is_active' => true,
         ]);
 
+        $actor = User::create([
+            'name' => 'Empleado solicitante',
+            'username' => 'employee.actor',
+            'password' => 'employee-secret',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+
         $this->withSession([
             'inventory_authenticated' => true,
             'inventory_role' => 'employee',
+            'inventory_user_id' => $actor->id,
         ])->delete(route('users.destroy', $user))->assertForbidden();
 
         $this->assertDatabaseHas('users', ['id' => $user->id]);
+    }
+
+    public function test_admin_can_deactivate_and_reactivate_an_employee_account(): void
+    {
+        $employee = User::create([
+            'name' => 'Empleado administrado',
+            'username' => 'employee.toggle',
+            'password' => 'employee-secret',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->patch(route('users.status', $employee))
+            ->assertRedirect(route('users.index'));
+
+        $this->assertDatabaseHas('users', ['id' => $employee->id, 'is_active' => false]);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->patch(route('users.status', $employee))
+            ->assertRedirect(route('users.index'));
+
+        $this->assertDatabaseHas('users', ['id' => $employee->id, 'is_active' => true]);
+    }
+
+    public function test_deactivated_employee_session_is_invalidated_on_the_next_request(): void
+    {
+        $employee = User::create([
+            'name' => 'Empleado desactivado',
+            'username' => 'employee.disabled',
+            'password' => 'employee-secret',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+
+        $this->withSession([
+            'inventory_authenticated' => true,
+            'inventory_role' => 'employee',
+            'inventory_username' => $employee->username,
+            'inventory_user_id' => $employee->id,
+        ]);
+
+        $employee->update(['is_active' => false]);
+
+        $this->get(route('dashboard'))
+            ->assertRedirect(route('login'))
+            ->assertSessionMissing('inventory_authenticated')
+            ->assertSessionHasErrors('username');
     }
 }

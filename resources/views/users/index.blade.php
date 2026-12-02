@@ -2,7 +2,7 @@
 @section('title', 'Usuarios | Inventario WM')
 @section('content')
 <section class="page-heading">
-    <div><p class="eyebrow">Administración / 04</p><h1>Usuarios del sistema</h1><p class="muted">Crea y administra las cuentas de los empleados.</p></div>
+    <div><p class="eyebrow">Administración / 04</p><h1>Usuarios del sistema</h1><p class="muted">Crea, activa o desactiva las cuentas de los empleados.</p></div>
     <a class="button button-outline" href="{{ route('dashboard') }}">Volver al inventario</a>
 </section>
 
@@ -23,14 +23,25 @@
     <section class="panel panel-table">
         <div class="section-heading"><div><p class="eyebrow">Cuentas registradas</p><h2>Empleados</h2><p class="muted section-subtitle">{{ $users->count() }} usuarios</p></div></div>
         <div class="table-scroll"><table>
-            <thead><tr><th>Nombre</th><th>Usuario</th><th>Estado</th><th>Acción</th></tr></thead>
+            <thead><tr><th scope="col">Nombre</th><th scope="col">Usuario</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
             <tbody>
                 @forelse ($users as $user)
                     <tr>
                         <td><strong>{{ $user->name }}</strong></td>
                         <td>{{ $user->username }}</td>
-                        <td>{{ $user->is_active ? 'Activo' : 'Inactivo' }}</td>
-                        <td><form method="POST" action="{{ route('users.destroy', $user) }}" onsubmit="return confirm('¿Seguro que deseas eliminar este usuario?')">@csrf @method('DELETE')<button class="text-danger" type="submit">Eliminar</button></form></td>
+                        <td><span class="badge {{ $user->is_active ? 'badge-good' : 'badge-warning' }}"><i></i>{{ $user->is_active ? 'Activo' : 'Inactivo' }}</span></td>
+                        <td class="actions">
+                            <form method="POST" action="{{ route('users.status', $user) }}">
+                                @csrf
+                                @method('PATCH')
+                                <button class="button quiet" type="submit">{{ $user->is_active ? 'Desactivar' : 'Activar' }}</button>
+                            </form>
+                            <form method="POST" action="{{ route('users.destroy', $user) }}" onsubmit="return confirm('¿Seguro que deseas eliminar este usuario?')">
+                                @csrf
+                                @method('DELETE')
+                                <button class="text-danger" type="submit">Eliminar</button>
+                            </form>
+                        </td>
                     </tr>
                 @empty
                     <tr><td colspan="4" class="empty">Todavía no hay empleados registrados.</td></tr>

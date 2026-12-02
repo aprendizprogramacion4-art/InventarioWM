@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -35,11 +36,13 @@ class ProductSkuTest extends TestCase
 
     public function test_admin_can_assign_a_custom_sku_and_search_by_it(): void
     {
+        $category = Category::create(['name' => 'Bebidas']);
+
         $this->withSession(['admin_authenticated' => true])
             ->post(route('products.store'), [
                 'sku' => '  cafe-500  ',
                 'name' => 'Café molido',
-                'category' => 'Bebidas',
+                'category_id' => $category->id,
                 'stock' => 0,
                 'minimum_stock' => 2,
                 'buy_price' => 2500,

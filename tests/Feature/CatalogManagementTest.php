@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Supplier;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -97,9 +98,18 @@ class CatalogManagementTest extends TestCase
 
     public function test_employee_cannot_manage_categories_or_suppliers(): void
     {
+        $employee = User::create([
+            'name' => 'Empleado de catálogo',
+            'username' => 'employee.catalog',
+            'password' => 'employee-secret',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+
         $this->withSession([
             'inventory_authenticated' => true,
             'inventory_role' => 'employee',
+            'inventory_user_id' => $employee->id,
         ]);
 
         $this->get(route('categories.index'))->assertForbidden();
