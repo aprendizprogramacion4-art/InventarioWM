@@ -54,7 +54,7 @@
                 </div>
 
                 <div class="product-form-field">
-                    <label for="product-supplier">Proveedor (opcional)</label>
+                    <label for="product-supplier">Proveedor&nbsp;(opcional)</label>
                     <select id="product-supplier" name="supplier_id">
                         <option value="">Sin proveedor asignado</option>
                         @foreach ($suppliers as $supplier)
