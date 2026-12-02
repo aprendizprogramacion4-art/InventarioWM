@@ -1255,3 +1255,16 @@ body.app-shell .product-form-grid > .button {
         grid-column: 1 / -1;
     }
 }
+
+/* Evita que el nombre del proveedor opcional se divida en dos líneas. */
+.product-form-grid > .product-form-field {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+}
+
+.product-form-grid .product-form-field > label[for="product-supplier"] {
+    display: block;
+    width: max-content;
+    max-width: none;
+    white-space: nowrap;
+}
