@@ -61,6 +61,7 @@ class UserManagementTest extends TestCase
         ])->assertForbidden();
 
         $this->get(route('users.index'))->assertForbidden();
+        $this->patch(route('users.status', $employee))->assertForbidden();
         $this->assertDatabaseMissing('products', ['name' => 'Producto no autorizado']);
     }
 
