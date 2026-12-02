@@ -32,14 +32,57 @@
             <p class="panel-description">Registra el artículo con un código único y sus datos comerciales.</p>
             <form method="POST" action="{{ route('products.store') }}" class="form-grid product-form-grid">
                 @csrf
-                <label><span class="field-label">Código SKU</span><input name="sku" value="{{ old('sku') }}" required maxlength="64" pattern="[A-Za-z0-9_-]+" placeholder="Ej. WM-CAFE-500"></label>
-                <label><span class="field-label">Nombre del producto</span><input name="name" value="{{ old('name') }}" required maxlength="150" placeholder="Ej. Café molido 500 g"></label>
-                <label><span class="field-label">Categoría</span><select name="category_id" required><option value="">Selecciona una categoría</option>@foreach ($categories as $category)<option value="{{ $category->id }}" @selected((string) old('category_id') === (string) $category->id)>{{ $category->name }}</option>@endforeach</select></label>
-                <label>Proveedor (opcional)<select name="supplier_id"><option value="">Sin proveedor asignado</option>@foreach ($suppliers as $supplier)<option value="{{ $supplier->id }}" @selected((string) old('supplier_id') === (string) $supplier->id)>{{ $supplier->name }}</option>@endforeach</select></label>
-                <label><span class="field-label">Existencia inicial</span><input type="number" name="stock" value="{{ old('stock', 0) }}" min="0" required></label>
-                <label><span class="field-label">Stock mínimo</span><input type="number" name="minimum_stock" value="{{ old('minimum_stock', 5) }}" min="0" required></label>
-                <label><span class="field-label">Precio de compra</span><input type="number" name="buy_price" value="{{ old('buy_price', 0) }}" min="0" step="0.01" required></label>
-                <label><span class="field-label">Precio de venta</span><input type="number" name="sale_price" value="{{ old('sale_price', 0) }}" min="0" step="0.01" required></label>
+
+                <div class="product-form-field">
+                    <label for="product-sku">Código SKU</label>
+                    <input id="product-sku" name="sku" value="{{ old('sku') }}" required maxlength="64" pattern="[A-Za-z0-9_-]+" placeholder="Ej. WM-CAFE-500">
+                </div>
+
+                <div class="product-form-field">
+                    <label for="product-name">Nombre del producto</label>
+                    <input id="product-name" name="name" value="{{ old('name') }}" required maxlength="150" placeholder="Ej. Café molido 500 g">
+                </div>
+
+                <div class="product-form-field">
+                    <label for="product-category">Categoría</label>
+                    <select id="product-category" name="category_id" required>
+                        <option value="">Selecciona una categoría</option>
+                        @foreach ($categories as $category)
+                            <option value="{{ $category->id }}" @selected((string) old('category_id') === (string) $category->id)>{{ $category->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="product-form-field">
+                    <label for="product-supplier">Proveedor (opcional)</label>
+                    <select id="product-supplier" name="supplier_id">
+                        <option value="">Sin proveedor asignado</option>
+                        @foreach ($suppliers as $supplier)
+                            <option value="{{ $supplier->id }}" @selected((string) old('supplier_id') === (string) $supplier->id)>{{ $supplier->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="product-form-field">
+                    <label for="product-stock">Existencia inicial</label>
+                    <input id="product-stock" type="number" name="stock" value="{{ old('stock', 0) }}" min="0" required>
+                </div>
+
+                <div class="product-form-field">
+                    <label for="product-minimum-stock">Stock mínimo</label>
+                    <input id="product-minimum-stock" type="number" name="minimum_stock" value="{{ old('minimum_stock', 5) }}" min="0" required>
+                </div>
+
+                <div class="product-form-field">
+                    <label for="product-buy-price">Precio de compra</label>
+                    <input id="product-buy-price" type="number" name="buy_price" value="{{ old('buy_price', 0) }}" min="0" step="0.01" required>
+                </div>
+
+                <div class="product-form-field">
+                    <label for="product-sale-price">Precio de venta</label>
+                    <input id="product-sale-price" type="number" name="sale_price" value="{{ old('sale_price', 0) }}" min="0" step="0.01" required>
+                </div>
+
                 <button class="button button-dark" type="submit">Guardar producto <span aria-hidden="true">↗</span></button>
             </form>
         </section>
