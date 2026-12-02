@@ -30,6 +30,8 @@ class ReportController extends Controller
 
         $stream = fopen('php://temp', 'r+');
 
+        // Use semicolons because Excel with Spanish/Colombian regional settings
+        // commonly expects this delimiter for CSV files.
         fputcsv($stream, [
             'SKU',
             'Producto',
@@ -39,7 +41,7 @@ class ReportController extends Controller
             'Stock mínimo',
             'Precio compra',
             'Precio venta',
-        ], ',', '"', '');
+        ], ';', '"', '');
 
         foreach ($products as $product) {
             fputcsv($stream, [
@@ -51,7 +53,7 @@ class ReportController extends Controller
                 $product->minimum_stock,
                 $product->buy_price,
                 $product->sale_price,
-            ], ',', '"', '');
+            ], ';', '"', '');
         }
 
         rewind($stream);
