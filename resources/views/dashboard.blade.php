@@ -39,7 +39,7 @@
                 <label><span class="field-label">Existencia inicial</span><input type="number" name="stock" value="{{ old('stock', 0) }}" min="0" required></label>
                 <label><span class="field-label">Stock mínimo</span><input type="number" name="minimum_stock" value="{{ old('minimum_stock', 5) }}" min="0" required></label>
                 <label><span class="field-label">Precio de compra</span><input type="number" name="buy_price" value="{{ old('buy_price', 0) }}" min="0" step="0.01" required></label>
-                <label><span class="field-label">Precio de venta</span></label><input type="number" name="sale_price" value="{{ old('sale_price', 0) }}" min="0" step="0.01" required></label>
+                <label><span class="field-label">Precio de venta</span><input type="number" name="sale_price" value="{{ old('sale_price', 0) }}" min="0" step="0.01" required></label>
                 <button class="button button-dark" type="submit">Guardar producto <span aria-hidden="true">↗</span></button>
             </form>
         </section>
