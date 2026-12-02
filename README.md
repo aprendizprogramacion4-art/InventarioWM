@@ -6,7 +6,7 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 
 - Inicio de sesión para el administrador configurado en `.env` y para empleados registrados en la base de datos; las contraseñas se almacenan mediante hash.
 - Dos roles: administrador y empleado, con permisos diferenciados.
-- Módulo para que el administrador cree, active, desactive y elimine cuentas de empleados; las sesiones de cuentas desactivadas se invalidan en su siguiente solicitud.
+- Módulo para que el administrador cree, active, desactive y elimine cuentas de empleados; las sesiones de cuentas desactivadas se invalidan en su siguiente solicitud protegida.
 - Protección contra intentos repetidos de inicio de sesión.
 - Registro, edición y eliminación protegida de productos con SKU único.
 - Catálogos administrables de categorías y proveedores; cada producto se vincula a una categoría y puede asociarse opcionalmente a un proveedor.
