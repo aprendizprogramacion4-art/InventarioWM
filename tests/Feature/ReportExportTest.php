@@ -11,7 +11,7 @@ class ReportExportTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_csv_export_neutralizes_spreadsheet_formulas_in_text_fields(): void
+    public function test_csv_export_uses_excel_friendly_delimiter_and_neutralizes_spreadsheet_formulas(): void
     {
         $supplier = Supplier::create(['name' => '+SUM(2,2)']);
 
@@ -31,9 +31,12 @@ class ReportExportTest extends TestCase
         $response->assertOk()
             ->assertHeader('content-type', 'text/csv; charset=UTF-8');
 
-        $this->assertStringContainsString("'=HYPERLINK", $response->getContent());
-        $this->assertStringContainsString("'+SUM", $response->getContent());
-        $this->assertStringContainsString("'+SUM(2,2)", $response->getContent());
-        $this->assertStringContainsString("SKU", $response->getContent());
+        $content = $response->getContent();
+
+        $this->assertStringContainsString('SKU;Producto;Categoría;Proveedor;Existencias;Stock mínimo;Precio compra;Precio venta', $content);
+        $this->assertStringContainsString("'=HYPERLINK", $content);
+        $this->assertStringContainsString("'+SUM", $content);
+        $this->assertStringContainsString("'+SUM(2,2)", $content);
+        $this->assertStringContainsString("SKU", $content);
     }
 }
