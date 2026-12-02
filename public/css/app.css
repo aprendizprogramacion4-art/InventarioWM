@@ -1134,3 +1134,65 @@ body.auth-shell code {
         transition-duration: .01ms !important;
     }
 }
+
+/* =========================================================
+   FORMULARIO DE ALTA DE PRODUCTOS
+   Alinea cada título con su control sin alterar otros módulos.
+   ========================================================= */
+body.app-shell .product-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 16px;
+    row-gap: 17px;
+}
+
+body.app-shell .product-form-grid > label {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    min-width: 0;
+}
+
+body.app-shell .product-form-grid .field-label {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-height: 17px;
+    color: var(--ui-text-soft);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+body.app-shell .product-form-grid .field-label .muted {
+    color: var(--ui-muted);
+    font-size: 10px;
+    font-weight: 500;
+}
+
+body.app-shell .product-form-grid > label > input,
+body.app-shell .product-form-grid > label > select {
+    min-height: 45px;
+    margin: 0;
+}
+
+body.app-shell .product-form-grid > .button {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    width: 100%;
+    min-height: 46px;
+    margin-top: 4px;
+}
+
+@media (max-width: 520px) {
+    body.app-shell .product-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.app-shell .product-form-grid > .button {
+        grid-column: auto;
+    }
+}
