@@ -1,13 +1,13 @@
 <?php
 
-use Illuminate\\Support\\Facades\\Route;
-use App\\Http\\Controllers\\AuthController;
-use App\\Http\\Controllers\\CategoryController;
-use App\\Http\\Controllers\\InventoryMovementController;
-use App\\Http\\Controllers\\ProductController;
-use App\\Http\\Controllers\\ReportController;
-use App\\Http\\Controllers\\SupplierController;
-use App\\Http\\Controllers\\UserController;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\InventoryMovementController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\UserController;
 
 Route::get('/login', [AuthController::class, 'create'])->name('login');
 Route::post('/login', [AuthController::class, 'store'])->name('login.store');
