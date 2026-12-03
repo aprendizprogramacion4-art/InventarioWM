@@ -42,9 +42,13 @@ class InventoryMovementController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $selectedProduct = isset($filters['product_id'])
+            ? Product::query()->select(['id', 'name', 'sku', 'stock'])->find($filters['product_id'])
+            : null;
+
         return view('movements.index', [
             'movements' => $movements,
-            'products' => Product::orderBy('name')->get(['id', 'name']),
+            'selectedProduct' => $selectedProduct,
             'filters' => $filters,
         ]);
     }
