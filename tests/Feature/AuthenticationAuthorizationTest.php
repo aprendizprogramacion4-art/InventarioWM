@@ -89,6 +89,7 @@ class AuthenticationAuthorizationTest extends TestCase
             'inventory_role' => 'employee',
             'inventory_user_id' => $user->id,
             'inventory_username' => $user->username,
+            'inventory_auth_version' => $user->auth_version,
         ])
             ->post(route('products.store'), [])
             ->assertForbidden();
