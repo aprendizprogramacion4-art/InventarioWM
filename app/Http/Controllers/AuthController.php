@@ -26,6 +26,12 @@ class AuthController extends Controller
 
     public function store(Request $request, RateLimiter $limiter): RedirectResponse
     {
+        // Ignore accidental leading/trailing spaces in usernames while keeping
+        // the configured username's case and the password exactly as entered.
+        $request->merge([
+            'username' => trim((string) $request->input('username')),
+        ]);
+
         $credentials = $request->validate([
             'username' => ['required', 'string', 'max:100'],
             'password' => ['required', 'string', 'max:255'],
