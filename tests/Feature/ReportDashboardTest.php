@@ -1,0 +1,152 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\InventoryMovement;
+use App\Models\Product;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ReportDashboardTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    public function test_reports_show_current_valuation_and_rotation_for_the_selected_period(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-03 12:00:00'));
+
+        $noExits = $this->createProduct(
+            sku: 'SN-SALIDAS',
+            name: 'Producto sin salidas',
+            category: 'Bebidas',
+            stock: 3,
+            minimumStock: 3,
+            buyPrice: 1000,
+            salePrice: 1500,
+        );
+        $withExits = $this->createProduct(
+            sku: 'CON-SALIDAS',
+            name: 'Producto con salidas',
+            category: 'Aseo',
+            stock: 10,
+            minimumStock: 2,
+            buyPrice: 2000,
+            salePrice: 3000,
+        );
+
+        $this->createMovement($withExits, 'entry', 6, '2026-12-02 09:00:00');
+        $this->createMovement($withExits, 'exit', 4, '2026-12-02 10:00:00');
+        $this->createMovement($noExits, 'exit', 25, '2026-11-30 10:00:00');
+
+        $response = $this->withSession(['admin_authenticated' => true])
+            ->get(route('reports.index', [
+                'from' => '2026-12-01',
+                'to' => '2026-12-03',
+            ]))
+            ->assertOk()
+            ->assertSee('Valor al costo')
+            ->assertSee('Venta potencial')
+            ->assertSee('Productos con menor salida')
+            ->assertSee('2026-12-01 al 2026-12-03');
+
+        $response->assertViewHas('totalProducts', 2);
+        $response->assertViewHas('totalUnits', 13);
+        $response->assertViewHas('lowStockCount', 1);
+        $response->assertViewHas('inventoryCost', 23000.0);
+        $response->assertViewHas('potentialSalesValue', 34500.0);
+        $response->assertViewHas('totalEntries', 6);
+        $response->assertViewHas('totalExits', 4);
+        $response->assertViewHas('categories', function ($categories): bool {
+            return $categories->count() === 2
+                && (int) $categories->firstWhere('category', 'Bebidas')->product_count === 1;
+        });
+        $response->assertViewHas('rotation', function ($rotation) use ($noExits, $withExits): bool {
+            return $rotation->count() === 2
+                && (int) $rotation[0]->id === $noExits->id
+                && (int) $rotation[0]->exits === 0
+                && (int) $rotation[1]->id === $withExits->id
+                && (int) $rotation[1]->entries === 6
+                && (int) $rotation[1]->exits === 4;
+        });
+    }
+
+    public function test_report_defaults_to_the_last_thirty_calendar_days(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-03 12:00:00'));
+
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('reports.index'))
+            ->assertOk()
+            ->assertViewHas('fromDate', '2026-11-04')
+            ->assertViewHas('toDate', '2026-12-03');
+    }
+
+    public function test_report_rejects_a_date_range_where_end_precedes_start(): void
+    {
+        $this->from(route('reports.index'))
+            ->withSession(['admin_authenticated' => true])
+            ->get(route('reports.index', [
+                'from' => '2026-12-04',
+                'to' => '2026-12-01',
+            ]))
+            ->assertRedirect(route('reports.index'))
+            ->assertSessionHasErrors('to');
+    }
+
+    public function test_report_rejects_a_future_start_date_when_the_default_end_date_is_earlier(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-03 12:00:00'));
+
+        $this->from(route('reports.index'))
+            ->withSession(['admin_authenticated' => true])
+            ->get(route('reports.index', ['from' => '2026-12-04']))
+            ->assertRedirect(route('reports.index'))
+            ->assertSessionHasErrors('to');
+    }
+
+    public function test_guest_cannot_open_reports(): void
+    {
+        $this->get(route('reports.index'))->assertRedirect(route('login'));
+    }
+
+    private function createProduct(
+        string $sku,
+        string $name,
+        string $category,
+        int $stock,
+        int $minimumStock,
+        float $buyPrice,
+        float $salePrice
+    ): Product {
+        return Product::create([
+            'sku' => $sku,
+            'name' => $name,
+            'category' => $category,
+            'stock' => $stock,
+            'minimum_stock' => $minimumStock,
+            'buy_price' => $buyPrice,
+            'sale_price' => $salePrice,
+        ]);
+    }
+
+    private function createMovement(Product $product, string $type, int $quantity, string $createdAt): void
+    {
+        $movement = InventoryMovement::create([
+            'product_id' => $product->id,
+            'type' => $type,
+            'quantity' => $quantity,
+            'notes' => 'Movimiento de prueba',
+            'created_by' => 'admin',
+        ]);
+
+        $movement->created_at = Carbon::parse($createdAt);
+        $movement->save();
+    }
+}

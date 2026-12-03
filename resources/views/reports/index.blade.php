@@ -5,25 +5,121 @@
     <div>
         <p class="eyebrow">Lectura del negocio / 03</p>
         <h1>Los números hablan.</h1>
-        <p class="muted">Consulta existencias, costos, valor comercial y alertas de stock en un reporte listo para compartir o imprimir.</p>
+        <p class="muted">Analiza el valor actual de tus existencias, las alertas de stock y la salida de productos durante un periodo.</p>
     </div>
-    <a class="button button-orange" href="{{ route('reports.excel') }}"><span aria-hidden="true">↓</span> Descargar Excel corporativo</a>
+    <a class="button button-orange" href="{{ route('reports.excel') }}"><span aria-hidden="true">↓</span> Descargar inventario Excel</a>
 </section>
+
+<section class="panel filter-panel report-filter-panel">
+    <div class="panel-heading">
+        <div class="panel-heading-icon icon-orange">◷</div>
+        <div><p class="eyebrow">Periodo de análisis</p><h2>Filtrar actividad</h2></div>
+    </div>
+    <form method="GET" action="{{ route('reports.index') }}" class="report-period-filters">
+        <label for="report-from">Desde
+            <input id="report-from" type="date" name="from" value="{{ $fromDate }}" required>
+        </label>
+        <label for="report-to">Hasta
+            <input id="report-to" type="date" name="to" value="{{ $toDate }}" required>
+        </label>
+        <div class="filter-actions">
+            <button class="button button-dark" type="submit">Aplicar periodo</button>
+            <a class="button quiet" href="{{ route('reports.index') }}">Últimos 30 días</a>
+        </div>
+    </form>
+    <p class="muted report-period-note">El periodo afecta las entradas, salidas y rotación. Las existencias y su valoración son actuales; la venta potencial no equivale a utilidad neta. El Excel descarga el inventario completo actual.</p>
+</section>
+
 <section class="stats report-stats">
-    <article class="stat stat-products"><div class="stat-top"><span class="stat-label">Acumulado</span><span class="stat-symbol">＋</span></div><div class="stat-content"><strong>{{ $totalEntries }}</strong><span>Unidades recibidas</span></div><div class="stat-foot"><span class="stat-line"></span> Entradas registradas</div></article>
-    <article class="stat stat-warning"><div class="stat-top"><span class="stat-label">Acumulado</span><span class="stat-symbol">−</span></div><div class="stat-content"><strong>{{ $totalExits }}</strong><span>Unidades de salida</span></div><div class="stat-foot"><span class="stat-line"></span> Salidas registradas</div></article>
-    <article class="stat stat-value"><div class="stat-top"><span class="stat-label">Organización</span><span class="stat-symbol">▤</span></div><div class="stat-content"><strong>{{ $categories->count() }}</strong><span>Categorías activas</span></div><div class="stat-foot"><span class="stat-line"></span> En el catálogo</div></article>
+    <article class="stat stat-value">
+        <div class="stat-top"><span class="stat-label">Valor al costo</span><span class="stat-symbol">$</span></div>
+        <div class="stat-content"><strong>&#36;{{ number_format($inventoryCost, 0, ',', '.') }}</strong></div>
+        <div class="stat-foot"><span class="stat-line"></span> Costo de {{ number_format($totalUnits, 0, ',', '.') }} unidades actuales · COP</div>
+    </article>
+    <article class="stat stat-products">
+        <div class="stat-top"><span class="stat-label">Valor potencial</span><span class="stat-symbol">↗</span></div>
+        <div class="stat-content"><strong>&#36;{{ number_format($potentialSalesValue, 0, ',', '.') }}</strong></div>
+        <div class="stat-foot"><span class="stat-line"></span> Venta potencial del stock · COP</div>
+    </article>
+    <article class="stat stat-warning">
+        <div class="stat-top"><span class="stat-label">Atención</span><span class="stat-symbol">!</span></div>
+        <div class="stat-content"><strong>{{ $lowStockCount }}</strong><span>de {{ $totalProducts }} productos</span></div>
+        <div class="stat-foot"><span class="stat-line"></span> En mínimo o por debajo</div>
+    </article>
+    <article class="stat stat-units">
+        <div class="stat-top"><span class="stat-label">Salidas del periodo</span><span class="stat-symbol">−</span></div>
+        <div class="stat-content"><strong>{{ number_format($totalExits, 0, ',', '.') }}</strong><span>unidades</span></div>
+        <div class="stat-foot"><span class="stat-line"></span> Entradas: {{ number_format($totalEntries, 0, ',', '.') }} · {{ $fromDate }} al {{ $toDate }}</div>
+    </article>
 </section>
+
 <section class="panel panel-table">
-    <div class="section-heading"><div><p class="eyebrow">Cómo se distribuye</p><h2>Inventario por categoría</h2><p class="muted section-subtitle">Productos, unidades disponibles y precio de venta promedio.</p></div></div>
-    <div class="table-scroll"><table><thead><tr><th>Categoría</th><th>Productos</th><th>Unidades disponibles</th><th>Precio venta promedio</th></tr></thead><tbody>
-        @forelse ($categories as $category)<tr><td><strong>{{ $category->category }}</strong></td><td>{{ $category->product_count }}</td><td>{{ $category->units }}</td><td>${{ number_format((float) $category->average_price, 2) }}</td></tr>@empty<tr><td colspan="4" class="empty">Aún no existen productos.</td></tr>@endforelse
-    </tbody></table></div>
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Cómo se distribuye</p>
+            <h2>Inventario por categoría</h2>
+            <p class="muted section-subtitle">Productos, unidades disponibles, costo acumulado y valor potencial de venta.</p>
+        </div>
+    </div>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr><th scope="col">Categoría</th><th scope="col">Productos</th><th scope="col">Unidades</th><th scope="col">Valor al costo (COP)</th><th scope="col">Venta potencial (COP)</th><th scope="col">Precio venta promedio</th></tr>
+            </thead>
+            <tbody>
+                @forelse ($categories as $category)
+                    <tr>
+                        <td><strong>{{ $category->category }}</strong></td>
+                        <td>{{ $category->product_count }}</td>
+                        <td>{{ number_format((int) $category->units, 0, ',', '.') }}</td>
+                        <td>&#36;{{ number_format((float) $category->inventory_cost, 0, ',', '.') }}</td>
+                        <td>&#36;{{ number_format((float) $category->potential_sales_value, 0, ',', '.') }}</td>
+                        <td>&#36;{{ number_format((float) $category->average_price, 0, ',', '.') }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="empty">Aún no existen productos.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 </section>
+
 <section class="panel panel-table">
-    <div class="section-heading"><div><p class="eyebrow">Ritmo de la tienda</p><h2>Entradas y salidas por producto</h2><p class="muted section-subtitle">Compara las unidades que han ingresado y las que han salido.</p></div></div>
-    <div class="table-scroll"><table><thead><tr><th>Producto</th><th>Entradas</th><th>Salidas</th></tr></thead><tbody>
-        @forelse ($movements as $movement)<tr><td><strong>{{ $movement->product?->name ?? 'Producto eliminado' }}</strong></td><td><span class="movement-type entry">＋ {{ $movement->entries }}</span></td><td><span class="movement-type exit">− {{ $movement->exits }}</span></td></tr>@empty<tr><td colspan="3" class="empty">Aún no hay movimientos registrados.</td></tr>@endforelse
-    </tbody></table></div>
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Ritmo de la tienda</p>
+            <h2>Productos con menor salida</h2>
+            <p class="muted section-subtitle">Los 20 primeros, ordenados desde menos unidades de salida hasta más, según el periodo seleccionado.</p>
+        </div>
+    </div>
+    <p class="muted report-explainer">Los productos sin salidas aparecen primero. Esto es una señal para revisar, no una conclusión automática de que el producto no se vende: depende del tiempo analizado y del tipo de negocio.</p>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col">Stock actual</th><th scope="col">Stock mínimo</th><th scope="col">Entradas</th><th scope="col">Salidas</th><th scope="col">Actividad</th></tr>
+            </thead>
+            <tbody>
+                @forelse ($rotation as $product)
+                    <tr>
+                        <td><strong>{{ $product->name }}</strong><br><span class="muted">{{ $product->sku ?: 'Sin SKU' }}</span></td>
+                        <td>{{ $product->category }}</td>
+                        <td>{{ number_format((int) $product->stock, 0, ',', '.') }}</td>
+                        <td>{{ number_format((int) $product->minimum_stock, 0, ',', '.') }}</td>
+                        <td><span class="movement-type entry">＋ {{ number_format((int) $product->entries, 0, ',', '.') }}</span></td>
+                        <td><span class="movement-type exit">− {{ number_format((int) $product->exits, 0, ',', '.') }}</span></td>
+                        <td>
+                            @if ((int) $product->exits === 0)
+                                <span class="badge badge-warning">Sin salidas</span>
+                            @else
+                                <span class="badge badge-good">Con salidas</span>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7" class="empty">Aún no existen productos para analizar.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 </section>
 @endsection

@@ -1531,3 +1531,62 @@ body.app-shell .nav-separator {
         font-size: 10px;
     }
 }
+
+
+/* Reportes: valoración actual y análisis de rotación por periodo. */
+body.app-shell .report-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+body.app-shell .report-period-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    align-items: end;
+    gap: 12px;
+}
+
+body.app-shell .report-period-filters .filter-actions {
+    align-self: end;
+    padding-top: 0;
+}
+
+body.app-shell .report-period-note,
+body.app-shell .report-explainer {
+    margin: 12px 0 0;
+    color: var(--ui-muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+body.app-shell .report-explainer {
+    margin: 0 0 13px;
+}
+
+@media (max-width: 1020px) {
+    body.app-shell .report-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 520px) {
+    body.app-shell .report-period-filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.app-shell .report-period-filters .filter-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    body.app-shell .report-period-filters .filter-actions .button {
+        width: 100%;
+    }
+
+    body.app-shell .report-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body.app-shell .report-stats .stat:last-child {
+        grid-column: auto;
+    }
+}
