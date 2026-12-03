@@ -1,6 +1,6 @@
 # Inventario WM
 
-Aplicación web para administrar el inventario de una tienda pequeña. Está construida con **Laravel 12, PHP 8.2 o superior y SQLite**. Funciona directamente en Windows, Linux o macOS con PHP y SQLite.
+Aplicación web para administrar el inventario de una tienda pequeña. Está construida con **Laravel 12, PHP 8.4.1 o superior y SQLite**. Funciona directamente en Windows, Linux o macOS con PHP y SQLite.
 
 ## Funcionalidades
 
@@ -21,14 +21,14 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 
 ## Tecnologías y requisitos
 
-- PHP **8.2 o superior**.
+- PHP **8.4.1 o superior**.
 - Extensiones PHP: `pdo_sqlite`, `sqlite3`, `openssl`, `mbstring`, `tokenizer`, `xml`, `dom`, `xmlwriter`, `ctype`, `fileinfo` y `json`.
 - SQLite (incluido como extensión de PHP; no necesitas instalar un servidor de base de datos).
 - Composer 2 es necesario para instalar las dependencias después de clonar el repositorio. La carpeta `vendor/` no se versiona.
 
 ## Instalación en Windows con XAMPP
 
-1. Instala o abre XAMPP y verifica que su versión de PHP sea 8.2 o superior. Abre PowerShell dentro de la carpeta del proyecto.
+1. Instala o abre XAMPP y verifica que su versión de PHP sea 8.4.1 o superior. Abre PowerShell dentro de la carpeta del proyecto.
 2. Comprueba PHP y las extensiones necesarias:
 
    ```powershell
@@ -129,7 +129,7 @@ vendor/bin/pint --test
 - `php artisan test` ejecuta las pruebas Feature sobre SQLite en memoria; no modifica la base de datos local del proyecto.
 - `vendor/bin/pint --test` revisa el estilo del código PHP sin modificar archivos. Para aplicar correcciones de formato, ejecuta `vendor/bin/pint` y revisa después los cambios con Git.
 
-La integración continua ejecuta la validación de Composer y las pruebas Feature en PHP 8.2 y 8.4.
+La integración continua ejecuta la validación de Composer y las pruebas Feature en PHP 8.4 y 8.5, que corresponden a las versiones compatibles con las dependencias bloqueadas actualmente.
 
 ## Estructura principal
 
