@@ -68,6 +68,7 @@ class AuthController extends Controller
             'inventory_role' => $configuredAdmin ? 'admin' : 'employee',
             'inventory_username' => $configuredAdmin ? (string) config('inventory.admin_username') : $user->username,
             'inventory_user_id' => $configuredAdmin ? null : $user->id,
+            'inventory_auth_version' => $configuredAdmin ? null : $user->auth_version,
         ]);
 
         if ($configuredAdmin) {
