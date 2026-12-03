@@ -77,6 +77,86 @@ class ReportDashboardTest extends TestCase
         });
     }
 
+    public function test_report_suggests_only_the_units_needed_to_reach_minimum_stock(): void
+    {
+        $belowMinimum = $this->createProduct(
+            sku: 'STOCK-BAJO-01',
+            name: 'Producto por debajo',
+            category: 'Aseo',
+            stock: 1,
+            minimumStock: 5,
+            buyPrice: 700,
+            salePrice: 1000,
+        );
+        $atMinimum = $this->createProduct(
+            sku: 'STOCK-MIN-01',
+            name: 'Producto en mínimo',
+            category: 'Bebidas',
+            stock: 3,
+            minimumStock: 3,
+            buyPrice: 2000,
+            salePrice: 2500,
+        );
+        $aboveMinimum = $this->createProduct(
+            sku: 'STOCK-OK-01',
+            name: 'Producto disponible',
+            category: 'Despensa',
+            stock: 12,
+            minimumStock: 4,
+            buyPrice: 1000,
+            salePrice: 1500,
+        );
+
+        $response = $this->withSession(['admin_authenticated' => true])
+            ->get(route('reports.index'))
+            ->assertOk()
+            ->assertSee('Plan de reposición sugerido')
+            ->assertSee('Unidades para recuperar el mínimo')
+            ->assertSee('Costo estimado de reposición')
+            ->assertSee('Producto por debajo')
+            ->assertSee('Producto en mínimo');
+
+        $response->assertViewHas('replenishmentProductCount', 2);
+        $response->assertViewHas('replenishmentUnits', 4);
+        $response->assertViewHas('replenishmentCost', 2800.0);
+        $response->assertViewHas('replenishment', function ($replenishment) use ($belowMinimum, $atMinimum, $aboveMinimum): bool {
+            $items = $replenishment->getCollection();
+            $first = $items->first();
+            $last = $items->last();
+
+            return $replenishment->total() === 2
+                && (int) $first->id === $belowMinimum->id
+                && (int) $first->suggested_quantity === 4
+                && (float) $first->estimated_cost === 2800.0
+                && (int) $last->id === $atMinimum->id
+                && (int) $last->suggested_quantity === 0
+                && !$items->contains(fn ($item): bool => (int) $item->id === $aboveMinimum->id);
+        });
+    }
+
+    public function test_replenishment_plan_shows_an_empty_state_when_all_products_are_above_minimum(): void
+    {
+        $this->createProduct(
+            sku: 'STOCK-SANO-01',
+            name: 'Producto disponible',
+            category: 'Despensa',
+            stock: 10,
+            minimumStock: 3,
+            buyPrice: 1000,
+            salePrice: 1500,
+        );
+
+        $response = $this->withSession(['admin_authenticated' => true])
+            ->get(route('reports.index'))
+            ->assertOk()
+            ->assertSee('No hay productos en el mínimo ni por debajo.');
+
+        $response->assertViewHas('replenishmentProductCount', 0);
+        $response->assertViewHas('replenishmentUnits', 0);
+        $response->assertViewHas('replenishmentCost', 0.0);
+        $response->assertViewHas('replenishment', fn ($replenishment): bool => $replenishment->total() === 0);
+    }
+
     public function test_report_defaults_to_the_last_thirty_calendar_days(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-12-03 12:00:00'));

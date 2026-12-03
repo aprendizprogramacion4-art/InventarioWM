@@ -1716,3 +1716,46 @@ body.app-shell .stock-count-filters .filter-actions {
         width: 100%;
     }
 }
+
+
+/* Plan de reposición: cantidades exactas para recuperar el stock mínimo. */
+body.app-shell .replenishment-panel {
+    border-top: 3px solid var(--ui-accent);
+}
+
+body.app-shell .replenishment-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0;
+}
+
+body.app-shell .replenishment-summary > div {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid #39473d;
+    border-radius: 8px;
+    background: #1c231f;
+}
+
+body.app-shell .replenishment-summary span {
+    color: var(--ui-muted);
+    font: 500 9px/1.4 "DM Mono", monospace;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+body.app-shell .replenishment-summary strong {
+    color: var(--ui-text);
+    font: 800 21px/1.2 Manrope, sans-serif;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+    body.app-shell .replenishment-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
