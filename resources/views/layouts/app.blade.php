@@ -63,6 +63,9 @@
                             <a class="nav-link" href="{{ route('suppliers.index') }}" @if (request()->routeIs('suppliers.*')) aria-current="page" @endif>
                                 <span class="nav-icon" aria-hidden="true">▣</span><span>Proveedores</span>
                             </a>
+                            <a class="nav-link" href="{{ route('product-audits.index') }}" @if (request()->routeIs('product-audits.*')) aria-current="page" @endif>
+                                <span class="nav-icon" aria-hidden="true">◷</span><span>Bitácora</span>
+                            </a>
                         </div>
                     </div>
                 @endif
