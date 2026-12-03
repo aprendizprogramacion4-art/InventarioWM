@@ -6,26 +6,66 @@
     <meta name="theme-color" content="#101312">
     <meta name="description" content="Inventario WM: una forma clara y sencilla de llevar el control de tu tienda.">
     <title>@yield('title', 'Inventario WM')</title>
-    <link rel="stylesheet" href="/css/app.css?v=product-form-balanced-20261202-5">
+    <link rel="stylesheet" href="/css/app.css?v=inventory-navigation-20261203-1">
 </head>
 <body class="@if (session('inventory_authenticated') || session('admin_authenticated')) app-shell @else auth-shell @endif">
     @if (session('inventory_authenticated') || session('admin_authenticated'))
         <header class="topbar">
-            <a class="brand" href="{{ route('dashboard') }}" aria-label="Inventario WM, inicio">
-                <span class="brand-mark" aria-hidden="true"><span>W</span><i></i></span>
-                <span class="brand-copy"><span class="brand-name">Inventario <strong>WM</strong></span><span class="brand-caption">CONTROL DE INVENTARIO</span></span>
-            </a>
+            <div class="topbar-head">
+                <a class="brand" href="{{ route('dashboard') }}" aria-label="Inventario WM, inicio">
+                    <span class="brand-mark" aria-hidden="true"><span>W</span><i></i></span>
+                    <span class="brand-copy">
+                        <span class="brand-name">Inventario <strong>WM</strong></span>
+                        <span class="brand-caption">SISTEMA DE INVENTARIO</span>
+                    </span>
+                </a>
+                <div class="topbar-account">
+                    <div class="account-info">
+                        <span class="account-label">USUARIO ACTIVO</span>
+                        <strong>{{ session('inventory_username', 'Administrador') }}</strong>
+                    </div>
+                    <form class="logout-form" method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button class="link-button" type="submit">
+                            <span class="logout-symbol" aria-hidden="true">↪</span>
+                            <span>Cerrar sesión</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
             <nav class="main-nav" aria-label="Navegación principal">
-                <a href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard', 'products.*')) aria-current="page" @endif><span class="nav-number">01</span>Inventario</a>
-                <a href="{{ route('movements.index') }}" @if (request()->routeIs('movements.*')) aria-current="page" @endif><span class="nav-number">02</span>Movimientos</a>
-                <a href="{{ route('reports.index') }}" @if (request()->routeIs('reports.*')) aria-current="page" @endif><span class="nav-number">03</span>Reportes</a>
+                <div class="nav-group">
+                    <span class="nav-group-label">OPERACIÓN</span>
+                    <div class="nav-items">
+                        <a class="nav-link" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard', 'products.*')) aria-current="page" @endif>
+                            <span class="nav-icon" aria-hidden="true">▦</span><span>Inventario</span>
+                        </a>
+                        <a class="nav-link" href="{{ route('movements.index') }}" @if (request()->routeIs('movements.*')) aria-current="page" @endif>
+                            <span class="nav-icon" aria-hidden="true">↕</span><span>Movimientos</span>
+                        </a>
+                        <a class="nav-link" href="{{ route('reports.index') }}" @if (request()->routeIs('reports.*')) aria-current="page" @endif>
+                            <span class="nav-icon" aria-hidden="true">▤</span><span>Reportes</span>
+                        </a>
+                    </div>
+                </div>
                 @if (session('inventory_role') === 'admin' || session('admin_authenticated'))
-                    <a href="{{ route('users.index') }}" @if (request()->routeIs('users.*')) aria-current="page" @endif><span class="nav-number">04</span>Usuarios</a>
-                    <a href="{{ route('categories.index') }}" @if (request()->routeIs('categories.*')) aria-current="page" @endif><span class="nav-number">05</span>Categorías</a>
-                    <a href="{{ route('suppliers.index') }}" @if (request()->routeIs('suppliers.*')) aria-current="page" @endif><span class="nav-number">06</span>Proveedores</a>
+                    <span class="nav-separator" aria-hidden="true"></span>
+                    <div class="nav-group">
+                        <span class="nav-group-label">ADMINISTRACIÓN</span>
+                        <div class="nav-items">
+                            <a class="nav-link" href="{{ route('users.index') }}" @if (request()->routeIs('users.*')) aria-current="page" @endif>
+                                <span class="nav-icon" aria-hidden="true">♙</span><span>Usuarios</span>
+                            </a>
+                            <a class="nav-link" href="{{ route('categories.index') }}" @if (request()->routeIs('categories.*')) aria-current="page" @endif>
+                                <span class="nav-icon" aria-hidden="true">▥</span><span>Categorías</span>
+                            </a>
+                            <a class="nav-link" href="{{ route('suppliers.index') }}" @if (request()->routeIs('suppliers.*')) aria-current="page" @endif>
+                                <span class="nav-icon" aria-hidden="true">▣</span><span>Proveedores</span>
+                            </a>
+                        </div>
+                    </div>
                 @endif
-                <span class="small muted">{{ session('inventory_username', 'Administrador') }}</span>
-                <form method="POST" action="{{ route('logout') }}">@csrf<button class="link-button" type="submit">Salir <span aria-hidden="true">↗</span></button></form>
             </nav>
         </header>
     @endif

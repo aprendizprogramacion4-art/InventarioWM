@@ -18,7 +18,7 @@ Route::middleware('admin')->group(function () {
     Route::get('/movements', [InventoryMovementController::class, 'index'])->name('movements.index');
     Route::post('/movements', [InventoryMovementController::class, 'store'])->name('movements.store');
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
-    Route::get('/reports/products.csv', [ReportController::class, 'csv'])->name('reports.csv');
+    Route::get('/reports/products.xlsx', [ReportController::class, 'excel'])->name('reports.excel');
 
     Route::middleware('inventory.role:admin')->group(function () {
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
