@@ -1,6 +1,6 @@
 # Inventario WM
 
-Aplicación web para administrar el inventario de una tienda pequeña. Está construida con **Laravel 12, PHP 8.4 o superior y SQLite**. Funciona directamente en Windows, Linux o macOS con PHP y SQLite.
+Aplicación web para administrar el inventario de una tienda pequeña. Está construida con **Laravel 12, PHP 8.2 o superior y SQLite**. Funciona directamente en Windows, Linux o macOS con PHP y SQLite.
 
 ## Funcionalidades
 
@@ -16,19 +16,19 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 - Alertas de stock bajo y resumen del valor del inventario.
 - Historial completo con filtros por producto, tipo y fecha; cada movimiento nuevo conserva el usuario responsable, el saldo anterior y el saldo posterior.
 - La existencia inicial también queda trazada como un movimiento de saldo cero al stock inicial. Los movimientos históricos anteriores a esta mejora muestran sus saldos como no disponibles, sin inventar valores retrospectivos.
-- Reportes por categoría y exportación a CSV con protección contra fórmulas de hoja de cálculo.
+- Reportes por categoría y exportación a un libro Excel (.xlsx) con formato corporativo.
 - Interfaz adaptable a computadores, tabletas y celulares.
 
 ## Tecnologías y requisitos
 
-- PHP **8.4 o superior**.
+- PHP **8.2 o superior**.
 - Extensiones PHP: `pdo_sqlite`, `sqlite3`, `openssl`, `mbstring`, `tokenizer`, `xml`, `dom`, `xmlwriter`, `ctype`, `fileinfo` y `json`.
 - SQLite (incluido como extensión de PHP; no necesitas instalar un servidor de base de datos).
 - Composer 2 es necesario para instalar las dependencias después de clonar el repositorio. La carpeta `vendor/` no se versiona.
 
 ## Instalación en Windows con XAMPP
 
-1. Instala o abre XAMPP y verifica que su versión de PHP sea 8.4 o superior. Abre PowerShell dentro de la carpeta del proyecto.
+1. Instala o abre XAMPP y verifica que su versión de PHP sea 8.2 o superior. Abre PowerShell dentro de la carpeta del proyecto.
 2. Comprueba PHP y las extensiones necesarias:
 
    ```powershell
@@ -115,15 +115,21 @@ php artisan serve
 
 Abre `http://127.0.0.1:8000`.
 
-## Pruebas
+## Pruebas y calidad
 
 Con las dependencias y extensiones instaladas, ejecuta:
 
 ```bash
+composer validate --strict
 php artisan test
+vendor/bin/pint --test
 ```
 
-Las pruebas usan SQLite en memoria, por lo que no modifican la base de datos local del proyecto.
+- `composer validate --strict` comprueba la configuración de dependencias.
+- `php artisan test` ejecuta las pruebas Feature sobre SQLite en memoria; no modifica la base de datos local del proyecto.
+- `vendor/bin/pint --test` revisa el estilo del código PHP sin modificar archivos. Para aplicar correcciones de formato, ejecuta `vendor/bin/pint` y revisa después los cambios con Git.
+
+La integración continua ejecuta la validación de Composer y las pruebas Feature en PHP 8.2 y 8.4.
 
 ## Estructura principal
 
