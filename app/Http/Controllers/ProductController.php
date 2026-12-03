@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\Supplier;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,28 @@ use RuntimeException;
 
 class ProductController extends Controller
 {
+    public function lookup(Request $request): JsonResponse
+    {
+        $request->merge(['q' => trim((string) $request->query('q', ''))]);
+
+        $data = $request->validate([
+            'q' => ['required', 'string', 'min:2', 'max:100'],
+        ]);
+
+        $term = $data['q'];
+
+        $products = Product::query()
+            ->where(function ($query) use ($term) {
+                $query->where('name', 'like', $term.'%')
+                    ->orWhere('sku', 'like', $term.'%');
+            })
+            ->orderBy('name')
+            ->limit(20)
+            ->get(['id', 'name', 'sku', 'stock']);
+
+        return response()->json(['data' => $products]);
+    }
+
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('search', ''));
@@ -42,11 +65,18 @@ class ProductController extends Controller
             )
             ->first();
 
-        $allProducts = Product::query()->orderBy('name')->get(['id', 'name', 'stock']);
+        // Restore only the previously selected product after a validation error.
+        // The movement form no longer loads the entire catalog into the dashboard HTML.
+        $selectedProductId = old('product_id');
+        $selectedMovementProduct = is_scalar($selectedProductId)
+            && is_numeric($selectedProductId)
+            && (int) $selectedProductId > 0
+                ? Product::query()->select(['id', 'name', 'sku', 'stock'])->find((int) $selectedProductId)
+                : null;
 
         return view('dashboard', [
             'products' => $products,
-            'allProducts' => $allProducts,
+            'selectedMovementProduct' => $selectedMovementProduct,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
             'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name']),
             'recentMovements' => InventoryMovement::with('product')->latest()->limit(8)->get(),

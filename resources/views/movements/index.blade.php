@@ -9,7 +9,24 @@
 <section class="panel filter-panel">
     <div class="panel-heading"><div class="panel-heading-icon icon-orange">⌕</div><div><p class="eyebrow">Afinar consulta</p><h2>Filtrar movimientos</h2></div></div>
     <form method="GET" action="{{ route('movements.index') }}" class="movement-filters">
-        <label>Producto<select name="product_id"><option value="">Todos los productos</option>@foreach ($products as $product)<option value="{{ $product->id }}" @selected((string) ($filters['product_id'] ?? '') === (string) $product->id)>{{ $product->name }}</option>@endforeach</select></label>
+        <label for="movement-filter-product">Producto
+            <input
+                id="movement-filter-product"
+                type="search"
+                list="movement-filter-options"
+                data-product-autocomplete
+                data-endpoint="{{ route('products.lookup') }}"
+                data-target="#movement-filter-product-id"
+                data-list="#movement-filter-options"
+                data-hint="#movement-filter-hint"
+                value="{{ $selectedProduct ? $selectedProduct->name.' · '.($selectedProduct->sku ?: 'Sin SKU').' ('.$selectedProduct->stock.' disponibles)' : '' }}"
+                placeholder="Todos los productos o busca uno…"
+                autocomplete="off"
+            >
+            <input type="hidden" id="movement-filter-product-id" name="product_id" value="{{ $selectedProduct?->id }}">
+            <datalist id="movement-filter-options"></datalist>
+            <small class="muted" id="movement-filter-hint" aria-live="polite">Busca por nombre o SKU para filtrar un producto.</small>
+        </label>
         <label>Tipo de movimiento<select name="type"><option value="">Entradas y salidas</option><option value="entry" @selected(($filters['type'] ?? '') === 'entry')>Entrada</option><option value="exit" @selected(($filters['type'] ?? '') === 'exit')>Salida</option></select></label>
         <label>Desde<input type="date" name="from" value="{{ $filters['from'] ?? '' }}"></label>
         <label>Hasta<input type="date" name="to" value="{{ $filters['to'] ?? '' }}"></label>

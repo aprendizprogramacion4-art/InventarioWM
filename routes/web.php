@@ -14,6 +14,9 @@ Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:10
 Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
 Route::middleware('admin')->group(function () {
+    Route::get('/products/lookup', [ProductController::class, 'lookup'])
+        ->middleware('throttle:60,1')
+        ->name('products.lookup');
     Route::get('/', [ProductController::class, 'index'])->name('dashboard');
     Route::get('/movements', [InventoryMovementController::class, 'index'])->name('movements.index');
     Route::post('/movements', [InventoryMovementController::class, 'store'])->middleware('throttle:30,1')->name('movements.store');

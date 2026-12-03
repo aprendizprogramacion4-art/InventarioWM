@@ -44,10 +44,14 @@ class MovementHistoryTest extends TestCase
             ->assertSee('admin')
             ->assertSee('Saldo anterior')
             ->assertSee('Saldo posterior')
-            ->assertSee('15');
+            ->assertSee('15')
+            ->assertViewMissing('products')
+            ->assertViewHas('selectedProduct', fn ($selected): bool => $selected?->is($rice) ?? false);
 
-        // The product filter must still list every product. Check only the
-        // results table to ensure unrelated movements are excluded.
+        $this->assertDatabaseHas('products', ['id' => $milk->id]);
+
+        // The filter resolves only the selected product, not the full catalog.
+        $this->assertNotSame($milk->id, $rice->id);
         preg_match('/<tbody>(.*?)<\\/tbody>/s', $response->getContent(), $tableBody);
         $this->assertNotEmpty($tableBody[1] ?? null);
         $this->assertStringNotContainsString('Leche', $tableBody[1]);

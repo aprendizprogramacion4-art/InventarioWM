@@ -93,7 +93,26 @@
         <p class="panel-description">Registra mercancía que entra o sale de tu tienda.</p>
         <form method="POST" action="{{ route('movements.store') }}" class="form-stack">
             @csrf
-            <label>Producto<select name="product_id" required><option value="">Selecciona un producto</option>@foreach ($allProducts as $product)<option value="{{ $product->id }}" @selected((string) old('product_id') === (string) $product->id)>{{ $product->name }} ({{ $product->stock }} disponibles)</option>@endforeach</select></label>
+            <label for="movement-product-search">Producto
+                <input
+                    id="movement-product-search"
+                    type="search"
+                    list="movement-product-options"
+                    data-product-autocomplete
+                    data-endpoint="{{ route('products.lookup') }}"
+                    data-target="#movement-product-id"
+                    data-list="#movement-product-options"
+                    data-hint="#movement-product-hint"
+                    data-require-selection="true"
+                    value="{{ $selectedMovementProduct ? $selectedMovementProduct->name.' · '.($selectedMovementProduct->sku ?: 'Sin SKU').' ('.$selectedMovementProduct->stock.' disponibles)' : old('product_search') }}"
+                    placeholder="Buscar por nombre o SKU…"
+                    autocomplete="off"
+                    required
+                >
+                <input type="hidden" id="movement-product-id" name="product_id" value="{{ $selectedMovementProduct?->id ?? old('product_id') }}">
+                <datalist id="movement-product-options"></datalist>
+                <small class="muted" id="movement-product-hint" aria-live="polite">Escribe al menos 2 caracteres del nombre o del SKU.</small>
+            </label>
             <div class="form-grid movement-form-row">
                 <label>Tipo de movimiento<select name="type" required><option value="entry" @selected(old('type', 'entry') === 'entry')>＋ Entrada</option><option value="exit" @selected(old('type') === 'exit')>− Salida / venta</option></select></label>
                 <label>Cantidad<input type="number" name="quantity" value="{{ old('quantity', 1) }}" min="1" required></label>

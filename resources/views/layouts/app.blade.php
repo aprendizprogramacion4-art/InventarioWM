@@ -85,6 +85,7 @@
 
     @if (session('inventory_authenticated') || session('admin_authenticated'))
         <footer class="app-footer"><span>INVENTARIO WM</span><span>Hecho para trabajar con más orden <b>✳</b></span></footer>
+        <script src="/js/product-autocomplete.js?v=inventory-product-lookup-20261203-1" defer></script>
     @endif
 </body>
 </html>
