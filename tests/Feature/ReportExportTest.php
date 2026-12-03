@@ -73,4 +73,65 @@ class ReportExportTest extends TestCase
         $this->assertSame('6000,00', $row[9]);
         $this->assertSame('Disponible', $row[10]);
     }
+
+    public function test_excel_export_returns_a_valid_styled_workbook_with_utf8_and_stock_alerts(): void
+    {
+        $supplier = Supplier::create(['name' => 'PRD-001']);
+
+        Product::create([
+            'sku' => 'TS-12345',
+            'name' => 'Coca-Cola x 6 & botella',
+            'category' => 'Bebidas',
+            'supplier_id' => $supplier->id,
+            'stock' => 20,
+            'minimum_stock' => 5,
+            'buy_price' => 80000,
+            'sale_price' => 120000,
+        ]);
+
+        Product::create([
+            'sku' => 'GS-12-PO',
+            'name' => 'Caja de quipitos x 10',
+            'category' => 'Dulces',
+            'stock' => 1,
+            'minimum_stock' => 10,
+            'buy_price' => 3000,
+            'sale_price' => 20000,
+        ]);
+
+        Product::create([
+            'sku' => 'OUT-001',
+            'name' => 'Producto agotado',
+            'category' => 'Varios',
+            'stock' => 0,
+            'minimum_stock' => 2,
+            'buy_price' => 1000,
+            'sale_price' => 2000,
+        ]);
+
+        $response = $this->withSession(['admin_authenticated' => true])
+            ->get(route('reports.excel'));
+
+        $response->assertOk()
+            ->assertHeader('content-type', 'application/vnd.ms-excel; charset=UTF-8')
+            ->assertHeader('content-disposition', 'attachment; filename="inventario-wm.xls"');
+
+        $content = $response->getContent();
+
+        $this->assertStringContainsString('<?xml version="1.0" encoding="UTF-8"?>', $content);
+        $this->assertStringContainsString('Categoría', $content);
+        $this->assertStringContainsString('Stock mínimo', $content);
+        $this->assertStringNotContainsString('CategorÃ­a', $content);
+        $this->assertStringContainsString('Coca-Cola x 6 &amp; botella', $content);
+        $this->assertStringContainsString('1600000.00', $content);
+        $this->assertStringContainsString('2400000.00', $content);
+        $this->assertStringContainsString('StatusAvailable', $content);
+        $this->assertStringContainsString('StatusLow', $content);
+        $this->assertStringContainsString('StatusEmpty', $content);
+        $this->assertStringContainsString('<AutoFilter', $content);
+        $this->assertStringContainsString('<FreezePanes/>', $content);
+
+        $document = new \DOMDocument();
+        $this->assertTrue($document->loadXML($content), 'The generated Excel XML must be well-formed.');
+    }
 }
