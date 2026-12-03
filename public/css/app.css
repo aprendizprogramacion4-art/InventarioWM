@@ -1331,3 +1331,203 @@ body.app-shell .panel-create .product-form-grid > button.button.button-dark {
         grid-column: 1 / -1;
     }
 }
+
+
+/* Navegación de aplicación: separa tareas diarias de administración. */
+body.app-shell .topbar {
+    display: block;
+    min-height: 0;
+    padding: 15px max(22px, calc((100vw - 1320px) / 2)) 11px;
+    background: #151a17;
+    color: #e8ece8;
+    border-bottom: 1px solid #303a33;
+    box-shadow: 0 3px 12px rgb(0 0 0 / 15%);
+}
+
+body.app-shell .topbar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    width: 100%;
+    max-width: 1320px;
+    margin: 0 auto;
+}
+
+body.app-shell .brand { gap: 11px; }
+body.app-shell .brand-mark {
+    width: 39px;
+    height: 39px;
+    border-radius: 9px;
+    background: #f47b4e;
+    color: #171b18;
+    box-shadow: none;
+}
+body.app-shell .brand-name { color: #f3f5f2; font-size: 16px; }
+body.app-shell .brand-name strong { color: #f47b4e; }
+body.app-shell .brand-caption { color: #89968d; font-size: 8px; letter-spacing: .12em; }
+
+body.app-shell .topbar-account {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+body.app-shell .account-info {
+    display: grid;
+    gap: 2px;
+    text-align: right;
+}
+body.app-shell .account-label {
+    color: #819087;
+    font: 500 8px/1.2 "DM Mono", monospace;
+    letter-spacing: .12em;
+}
+body.app-shell .account-info strong {
+    color: #e1e7e1;
+    font-size: 11px;
+    font-weight: 600;
+}
+body.app-shell .logout-form {
+    margin: 0;
+    padding-left: 15px;
+    border-left: 1px solid #39443c;
+}
+body.app-shell .topbar .link-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 33px;
+    padding: 7px 10px;
+    border: 1px solid #3a463e;
+    border-radius: 6px;
+    color: #c4cec5;
+    background: #202722;
+    font-size: 11px;
+}
+body.app-shell .topbar .link-button:hover {
+    color: #fff;
+    background: #2a342d;
+    border-color: #59685d;
+}
+body.app-shell .logout-symbol { color: #f47b4e; font-size: 14px; }
+
+body.app-shell .main-nav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 18px;
+    width: 100%;
+    max-width: 1320px;
+    margin: 13px auto 0;
+    padding-top: 10px;
+    border-top: 1px solid #2d3730;
+}
+body.app-shell .nav-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+body.app-shell .nav-group-label {
+    color: #77857b;
+    font: 500 8px/1.2 "DM Mono", monospace;
+    letter-spacing: .12em;
+    white-space: nowrap;
+}
+body.app-shell .nav-items {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+body.app-shell .main-nav .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 35px;
+    padding: 7px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: #c1cbc2;
+    background: transparent;
+    text-decoration: none;
+    font: 600 11px/1.2 "DM Sans", sans-serif;
+    transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+body.app-shell .main-nav .nav-link:hover {
+    color: #fff;
+    background: #202923;
+    border-color: #36433a;
+}
+body.app-shell .main-nav .nav-link[aria-current="page"] {
+    color: #fff;
+    background: #29342d;
+    border-color: #465449;
+    box-shadow: inset 2px 0 #f47b4e;
+}
+body.app-shell .nav-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 15px;
+    color: #f28a5f;
+    font-size: 13px;
+}
+body.app-shell .nav-separator {
+    width: 1px;
+    height: 24px;
+    background: #354038;
+}
+
+@media (max-width: 920px) {
+    body.app-shell .main-nav { gap: 12px; }
+    body.app-shell .nav-group { gap: 7px; }
+    body.app-shell .nav-group-label { font-size: 7px; }
+    body.app-shell .main-nav .nav-link { padding-right: 8px; padding-left: 8px; }
+}
+
+@media (max-width: 760px) {
+    body.app-shell .topbar {
+        padding: 13px 16px 11px;
+        background: #151a17;
+    }
+    body.app-shell .topbar-head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+    body.app-shell .topbar-account {
+        justify-content: space-between;
+        width: 100%;
+        padding-top: 10px;
+        border-top: 1px solid #2d3730;
+    }
+    body.app-shell .account-info { text-align: left; }
+    body.app-shell .logout-form { padding-left: 10px; }
+    body.app-shell .main-nav {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 9px;
+        margin-top: 11px;
+        padding-top: 11px;
+    }
+    body.app-shell .nav-group {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+        width: 100%;
+    }
+    body.app-shell .nav-group-label { padding-left: 2px; font-size: 8px; }
+    body.app-shell .nav-items { width: 100%; }
+    body.app-shell .nav-separator { display: none; }
+    body.app-shell .main-nav .nav-link { min-height: 34px; padding: 7px 9px; }
+}
+
+@media (max-width: 420px) {
+    body.app-shell .main-nav .nav-link {
+        gap: 6px;
+        padding-right: 7px;
+        padding-left: 7px;
+        font-size: 10px;
+    }
+}
