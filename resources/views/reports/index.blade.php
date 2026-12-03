@@ -20,7 +20,7 @@
 <section class="panel panel-table">
     <div class="section-heading"><div><p class="eyebrow">Cómo se distribuye</p><h2>Inventario por categoría</h2><p class="muted section-subtitle">Productos, unidades disponibles y precio de venta promedio.</p></div></div>
     <div class="table-scroll"><table><thead><tr><th>Categoría</th><th>Productos</th><th>Unidades disponibles</th><th>Precio venta promedio</th></tr></thead><tbody>
-        @forelse ($categories as $category)<tr><td><strong>{{ $category->category }}</strong></td><td>{{ $category->product_count }}</td><td>{{ $category->units }}</td><td>\${{ number_format((float) $category->average_price, 2) }}</td></tr>@empty<tr><td colspan="4" class="empty">Aún no existen productos.</td></tr>@endforelse
+        @forelse ($categories as $category)<tr><td><strong>{{ $category->category }}</strong></td><td>{{ $category->product_count }}</td><td>{{ $category->units }}</td><td>${{ number_format((float) $category->average_price, 2) }}</td></tr>@empty<tr><td colspan="4" class="empty">Aún no existen productos.</td></tr>@endforelse
     </tbody></table></div>
 </section>
 <section class="panel panel-table">
