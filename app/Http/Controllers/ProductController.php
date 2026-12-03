@@ -18,11 +18,13 @@ class ProductController extends Controller
 {
     public function lookup(Request $request)
     {
+        $request->merge(['q' => trim((string) $request->query('q', ''))]);
+
         $data = $request->validate([
             'q' => ['required', 'string', 'min:2', 'max:100'],
         ]);
 
-        $term = trim($data['q']);
+        $term = $data['q'];
 
         $products = Product::query()
             ->where(function ($query) use ($term) {
@@ -65,9 +67,11 @@ class ProductController extends Controller
         // Restore only the previously selected product after a validation error.
         // The movement form no longer loads the entire catalog into the dashboard HTML.
         $selectedProductId = old('product_id');
-        $selectedMovementProduct = $selectedProductId
-            ? Product::query()->select(['id', 'name', 'sku', 'stock'])->find($selectedProductId)
-            : null;
+        $selectedMovementProduct = is_scalar($selectedProductId)
+            && is_numeric($selectedProductId)
+            && (int) $selectedProductId > 0
+                ? Product::query()->select(['id', 'name', 'sku', 'stock'])->find((int) $selectedProductId)
+                : null;
 
         return view('dashboard', [
             'products' => $products,
