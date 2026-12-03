@@ -152,37 +152,114 @@ class InventoryManagementTest extends TestCase
         $this->assertDatabaseCount('inventory_movements', 0);
     }
 
-    public function test_movement_selector_includes_products_beyond_the_first_page(): void
+    public function test_dashboard_does_not_load_the_entire_catalog_for_movement_entry(): void
     {
-        $lastProduct = null;
+        foreach (range(1, 13) as $number) {
+            $this->createNamedProduct(sprintf('Producto %02d', $number));
+        }
 
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewMissing('allProducts')
+            ->assertViewHas('selectedMovementProduct', null)
+            ->assertSee('data-product-autocomplete', false)
+            ->assertDontSee('Producto 13 (0 disponibles)');
+    }
+
+    public function test_product_lookup_finds_products_beyond_the_dashboard_page(): void
+    {
         foreach (range(1, 13) as $number) {
             $lastProduct = $this->createNamedProduct(sprintf('Producto %02d', $number));
         }
 
         $this->withSession(['admin_authenticated' => true])
-            ->get(route('dashboard'))
-            ->assertViewHas('products', fn ($products): bool => $products->count() === 12 && $products->total() === 13)
-            ->assertViewHas('allProducts', fn ($allProducts): bool => $allProducts->count() === 13)
-            ->assertSee('value="'.$lastProduct->id.'"', false)
-            ->assertSee('Producto 13 (0 disponibles)');
+            ->getJson(route('products.lookup', ['q' => 'Producto 13']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $lastProduct->id)
+            ->assertJsonPath('data.0.name', 'Producto 13')
+            ->assertJsonPath('data.0.stock', 0);
     }
 
-    public function test_movement_selector_is_not_limited_by_product_search(): void
+    public function test_product_lookup_returns_a_maximum_of_twenty_results(): void
     {
-        $this->createNamedProduct('Alpha');
-        $beta = $this->createNamedProduct('Beta');
+        foreach (range(1, 25) as $number) {
+            $this->createNamedProduct(sprintf('Abastecimiento %02d', $number));
+        }
 
-        $response = $this->withSession(['admin_authenticated' => true])
-            ->get(route('dashboard', ['search' => 'Alpha']))
-            ->assertViewHas('products', fn ($products): bool => $products->total() === 1)
-            ->assertSee('value="'.$beta->id.'"', false)
-            ->assertSee('Beta (0 disponibles)');
+        $this->withSession(['admin_authenticated' => true])
+            ->getJson(route('products.lookup', ['q' => 'Abastecimiento']))
+            ->assertOk()
+            ->assertJsonCount(20, 'data');
+    }
 
-        $this->assertMatchesRegularExpression(
-            '/<option\\s+value="'.$beta->id.'"\\s*>Beta \\(0 disponibles\\)<\\/option>/',
-            $response->getContent()
-        );
+    public function test_product_lookup_can_search_by_sku_prefix(): void
+    {
+        $product = Product::create([
+            'sku' => 'WM-CAFE-500',
+            'name' => 'Café molido',
+            'category' => 'Bebidas',
+            'stock' => 12,
+            'minimum_stock' => 2,
+            'buy_price' => 2000,
+            'sale_price' => 2800,
+        ]);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->getJson(route('products.lookup', ['q' => 'WM-CAFE']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $product->id)
+            ->assertJsonPath('data.0.sku', 'WM-CAFE-500');
+    }
+
+    public function test_dashboard_restores_only_the_selected_product_after_movement_validation_error(): void
+    {
+        $product = $this->createNamedProduct('Producto recuperado');
+
+        $this->withSession([
+            'admin_authenticated' => true,
+            '_old_input' => ['product_id' => $product->id],
+        ])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewHas('selectedMovementProduct', fn ($selected): bool => $selected?->is($product) ?? false)
+            ->assertSee('Producto recuperado', false);
+    }
+
+    public function test_employee_can_use_the_authenticated_product_lookup(): void
+    {
+        $employee = \App\Models\User::create([
+            'name' => 'Empleado de consulta',
+            'username' => 'employee.lookup',
+            'password' => 'employee-secret',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+        $product = $this->createNamedProduct('Producto visible al empleado');
+
+        $this->withSession([
+            'inventory_authenticated' => true,
+            'inventory_role' => 'employee',
+            'inventory_username' => $employee->username,
+            'inventory_user_id' => $employee->id,
+            'inventory_auth_version' => $employee->auth_version,
+        ])
+            ->getJson(route('products.lookup', ['q' => 'Producto visible']))
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $product->id);
+    }
+
+    public function test_guest_cannot_use_product_lookup_and_short_searches_are_rejected(): void
+    {
+        $this->getJson(route('products.lookup', ['q' => 'Arroz']))
+            ->assertUnauthorized();
+
+        $this->withSession(['admin_authenticated' => true])
+            ->getJson(route('products.lookup', ['q' => 'A']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('q');
     }
 
     public function test_inventory_entry_increases_stock_and_creates_a_movement(): void
