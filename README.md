@@ -17,6 +17,7 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 - Historial completo con filtros por producto, tipo y fecha; cada movimiento nuevo conserva el usuario responsable, el saldo anterior y el saldo posterior.
 - La existencia inicial también queda trazada como un movimiento de saldo cero al stock inicial. Los movimientos históricos anteriores a esta mejora muestran sus saldos como no disponibles, sin inventar valores retrospectivos.
 - Reportes por categoría y exportación a un libro Excel (.xlsx) con formato corporativo.
+- Copias de seguridad manuales de SQLite con verificación de integridad y rotación configurable de archivos antiguos.
 - Interfaz adaptable a computadores, tabletas y celulares.
 
 ## Tecnologías y requisitos
@@ -156,6 +157,27 @@ InventarioWM/
 ├── artisan
 └── composer.json
 ```
+
+
+## Copias de seguridad y recuperación
+
+Puedes generar una copia de seguridad de la base de datos SQLite en cualquier momento:
+
+```bash
+php artisan inventory:backup
+```
+
+El comando crea una copia consistente en `storage/app/private/backups/`, comprueba su integridad con SQLite y conserva las 14 copias más recientes por defecto. Para conservar otra cantidad, utiliza:
+
+```bash
+php artisan inventory:backup --keep=30
+```
+
+También puedes cambiar la retención predeterminada mediante `INVENTORY_BACKUP_RETENTION` en `.env`. El comando rechaza bases de datos en memoria y no modifica la base original. Los archivos de respaldo están excluidos de Git para evitar publicar información del negocio.
+
+**Importante al trabajar en Codespaces:** una copia guardada dentro del mismo Codespace no sustituye una copia externa. Descarga periódicamente los respaldos y guárdalos en un equipo o ubicación segura independiente.
+
+Para recuperar información, detén el servidor, conserva primero una copia del archivo actual `database/database.sqlite`, reemplázalo por el respaldo seleccionado manteniendo el nombre `database.sqlite` y verifica los productos y movimientos antes de continuar. Nunca uses `migrate:fresh` para recuperar una base que contiene información que deseas conservar.
 
 ## Notas de seguridad y mantenimiento
 
