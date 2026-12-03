@@ -49,7 +49,7 @@ class InventoryDatabaseBackupTest extends TestCase
         DB::purge('sqlite');
 
         if (isset($this->temporaryRoot) && is_dir($this->temporaryRoot)) {
-            $this->deleteDirectory($this->temporaryRoot);
+            File::deleteDirectory($this->temporaryRoot);
         }
 
         parent::tearDown();
