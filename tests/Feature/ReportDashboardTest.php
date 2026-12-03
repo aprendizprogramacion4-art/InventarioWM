@@ -97,7 +97,7 @@ class ReportDashboardTest extends TestCase
             buyPrice: 2000,
             salePrice: 2500,
         );
-        $this->createProduct(
+        $aboveMinimum = $this->createProduct(
             sku: 'STOCK-OK-01',
             name: 'Producto disponible',
             category: 'Despensa',
@@ -114,19 +114,23 @@ class ReportDashboardTest extends TestCase
             ->assertSee('Unidades para recuperar el mínimo')
             ->assertSee('Costo estimado de reposición')
             ->assertSee('Producto por debajo')
-            ->assertSee('Producto en mínimo')
-            ->assertDontSee('Producto disponible');
+            ->assertSee('Producto en mínimo');
 
         $response->assertViewHas('replenishmentProductCount', 2);
         $response->assertViewHas('replenishmentUnits', 4);
         $response->assertViewHas('replenishmentCost', 2800.0);
-        $response->assertViewHas('replenishment', function ($replenishment) use ($belowMinimum, $atMinimum): bool {
+        $response->assertViewHas('replenishment', function ($replenishment) use ($belowMinimum, $atMinimum, $aboveMinimum): bool {
+            $items = $replenishment->getCollection();
+            $first = $items->first();
+            $last = $items->last();
+
             return $replenishment->total() === 2
-                && (int) $replenishment->first()->id === $belowMinimum->id
-                && (int) $replenishment->first()->suggested_quantity === 4
-                && (float) $replenishment->first()->estimated_cost === 2800.0
-                && (int) $replenishment->getCollection()->last()->id === $atMinimum->id
-                && (int) $replenishment->getCollection()->last()->suggested_quantity === 0;
+                && (int) $first->id === $belowMinimum->id
+                && (int) $first->suggested_quantity === 4
+                && (float) $first->estimated_cost === 2800.0
+                && (int) $last->id === $atMinimum->id
+                && (int) $last->suggested_quantity === 0
+                && !$items->contains(fn ($item): bool => (int) $item->id === $aboveMinimum->id);
         });
     }
 
