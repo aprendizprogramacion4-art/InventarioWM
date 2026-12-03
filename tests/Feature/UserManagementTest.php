@@ -28,6 +28,7 @@ class UserManagementTest extends TestCase
         ])
             ->assertRedirect(route('dashboard'))
             ->assertSessionHas('inventory_role', 'employee')
+            ->assertSessionHas('inventory_auth_version', 1)
             ->assertSessionMissing('admin_authenticated');
 
         $this->get(route('dashboard'))->assertOk();
@@ -50,6 +51,7 @@ class UserManagementTest extends TestCase
             'inventory_role' => 'employee',
             'inventory_username' => 'employee.two',
             'inventory_user_id' => $employee->id,
+            'inventory_auth_version' => $employee->auth_version,
         ]);
 
         $this->post(route('products.store'), [
@@ -89,6 +91,7 @@ class UserManagementTest extends TestCase
             'inventory_role' => 'employee',
             'inventory_username' => 'employee.audit',
             'inventory_user_id' => $employee->id,
+            'inventory_auth_version' => $employee->auth_version,
         ])->post(route('movements.store'), [
             'product_id' => $product->id,
             'type' => 'entry',
@@ -123,6 +126,202 @@ class UserManagementTest extends TestCase
         $this->assertTrue($user->is_active);
         $this->assertTrue(Hash::check('employee-secret', $user->password));
         $this->assertNotSame('employee-secret', $user->password);
+    }
+
+    public function test_admin_can_update_employee_details_and_reset_password_without_changing_privileges(): void
+    {
+        $employee = User::create([
+            'name' => 'Empleado anterior',
+            'username' => 'employee.old',
+            'password' => 'old-password',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->put(route('users.update', $employee), [
+                'name' => 'Empleado actualizado',
+                'username' => 'employee.new',
+                'password' => 'new-password-2026',
+                'password_confirmation' => 'new-password-2026',
+                'role' => 'admin',
+                'is_active' => false,
+                'auth_version' => 999,
+            ])
+            ->assertRedirect(route('users.index'))
+            ->assertSessionHas('status');
+
+        $updated = $employee->fresh();
+
+        $this->assertSame('Empleado actualizado', $updated->name);
+        $this->assertSame('employee.new', $updated->username);
+        $this->assertSame('employee', $updated->role);
+        $this->assertTrue($updated->is_active);
+        $this->assertSame(2, $updated->auth_version);
+        $this->assertTrue(Hash::check('new-password-2026', $updated->password));
+        $this->assertFalse(Hash::check('old-password', $updated->password));
+    }
+
+    public function test_admin_can_edit_employee_without_replacing_existing_password(): void
+    {
+        $employee = User::create([
+            'name' => 'Empleado',
+            'username' => 'employee.profile',
+            'password' => 'original-password',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+        $originalHash = $employee->password;
+
+        $this->withSession(['admin_authenticated' => true])
+            ->put(route('users.update', $employee), [
+                'name' => 'Nombre corregido',
+                'username' => 'employee.profile',
+                'password' => '',
+                'password_confirmation' => '',
+            ])
+            ->assertRedirect(route('users.index'));
+
+        $updated = $employee->fresh();
+
+        $this->assertSame('Nombre corregido', $updated->name);
+        $this->assertSame($originalHash, $updated->password);
+        $this->assertSame(2, $updated->auth_version);
+    }
+
+    public function test_employee_username_must_remain_unique_when_updating(): void
+    {
+        $employee = User::create([
+            'name' => 'Empleado A',
+            'username' => 'employee.a',
+            'password' => 'original-password',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+        User::create([
+            'name' => 'Empleado B',
+            'username' => 'employee.b',
+            'password' => 'original-password',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->put(route('users.update', $employee), [
+                'name' => 'Empleado A',
+                'username' => 'employee.b',
+            ])
+            ->assertSessionHasErrors('username');
+
+        $this->assertDatabaseHas('users', ['id' => $employee->id, 'username' => 'employee.a']);
+    }
+
+    public function test_admin_cannot_assign_the_configured_administrator_username_to_an_employee(): void
+    {
+        config(['inventory.admin_username' => 'admin']);
+
+        $employee = User::create([
+            'name' => 'Empleado',
+            'username' => 'employee.admin-check',
+            'password' => 'original-password',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->put(route('users.update', $employee), [
+                'name' => 'Empleado',
+                'username' => 'admin',
+            ])
+            ->assertSessionHasErrors('username');
+
+        $this->assertDatabaseHas('users', ['id' => $employee->id, 'username' => 'employee.admin-check']);
+    }
+
+    public function test_password_reset_requires_confirmation_and_minimum_length(): void
+    {
+        $employee = User::create([
+            'name' => 'Empleado',
+            'username' => 'employee.password-check',
+            'password' => 'original-password',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+        $originalHash = $employee->password;
+
+        $this->withSession(['admin_authenticated' => true])
+            ->put(route('users.update', $employee), [
+                'name' => 'Empleado',
+                'username' => 'employee.password-check',
+                'password' => 'short',
+                'password_confirmation' => 'different',
+            ])
+            ->assertSessionHasErrors('password');
+
+        $this->assertSame($originalHash, $employee->fresh()->password);
+    }
+
+    public function test_old_employee_session_is_invalidated_after_account_update(): void
+    {
+        $employee = User::create([
+            'name' => 'Empleado con sesión',
+            'username' => 'employee.session',
+            'password' => 'original-password',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->put(route('users.update', $employee), [
+                'name' => 'Empleado actualizado',
+                'username' => 'employee.session',
+            ])
+            ->assertRedirect(route('users.index'));
+
+        $this->withSession([
+            'inventory_authenticated' => true,
+            'inventory_role' => 'employee',
+            'inventory_username' => $employee->username,
+            'inventory_user_id' => $employee->id,
+            'inventory_auth_version' => 1,
+        ])->get(route('dashboard'))
+            ->assertRedirect(route('login'))
+            ->assertSessionMissing('inventory_authenticated')
+            ->assertSessionHasErrors('username');
+    }
+
+    public function test_employee_cannot_open_or_update_employee_accounts(): void
+    {
+        $employee = User::create([
+            'name' => 'Empleado propietario',
+            'username' => 'employee.owner',
+            'password' => 'original-password',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+        $otherEmployee = User::create([
+            'name' => 'Otro empleado',
+            'username' => 'employee.other',
+            'password' => 'original-password',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+
+        $this->withSession([
+            'inventory_authenticated' => true,
+            'inventory_role' => 'employee',
+            'inventory_user_id' => $employee->id,
+            'inventory_username' => $employee->username,
+            'inventory_auth_version' => $employee->auth_version,
+        ]);
+
+        $this->get(route('users.edit', $otherEmployee))->assertForbidden();
+        $this->put(route('users.update', $otherEmployee), [
+            'name' => 'Intento no autorizado',
+            'username' => 'employee.other',
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('users', ['id' => $otherEmployee->id, 'name' => 'Otro empleado']);
     }
 
     public function test_inactive_employee_cannot_log_in(): void
@@ -164,6 +363,7 @@ class UserManagementTest extends TestCase
             'inventory_authenticated' => true,
             'inventory_role' => 'employee',
             'inventory_user_id' => $actor->id,
+            'inventory_auth_version' => $actor->auth_version,
         ])->delete(route('users.destroy', $user))->assertForbidden();
 
         $this->assertDatabaseHas('users', ['id' => $user->id]);
@@ -183,13 +383,21 @@ class UserManagementTest extends TestCase
             ->patch(route('users.status', $employee))
             ->assertRedirect(route('users.index'));
 
-        $this->assertDatabaseHas('users', ['id' => $employee->id, 'is_active' => false]);
+        $this->assertDatabaseHas('users', [
+            'id' => $employee->id,
+            'is_active' => false,
+            'auth_version' => 2,
+        ]);
 
         $this->withSession(['admin_authenticated' => true])
             ->patch(route('users.status', $employee))
             ->assertRedirect(route('users.index'));
 
-        $this->assertDatabaseHas('users', ['id' => $employee->id, 'is_active' => true]);
+        $this->assertDatabaseHas('users', [
+            'id' => $employee->id,
+            'is_active' => true,
+            'auth_version' => 3,
+        ]);
     }
 
     public function test_deactivated_employee_session_is_invalidated_on_the_next_request(): void
@@ -207,6 +415,7 @@ class UserManagementTest extends TestCase
             'inventory_role' => 'employee',
             'inventory_username' => $employee->username,
             'inventory_user_id' => $employee->id,
+            'inventory_auth_version' => $employee->auth_version,
         ]);
 
         $employee->update(['is_active' => false]);

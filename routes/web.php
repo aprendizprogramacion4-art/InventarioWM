@@ -40,6 +40,8 @@ Route::middleware('admin')->group(function () {
 
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::post('/users', [UserController::class, 'store'])->middleware('throttle:10,1')->name('users.store');
+        Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
+        Route::put('/users/{user}', [UserController::class, 'update'])->middleware('throttle:10,1')->name('users.update');
         Route::patch('/users/{user}/status', [UserController::class, 'toggleStatus'])->middleware('throttle:10,1')->name('users.status');
         Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('throttle:10,1')->name('users.destroy');
     });

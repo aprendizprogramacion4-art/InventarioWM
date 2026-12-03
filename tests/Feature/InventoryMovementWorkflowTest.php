@@ -255,6 +255,7 @@ class InventoryMovementWorkflowTest extends TestCase
             'inventory_role' => 'employee',
             'inventory_username' => $employee->username,
             'inventory_user_id' => $employee->id,
+            'inventory_auth_version' => $employee->auth_version,
         ];
     }
 }
