@@ -100,6 +100,17 @@ class ReportDashboardTest extends TestCase
             ->assertSessionHasErrors('to');
     }
 
+    public function test_report_rejects_a_future_start_date_when_the_default_end_date_is_earlier(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-03 12:00:00'));
+
+        $this->from(route('reports.index'))
+            ->withSession(['admin_authenticated' => true])
+            ->get(route('reports.index', ['from' => '2026-12-04']))
+            ->assertRedirect(route('reports.index'))
+            ->assertSessionHasErrors('to');
+    }
+
     public function test_guest_cannot_open_reports(): void
     {
         $this->get(route('reports.index'))->assertRedirect(route('login'));
