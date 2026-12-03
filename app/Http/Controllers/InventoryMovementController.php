@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\InventoryMovement;
 use App\Models\Product;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,8 +26,18 @@ class InventoryMovementController extends Controller
             ->with('product:id,name')
             ->when($filters['product_id'] ?? null, fn ($query, $productId) => $query->where('product_id', $productId))
             ->when($filters['type'] ?? null, fn ($query, $type) => $query->where('type', $type))
-            ->when($filters['from'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
-            ->when($filters['to'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
+            // Range comparisons keep the created_at index usable; whereDate()
+            // wraps the column in a SQL function and can prevent index usage.
+            ->when($filters['from'] ?? null, fn ($query, $date) => $query->where(
+                'created_at',
+                '>=',
+                Carbon::parse($date)->startOfDay()
+            ))
+            ->when($filters['to'] ?? null, fn ($query, $date) => $query->where(
+                'created_at',
+                '<=',
+                Carbon::parse($date)->endOfDay()
+            ))
             ->latest()
             ->paginate(15)
             ->withQueryString();
@@ -43,7 +54,7 @@ class InventoryMovementController extends Controller
         $data = $request->validate([
             'product_id' => ['required', 'integer', 'exists:products,id'],
             'type' => ['required', 'in:entry,exit'],
-            'quantity' => ['required', 'integer', 'min:1'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'notes' => ['required', 'string', 'max:500'],
         ]);
         $data['created_by'] = (string) session('inventory_username', config('inventory.admin_username', 'admin'));
@@ -58,6 +69,10 @@ class InventoryMovementController extends Controller
             $stockAfter = $data['type'] === 'entry'
                 ? $stockBefore + $data['quantity']
                 : $stockBefore - $data['quantity'];
+
+            if ($stockAfter > 1000000) {
+                return 'El movimiento supera el límite máximo permitido de existencias.';
+            }
 
             $movement = new InventoryMovement([
                 ...$data,
