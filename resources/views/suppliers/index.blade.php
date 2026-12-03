@@ -31,7 +31,7 @@
                         <td>{{ $supplier->contact_name ?: '—' }}</td>
                         <td>{{ $supplier->phone ?: '—' }}<small class="muted">{{ $supplier->email }}</small></td>
                         <td>{{ $supplier->products_count }}</td>
-                        <td><form method="POST" action="{{ route('suppliers.destroy', $supplier) }}" onsubmit="return confirm('¿Eliminar este proveedor?')">@csrf @method('DELETE')<button class="text-danger" type="submit">Eliminar</button></form></td>
+                        <td class="actions"><a href="{{ route('suppliers.edit', $supplier) }}">Editar</a><form method="POST" action="{{ route('suppliers.destroy', $supplier) }}" onsubmit="return confirm('¿Eliminar este proveedor?')">@csrf @method('DELETE')<button class="text-danger" type="submit">Eliminar</button></form></td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="empty">No hay proveedores registrados.</td></tr>

@@ -9,7 +9,7 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 - Módulo para que el administrador cree, active, desactive y elimine cuentas de empleados; las sesiones de cuentas desactivadas se invalidan en su siguiente solicitud protegida.
 - Protección contra intentos repetidos de inicio de sesión.
 - Registro, edición y eliminación protegida de productos con SKU único.
-- Catálogos administrables de categorías y proveedores; cada producto se vincula a una categoría y puede asociarse opcionalmente a un proveedor.
+- Catálogos administrables de categorías y proveedores: creación, edición y eliminación protegida cuando no existen productos asociados; cada producto se vincula a una categoría y puede asociarse opcionalmente a un proveedor.
 - Búsqueda por nombre, SKU, categoría o proveedor, con paginación.
 - Registro de entradas y salidas con actualización transaccional del stock.
 - Validación para impedir salidas superiores a las existencias disponibles.
@@ -193,4 +193,4 @@ Para recuperar información, detén el servidor, conserva primero una copia del 
 
 ## Mejoras que quedan para una siguiente etapa
 
-Quedan pendientes la edición de datos de categorías y proveedores, los códigos de barras opcionales, la edición de datos de empleados y el restablecimiento de contraseñas.
+Quedan pendientes los códigos de barras opcionales, la edición de datos de empleados y el restablecimiento de contraseñas.
