@@ -23,8 +23,8 @@ class ReportController extends Controller
     }
 
     /**
-     * Download a styled Excel-compatible SpreadsheetML workbook.
-     * This avoids requiring extra PHP packages or extensions in Codespaces.
+     * Download a genuine XLSX workbook with corporate styling.
+     * The small ZIP writer below avoids extra Composer packages and PHP extensions.
      */
     public function excel(): Response
     {
@@ -36,8 +36,7 @@ class ReportController extends Controller
         $totalStock = 0;
         $totalInventoryValue = 0.0;
         $totalSalesValue = 0.0;
-
-        $rows = '';
+        $sheetRows = '';
 
         foreach ($products as $index => $product) {
             $stock = (int) $product->stock;
@@ -52,132 +51,56 @@ class ReportController extends Controller
             $totalSalesValue += $potentialSalesValue;
 
             [$status, $statusStyle] = match (true) {
-                $stock <= 0 => ['Agotado', 'StatusEmpty'],
-                $stock <= $minimumStock => ['Stock bajo', 'StatusLow'],
-                default => ['Disponible', 'StatusAvailable'],
+                $stock <= 0 => ['Agotado', 15],
+                $stock <= $minimumStock => ['Stock bajo', 14],
+                default => ['Disponible', 13],
             };
 
-            $bodyStyle = $index % 2 === 0 ? 'Body' : 'BodyAlt';
-            $numberStyle = $index % 2 === 0 ? 'Number' : 'NumberAlt';
-            $currencyStyle = $index % 2 === 0 ? 'Currency' : 'CurrencyAlt';
+            $baseStyle = $index % 2 === 0 ? 7 : 8;
+            $numberStyle = $index % 2 === 0 ? 9 : 10;
+            $currencyStyle = $index % 2 === 0 ? 11 : 12;
+            $rowNumber = 7 + $index;
 
-            $rows .= '<Row ss:Height="22">'
-                .$this->xmlCell((string) ($product->sku ?? ''), $bodyStyle)
-                .$this->xmlCell((string) $product->name, $bodyStyle)
-                .$this->xmlCell((string) $product->category, $bodyStyle)
-                .$this->xmlCell((string) ($product->supplier?->name ?? 'Sin proveedor'), $bodyStyle)
-                .$this->xmlNumber($stock, $numberStyle)
-                .$this->xmlNumber($minimumStock, $numberStyle)
-                .$this->xmlNumber($buyPrice, $currencyStyle)
-                .$this->xmlNumber($salePrice, $currencyStyle)
-                .$this->xmlNumber($inventoryValue, $currencyStyle)
-                .$this->xmlNumber($potentialSalesValue, $currencyStyle)
-                .$this->xmlCell($status, $statusStyle)
-                .'</Row>';
+            $sheetRows .= '<row r="'.$rowNumber.'" ht="22" customHeight="1">'
+                .$this->xlsxTextCell('A'.$rowNumber, (string) ($product->sku ?? ''), $baseStyle)
+                .$this->xlsxTextCell('B'.$rowNumber, (string) $product->name, $baseStyle)
+                .$this->xlsxTextCell('C'.$rowNumber, (string) $product->category, $baseStyle)
+                .$this->xlsxTextCell('D'.$rowNumber, (string) ($product->supplier?->name ?? 'Sin proveedor'), $baseStyle)
+                .$this->xlsxNumberCell('E'.$rowNumber, $stock, $numberStyle)
+                .$this->xlsxNumberCell('F'.$rowNumber, $minimumStock, $numberStyle)
+                .$this->xlsxNumberCell('G'.$rowNumber, $buyPrice, $currencyStyle)
+                .$this->xlsxNumberCell('H'.$rowNumber, $salePrice, $currencyStyle)
+                .$this->xlsxNumberCell('I'.$rowNumber, $inventoryValue, $currencyStyle)
+                .$this->xlsxNumberCell('J'.$rowNumber, $potentialSalesValue, $currencyStyle)
+                .$this->xlsxTextCell('K'.$rowNumber, $status, $statusStyle)
+                .'</row>';
         }
 
         $productCount = $products->count();
         $lastDataRow = 6 + $productCount;
-        $expandedRows = 7 + $productCount;
+        $totalRow = 7 + $productCount;
+        $lastRow = $totalRow;
         $generatedAt = now()->format('d/m/Y H:i');
 
-        $filter = $productCount > 0
-            ? '<AutoFilter x:Range="R6C1:R'.$lastDataRow.'C11" xmlns="urn:schemas-microsoft-com:office:excel"/>'
-            : '';
-
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
-        $xml .= '<?mso-application progid="Excel.Sheet"?>'."\n";
-        $xml .= '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" '
-            .'xmlns:o="urn:schemas-microsoft-com:office:office" '
-            .'xmlns:x="urn:schemas-microsoft-com:office:excel" '
-            .'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" '
-            .'xmlns:html="http://www.w3.org/TR/REC-html40">';
-        $xml .= '<DocumentProperties xmlns="urn:schemas-microsoft-com:office:office">'
-            .'<Title>Inventario WM - Reporte general</Title>'
-            .'<Subject>Existencias, costos y valoración del inventario</Subject>'
-            .'<Author>Inventario WM</Author>'
-            .'<Created>'.now()->toIso8601String().'</Created>'
-            .'</DocumentProperties>';
-
-        $xml .= '<Styles>'
-            .'<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/>'
-            .'<Font ss:FontName="Aptos" ss:Size="10" ss:Color="#20262E"/>'
-            .'<Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/></Style>'
-            .'<Style ss:ID="Title"><Alignment ss:Vertical="Center" ss:Horizontal="Left"/>'
-            .'<Font ss:FontName="Aptos Display" ss:Size="18" ss:Bold="1" ss:Color="#FFFFFF"/>'
-            .'<Interior ss:Color="#252A31" ss:Pattern="Solid"/></Style>'
-            .'<Style ss:ID="Subtitle"><Alignment ss:Vertical="Center"/>'
-            .'<Font ss:FontName="Aptos" ss:Size="10" ss:Italic="1" ss:Color="#D1D5DB"/>'
-            .'<Interior ss:Color="#252A31" ss:Pattern="Solid"/></Style>'
-            .'<Style ss:ID="MetaLabel"><Alignment ss:Vertical="Center"/>'
-            .'<Font ss:FontName="Aptos" ss:Size="9" ss:Bold="1" ss:Color="#6B7280"/>'
-            .'<Interior ss:Color="#F3F4F6" ss:Pattern="Solid"/></Style>'
-            .'<Style ss:ID="MetaValue"><Alignment ss:Vertical="Center"/>'
-            .'<Font ss:FontName="Aptos" ss:Size="10" ss:Bold="1" ss:Color="#252A31"/>'
-            .'<Interior ss:Color="#F3F4F6" ss:Pattern="Solid"/></Style>'
-            .'<Style ss:ID="MetaCurrency"><Alignment ss:Vertical="Center" ss:Horizontal="Right"/>'
-            .'<Font ss:FontName="Aptos" ss:Size="10" ss:Bold="1" ss:Color="#F97316"/>'
-            .'<Interior ss:Color="#F3F4F6" ss:Pattern="Solid"/>'
-            .'<NumberFormat ss:Format="&quot;$&quot; #,##0.00"/></Style>'
-            .'<Style ss:ID="Header"><Alignment ss:Vertical="Center" ss:Horizontal="Center" ss:WrapText="1"/>'
-            .'<Font ss:FontName="Aptos" ss:Size="9" ss:Bold="1" ss:Color="#FFFFFF"/>'
-            .'<Interior ss:Color="#343B45" ss:Pattern="Solid"/>'
-            .'<Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#F97316"/></Borders></Style>'
-            .'<Style ss:ID="Body"><Alignment ss:Vertical="Center"/>'
-            .'<Font ss:FontName="Aptos" ss:Size="10" ss:Color="#252A31"/>'
-            .'<Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/>'
-            .'<Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="0.5" ss:Color="#E5E7EB"/></Borders></Style>'
-            .'<Style ss:ID="BodyAlt"><Alignment ss:Vertical="Center"/>'
-            .'<Font ss:FontName="Aptos" ss:Size="10" ss:Color="#252A31"/>'
-            .'<Interior ss:Color="#F7F8FA" ss:Pattern="Solid"/>'
-            .'<Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="0.5" ss:Color="#E5E7EB"/></Borders></Style>'
-            .'<Style ss:ID="Number" ss:Parent="Body"><Alignment ss:Vertical="Center" ss:Horizontal="Center"/></Style>'
-            .'<Style ss:ID="NumberAlt" ss:Parent="BodyAlt"><Alignment ss:Vertical="Center" ss:Horizontal="Center"/></Style>'
-            .'<Style ss:ID="Currency" ss:Parent="Body"><Alignment ss:Vertical="Center" ss:Horizontal="Right"/>'
-            .'<NumberFormat ss:Format="&quot;$&quot; #,##0.00"/></Style>'
-            .'<Style ss:ID="CurrencyAlt" ss:Parent="BodyAlt"><Alignment ss:Vertical="Center" ss:Horizontal="Right"/>'
-            .'<NumberFormat ss:Format="&quot;$&quot; #,##0.00"/></Style>'
-            .'<Style ss:ID="StatusAvailable"><Alignment ss:Vertical="Center" ss:Horizontal="Center"/>'
-            .'<Font ss:FontName="Aptos" ss:Size="9" ss:Bold="1" ss:Color="#166534"/>'
-            .'<Interior ss:Color="#DCFCE7" ss:Pattern="Solid"/></Style>'
-            .'<Style ss:ID="StatusLow"><Alignment ss:Vertical="Center" ss:Horizontal="Center"/>'
-            .'<Font ss:FontName="Aptos" ss:Size="9" ss:Bold="1" ss:Color="#92400E"/>'
-            .'<Interior ss:Color="#FEF3C7" ss:Pattern="Solid"/></Style>'
-            .'<Style ss:ID="StatusEmpty"><Alignment ss:Vertical="Center" ss:Horizontal="Center"/>'
-            .'<Font ss:FontName="Aptos" ss:Size="9" ss:Bold="1" ss:Color="#991B1B"/>'
-            .'<Interior ss:Color="#FEE2E2" ss:Pattern="Solid"/></Style>'
-            .'<Style ss:ID="TotalLabel"><Alignment ss:Vertical="Center"/>'
-            .'<Font ss:FontName="Aptos" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/>'
-            .'<Interior ss:Color="#252A31" ss:Pattern="Solid"/></Style>'
-            .'<Style ss:ID="TotalNumber"><Alignment ss:Vertical="Center" ss:Horizontal="Center"/>'
-            .'<Font ss:FontName="Aptos" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/>'
-            .'<Interior ss:Color="#252A31" ss:Pattern="Solid"/></Style>'
-            .'<Style ss:ID="TotalCurrency"><Alignment ss:Vertical="Center" ss:Horizontal="Right"/>'
-            .'<Font ss:FontName="Aptos" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/>'
-            .'<Interior ss:Color="#252A31" ss:Pattern="Solid"/>'
-            .'<NumberFormat ss:Format="&quot;$&quot; #,##0.00"/></Style>'
-            .'</Styles>';
-
-        $xml .= '<Worksheet ss:Name="Inventario"><Table ss:ExpandedColumnCount="11" ss:ExpandedRowCount="'.$expandedRows.'" x:FullColumns="1" x:FullRows="1">';
-        foreach ([90, 210, 125, 155, 115, 105, 145, 150, 165, 185, 125] as $width) {
-            $xml .= '<Column ss:AutoFitWidth="0" ss:Width="'.$width.'"/>';
-        }
-
-        $xml .= '<Row ss:Height="34"><Cell ss:StyleID="Title" ss:MergeAcross="10"><Data ss:Type="String">INVENTARIO WM | REPORTE GENERAL</Data></Cell></Row>';
-        $xml .= '<Row ss:Height="22"><Cell ss:StyleID="Subtitle" ss:MergeAcross="10"><Data ss:Type="String">Control de existencias, costos, valoración comercial y alertas de stock</Data></Cell></Row>';
-        $xml .= '<Row ss:Height="9"/>';
-        $xml .= '<Row ss:Height="25">'
-            .$this->xmlCell('Generado', 'MetaLabel')
-            .$this->xmlCell($generatedAt, 'MetaValue')
-            .'<Cell ss:Index="4" ss:StyleID="MetaLabel"><Data ss:Type="String">Productos</Data></Cell>'
-            .$this->xmlNumber($productCount, 'MetaValue')
-            .'<Cell ss:Index="7" ss:StyleID="MetaLabel"><Data ss:Type="String">Unidades</Data></Cell>'
-            .$this->xmlNumber($totalStock, 'MetaValue')
-            .'<Cell ss:Index="10" ss:StyleID="MetaLabel"><Data ss:Type="String">Costo del inventario</Data></Cell>'
-            .$this->xmlNumber($totalInventoryValue, 'MetaCurrency')
-            .'</Row>';
-        $xml .= '<Row ss:Height="9"/>';
-        $xml .= '<Row ss:Height="38">';
+        $sheetRows .= '<row r="1" ht="34" customHeight="1">'
+            .$this->xlsxTextCell('A1', 'INVENTARIO WM | REPORTE GENERAL', 1)
+            .'</row>';
+        $sheetRows .= '<row r="2" ht="23" customHeight="1">'
+            .$this->xlsxTextCell('A2', 'Control de existencias, costos, valoración comercial y alertas de stock', 2)
+            .'</row>';
+        $sheetRows .= '<row r="3" ht="10" customHeight="1"/>';
+        $sheetRows .= '<row r="4" ht="27" customHeight="1">'
+            .$this->xlsxTextCell('A4', 'Generado', 3)
+            .$this->xlsxTextCell('B4', $generatedAt, 4)
+            .$this->xlsxTextCell('D4', 'Productos', 3)
+            .$this->xlsxNumberCell('E4', $productCount, 4)
+            .$this->xlsxTextCell('G4', 'Unidades', 3)
+            .$this->xlsxNumberCell('H4', $totalStock, 4)
+            .$this->xlsxTextCell('J4', 'Costo del inventario', 3)
+            .$this->xlsxNumberCell('K4', $totalInventoryValue, 5)
+            .'</row>';
+        $sheetRows .= '<row r="5" ht="10" customHeight="1"/>';
+        $sheetRows .= '<row r="6" ht="38" customHeight="1">';
         foreach ([
             'SKU',
             'Producto',
@@ -190,34 +113,93 @@ class ReportController extends Controller
             'Valor del inventario (COP)',
             'Valor potencial de venta (COP)',
             'Estado del stock',
-        ] as $header) {
-            $xml .= $this->xmlCell($header, 'Header');
+        ] as $index => $header) {
+            $column = chr(65 + $index);
+            $sheetRows .= $this->xlsxTextCell($column.'6', $header, 6);
         }
-        $xml .= '</Row>';
+        $sheetRows .= '</row>';
 
-        $xml .= $rows;
+        $sheetRows .= '<row r="'.$totalRow.'" ht="27" customHeight="1">'
+            .$this->xlsxTextCell('A'.$totalRow, 'TOTALES DEL INVENTARIO', 16)
+            .$this->xlsxNumberCell('E'.$totalRow, $totalStock, 17)
+            .$this->xlsxTextCell('F'.$totalRow, '—', 16)
+            .$this->xlsxTextCell('G'.$totalRow, '—', 16)
+            .$this->xlsxTextCell('H'.$totalRow, '—', 16)
+            .$this->xlsxNumberCell('I'.$totalRow, $totalInventoryValue, 18)
+            .$this->xlsxNumberCell('J'.$totalRow, $totalSalesValue, 18)
+            .$this->xlsxTextCell('K'.$totalRow, $productCount.' productos', 16)
+            .'</row>';
 
-        $xml .= '<Row ss:Height="26">'
-            .'<Cell ss:StyleID="TotalLabel" ss:MergeAcross="3"><Data ss:Type="String">TOTALES DEL INVENTARIO</Data></Cell>'
-            .$this->xmlNumber($totalStock, 'TotalNumber')
-            .'<Cell ss:StyleID="TotalLabel"><Data ss:Type="String">—</Data></Cell>'
-            .'<Cell ss:StyleID="TotalLabel"><Data ss:Type="String">—</Data></Cell>'
-            .'<Cell ss:StyleID="TotalLabel"><Data ss:Type="String">—</Data></Cell>'
-            .$this->xmlNumber($totalInventoryValue, 'TotalCurrency')
-            .$this->xmlNumber($totalSalesValue, 'TotalCurrency')
-            .'<Cell ss:StyleID="TotalLabel"><Data ss:Type="String">'.$productCount.' productos</Data></Cell>'
-            .'</Row>';
+        $widths = [14, 30, 18, 24, 17, 15, 20, 21, 23, 26, 19];
+        $columns = '';
+        foreach ($widths as $index => $width) {
+            $columnNumber = $index + 1;
+            $columns .= '<col min="'.$columnNumber.'" max="'.$columnNumber.'" width="'.$width.'" customWidth="1"/>';
+        }
 
-        $xml .= '</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">'
-            .'<FreezePanes/><FrozenNoSplit/><SplitHorizontal>6</SplitHorizontal>'
-            .'<TopRowBottomPane>6</TopRowBottomPane><ActivePane>2</ActivePane>'
-            .$filter
-            .'<ProtectObjects>False</ProtectObjects><ProtectScenarios>False</ProtectScenarios>'
-            .'</WorksheetOptions></Worksheet></Workbook>';
+        $autoFilter = $productCount > 0
+            ? '<autoFilter ref="A6:K'.$lastDataRow.'"/>'
+            : '';
 
-        return response($xml, 200, [
-            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="inventario-wm.xls"',
+        $worksheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            .'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            .'<dimension ref="A1:K'.$lastRow.'"/>'
+            .'<sheetViews><sheetView showGridLines="0" workbookViewId="0">'
+            .'<pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/>'
+            .'<selection pane="bottomLeft" activeCell="A7" sqref="A7"/>'
+            .'</sheetView></sheetViews>'
+            .'<sheetFormatPr defaultRowHeight="19"/>'
+            .'<cols>'.$columns.'</cols>'
+            .'<sheetData>'.$sheetRows.'</sheetData>'
+            .'<mergeCells count="3"><mergeCell ref="A1:K1"/><mergeCell ref="A2:K2"/>'
+            .'<mergeCell ref="A'.$totalRow.':D'.$totalRow.'"/></mergeCells>'
+            .$autoFilter
+            .'<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'
+            .'<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
+            .'</worksheet>';
+
+        $files = [
+            '[Content_Types].xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                .'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                .'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                .'<Default Extension="xml" ContentType="application/xml"/>'
+                .'<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+                .'<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+                .'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+                .'<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
+                .'</Types>',
+            '_rels/.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                .'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                .'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+                .'<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
+                .'</Relationships>',
+            'docProps/core.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                .'<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
+                .'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" '
+                .'xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
+                .'<dc:title>Inventario WM - Reporte general</dc:title><dc:creator>Inventario WM</dc:creator>'
+                .'<dc:description>Existencias, costos, valoración comercial y alertas de stock</dc:description>'
+                .'<dcterms:created xsi:type="dcterms:W3CDTF">'.now()->toIso8601String().'</dcterms:created>'
+                .'</cp:coreProperties>',
+            'xl/workbook.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                .'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+                .'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+                .'<sheets><sheet name="Inventario" sheetId="1" r:id="rId1"/></sheets></workbook>',
+            'xl/_rels/workbook.xml.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                .'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                .'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+                .'<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+                .'</Relationships>',
+            'xl/styles.xml' => $this->xlsxStyles(),
+            'xl/worksheets/sheet1.xml' => $worksheet,
+        ];
+
+        $xlsx = $this->createStoredZip($files);
+
+        return response($xlsx, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="inventario-wm.xlsx"',
             'Cache-Control' => 'no-store, no-cache, must-revalidate',
         ]);
     }
@@ -285,19 +267,156 @@ class ReportController extends Controller
         ]);
     }
 
-    private function xmlCell(string $value, string $style): string
+    private function xlsxStyles(): string
     {
-        return '<Cell ss:StyleID="'.$style.'"><Data ss:Type="String">'.$this->xml($value).'</Data></Cell>';
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            .'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            .'<numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot; #,##0.00"/></numFmts>'
+            .'<fonts count="12">'
+            .'<font><sz val="10"/><name val="Aptos"/><color rgb="FF20262E"/></font>'
+            .'<font><b/><sz val="18"/><name val="Aptos Display"/><color rgb="FFFFFFFF"/></font>'
+            .'<font><i/><sz val="10"/><name val="Aptos"/><color rgb="FFD1D5DB"/></font>'
+            .'<font><b/><sz val="9"/><name val="Aptos"/><color rgb="FF6B7280"/></font>'
+            .'<font><b/><sz val="10"/><name val="Aptos"/><color rgb="FF252A31"/></font>'
+            .'<font><b/><sz val="10"/><name val="Aptos"/><color rgb="FFF97316"/></font>'
+            .'<font><b/><sz val="9"/><name val="Aptos"/><color rgb="FFFFFFFF"/></font>'
+            .'<font><sz val="10"/><name val="Aptos"/><color rgb="FF252A31"/></font>'
+            .'<font><b/><sz val="9"/><name val="Aptos"/><color rgb="FF166534"/></font>'
+            .'<font><b/><sz val="9"/><name val="Aptos"/><color rgb="FF92400E"/></font>'
+            .'<font><b/><sz val="9"/><name val="Aptos"/><color rgb="FF991B1B"/></font>'
+            .'<font><b/><sz val="10"/><name val="Aptos"/><color rgb="FFFFFFFF"/></font>'
+            .'</fonts>'
+            .'<fills count="10">'
+            .'<fill><patternFill patternType="none"/></fill>'
+            .'<fill><patternFill patternType="gray125"/></fill>'
+            .'<fill><patternFill patternType="solid"><fgColor rgb="FF252A31"/><bgColor indexed="64"/></patternFill></fill>'
+            .'<fill><patternFill patternType="solid"><fgColor rgb="FF343B45"/><bgColor indexed="64"/></patternFill></fill>'
+            .'<fill><patternFill patternType="solid"><fgColor rgb="FFF3F4F6"/><bgColor indexed="64"/></patternFill></fill>'
+            .'<fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/><bgColor indexed="64"/></patternFill></fill>'
+            .'<fill><patternFill patternType="solid"><fgColor rgb="FFF7F8FA"/><bgColor indexed="64"/></patternFill></fill>'
+            .'<fill><patternFill patternType="solid"><fgColor rgb="FFDCFCE7"/><bgColor indexed="64"/></patternFill></fill>'
+            .'<fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/><bgColor indexed="64"/></patternFill></fill>'
+            .'<fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/><bgColor indexed="64"/></patternFill></fill>'
+            .'</fills>'
+            .'<borders count="3">'
+            .'<border><left/><right/><top/><bottom/><diagonal/></border>'
+            .'<border><left/><right/><top/><bottom style="thin"><color rgb="FFE5E7EB"/></bottom><diagonal/></border>'
+            .'<border><left/><right/><top/><bottom style="medium"><color rgb="FFF97316"/></bottom><diagonal/></border>'
+            .'</borders>'
+            .'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+            .'<cellXfs count="19">'
+            .'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+            .'<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+            .'<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+            .'<xf numFmtId="0" fontId="3" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+            .'<xf numFmtId="0" fontId="4" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+            .'<xf numFmtId="164" fontId="5" fillId="4" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" horizontal="right"/></xf>'
+            .'<xf numFmtId="0" fontId="6" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            .'<xf numFmtId="0" fontId="7" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+            .'<xf numFmtId="0" fontId="7" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+            .'<xf numFmtId="0" fontId="7" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            .'<xf numFmtId="0" fontId="7" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            .'<xf numFmtId="164" fontId="7" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            .'<xf numFmtId="164" fontId="7" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            .'<xf numFmtId="0" fontId="8" fillId="7" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            .'<xf numFmtId="0" fontId="9" fillId="8" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            .'<xf numFmtId="0" fontId="10" fillId="9" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            .'<xf numFmtId="0" fontId="11" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
+            .'<xf numFmtId="0" fontId="11" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            .'<xf numFmtId="164" fontId="11" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            .'</cellXfs>'
+            .'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+            .'</styleSheet>';
     }
 
-    private function xmlNumber(int|float $value, string $style): string
+    private function xlsxTextCell(string $address, string $value, int $style): string
     {
-        return '<Cell ss:StyleID="'.$style.'"><Data ss:Type="Number">'.number_format((float) $value, 2, '.', '').'</Data></Cell>';
+        return '<c r="'.$address.'" s="'.$style.'" t="inlineStr"><is><t xml:space="preserve">'
+            .$this->escapeXml($value).'</t></is></c>';
     }
 
-    private function xml(string $value): string
+    private function xlsxNumberCell(string $address, int|float $value, int $style): string
+    {
+        return '<c r="'.$address.'" s="'.$style.'"><v>'.number_format((float) $value, 2, '.', '').'</v></c>';
+    }
+
+    private function escapeXml(string $value): string
     {
         return htmlspecialchars($value, ENT_QUOTES | ENT_XML1, 'UTF-8');
+    }
+
+    /**
+     * Create a standards-compliant ZIP package using the ZIP "store" method.
+     * XLSX is an Open XML package, so no compression extension is required.
+     *
+     * @param  array<string, string>  $files
+     */
+    private function createStoredZip(array $files): string
+    {
+        $archive = '';
+        $centralDirectory = '';
+        $fileCount = count($files);
+
+        $time = ((int) date('H') << 11) | ((int) date('i') << 5) | (int) floor(((int) date('s')) / 2);
+        $date = (((int) date('Y') - 1980) << 9) | ((int) date('m') << 5) | (int) date('d');
+
+        foreach ($files as $name => $contents) {
+            $nameLength = strlen($name);
+            $size = strlen($contents);
+            $crc = (int) hexdec(hash('crc32b', $contents));
+            $offset = strlen($archive);
+
+            $archive .= pack(
+                'VvvvvvVVVvv',
+                0x04034b50,
+                20,
+                0,
+                0,
+                $time,
+                $date,
+                $crc,
+                $size,
+                $size,
+                $nameLength,
+                0
+            ).$name.$contents;
+
+            $centralDirectory .= pack(
+                'VvvvvvvVVVvvvvvVV',
+                0x02014b50,
+                20,
+                20,
+                0,
+                0,
+                $time,
+                $date,
+                $crc,
+                $size,
+                $size,
+                $nameLength,
+                0,
+                0,
+                0,
+                0,
+                0,
+                $offset
+            ).$name;
+        }
+
+        $centralOffset = strlen($archive);
+        $centralSize = strlen($centralDirectory);
+
+        return $archive.$centralDirectory.pack(
+            'VvvvvVVv',
+            0x06054b50,
+            0,
+            0,
+            $fileCount,
+            $fileCount,
+            $centralSize,
+            $centralOffset,
+            0
+        );
     }
 
     private function formatSpreadsheetAmount(float $value): string
@@ -305,7 +424,7 @@ class ReportController extends Controller
         return number_format($value, 2, ',', '');
     }
 
-    /** Prevent spreadsheet applications from interpreting user text as a formula. */
+    /** Prevent spreadsheet applications from interpreting CSV text as a formula. */
     private function safeSpreadsheetText(string $value): string
     {
         if (preg_match('/^[\s\x00-\x1F]*[=+@-]/u', $value) === 1) {
