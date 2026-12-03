@@ -220,6 +220,7 @@ class CatalogManagementTest extends TestCase
             'inventory_authenticated' => true,
             'inventory_role' => 'employee',
             'inventory_user_id' => $employee->id,
+            'inventory_auth_version' => $employee->auth_version,
         ]);
 
         $this->get(route('categories.index'))->assertForbidden();
