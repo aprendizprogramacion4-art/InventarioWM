@@ -81,6 +81,7 @@ class ReportController extends Controller
         $totalRow = 7 + $productCount;
         $lastRow = $totalRow;
         $generatedAt = now()->format('d/m/Y H:i');
+        $sheetRows = '';
 
         $sheetRows .= '<row r="1" ht="34" customHeight="1">'
             .$this->xlsxTextCell('A1', 'INVENTARIO WM | REPORTE GENERAL', 1)
@@ -153,9 +154,9 @@ class ReportController extends Controller
             .'<sheetFormatPr defaultRowHeight="19"/>'
             .'<cols>'.$columns.'</cols>'
             .'<sheetData>'.$sheetRows.'</sheetData>'
+            .$autoFilter
             .'<mergeCells count="3"><mergeCell ref="A1:K1"/><mergeCell ref="A2:K2"/>'
             .'<mergeCell ref="A'.$totalRow.':D'.$totalRow.'"/></mergeCells>'
-            .$autoFilter
             .'<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'
             .'<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
             .'</worksheet>';
