@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\InventoryMovement;
 use App\Models\Product;
+use App\Models\ProductAudit;
 use App\Models\Supplier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -122,13 +123,19 @@ class ProductController extends Controller
                     'stock_before' => 0,
                     'stock_after' => (int) $product->stock,
                     'notes' => 'Existencia inicial del producto',
-                    'created_by' => (string) session('inventory_username', config('inventory.admin_username', 'admin')),
+                    'created_by' => $this->currentActor(),
                 ]);
 
                 if (!$movement->save()) {
                     throw new RuntimeException('No se pudo registrar la existencia inicial.');
                 }
             }
+
+            $this->recordProductAudit(
+                $product,
+                'created',
+                $this->buildAuditChanges([], $this->auditSnapshot($product))
+            );
 
             return (string) $product->sku;
         });
@@ -162,19 +169,117 @@ class ProductController extends Controller
             'sale_price' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
         ]);
         $data['category'] = Category::findOrFail($data['category_id'])->name;
-        $product->update($data);
+
+        DB::transaction(function () use ($product, $data): void {
+            $lockedProduct = Product::query()
+                ->whereKey($product->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $before = $this->auditSnapshot($lockedProduct);
+            $lockedProduct->fill($data);
+
+            if (!$lockedProduct->save()) {
+                throw new RuntimeException('No se pudo actualizar el producto.');
+            }
+
+            $after = $this->auditSnapshot($lockedProduct);
+            $changes = $this->buildAuditChanges($before, $after);
+
+            if ($changes !== []) {
+                $this->recordProductAudit($lockedProduct, 'updated', $changes);
+            }
+        });
 
         return redirect()->route('dashboard')->with('status', 'Producto actualizado.');
     }
 
     public function destroy(Product $product): RedirectResponse
     {
-        if ($product->movements()->exists()) {
+        $deleted = DB::transaction(function () use ($product): bool {
+            $lockedProduct = Product::query()
+                ->whereKey($product->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedProduct->movements()->exists()) {
+                return false;
+            }
+
+            $before = $this->auditSnapshot($lockedProduct);
+            $this->recordProductAudit(
+                $lockedProduct,
+                'deleted',
+                $this->buildAuditChanges($before, [])
+            );
+
+            if (!$lockedProduct->delete()) {
+                throw new RuntimeException('No se pudo eliminar el producto.');
+            }
+
+            return true;
+        });
+
+        if (!$deleted) {
             return back()->withErrors(['product' => 'No se puede eliminar un producto con movimientos registrados.']);
         }
 
-        $product->delete();
-
         return redirect()->route('dashboard')->with('status', 'Producto eliminado.');
+    }
+
+    private function currentActor(): string
+    {
+        return (string) session('inventory_username', config('inventory.admin_username', 'admin'));
+    }
+
+    /**
+     * Capture stable, human-readable values. Stock is deliberately excluded:
+     * stock changes already have their own movement ledger.
+     */
+    private function auditSnapshot(Product $product): array
+    {
+        $product->load('supplier:id,name');
+
+        return [
+            'sku' => (string) $product->sku,
+            'name' => (string) $product->name,
+            'category' => (string) $product->category,
+            'supplier' => $product->supplier?->name,
+            'minimum_stock' => (int) $product->minimum_stock,
+            'buy_price' => number_format((float) $product->buy_price, 2, '.', ''),
+            'sale_price' => number_format((float) $product->sale_price, 2, '.', ''),
+        ];
+    }
+
+    private function buildAuditChanges(array $before, array $after): array
+    {
+        $changes = [];
+        $fields = array_unique(array_merge(array_keys($before), array_keys($after)));
+
+        foreach ($fields as $field) {
+            $oldValue = $before[$field] ?? null;
+            $newValue = $after[$field] ?? null;
+
+            if ($oldValue !== $newValue) {
+                $changes[$field] = [
+                    'old' => $oldValue,
+                    'new' => $newValue,
+                ];
+            }
+        }
+
+        return $changes;
+    }
+
+    private function recordProductAudit(Product $product, string $action, array $changes): void
+    {
+        ProductAudit::create([
+            'product_id' => $product->getKey(),
+            'sku' => (string) $product->sku,
+            'product_name' => (string) $product->name,
+            'action' => $action,
+            'changes' => $changes,
+            'changed_by' => $this->currentActor(),
+        ]);
     }
 }
