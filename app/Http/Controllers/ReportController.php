@@ -50,6 +50,37 @@ class ReportController extends Controller
             ->orderBy('category')
             ->get();
 
+        // Suggest only the exact number of units needed to recover the configured
+        // minimum stock. This is an informational estimate, not a purchase order.
+        $replenishmentSummary = Product::query()
+            ->whereColumn('stock', '<=', 'minimum_stock')
+            ->selectRaw(
+                'COUNT(*) AS product_count,
+                COALESCE(SUM(CASE WHEN minimum_stock > stock THEN minimum_stock - stock ELSE 0 END), 0) AS suggested_units,
+                COALESCE(SUM(CASE WHEN minimum_stock > stock THEN (minimum_stock - stock) * buy_price ELSE 0 END), 0) AS estimated_cost'
+            )
+            ->first();
+
+        $replenishment = Product::query()
+            ->with('supplier:id,name')
+            ->whereColumn('stock', '<=', 'minimum_stock')
+            ->select([
+                'id',
+                'sku',
+                'name',
+                'category',
+                'supplier_id',
+                'stock',
+                'minimum_stock',
+                'buy_price',
+            ])
+            ->selectRaw('CASE WHEN minimum_stock > stock THEN minimum_stock - stock ELSE 0 END AS suggested_quantity')
+            ->selectRaw('CASE WHEN minimum_stock > stock THEN (minimum_stock - stock) * buy_price ELSE 0 END AS estimated_cost')
+            ->orderByRaw('(minimum_stock - stock) DESC')
+            ->orderBy('name')
+            ->paginate(20, ['*'], 'replenishment_page')
+            ->withQueryString();
+
         // Aggregate movements once for the selected interval. The left join keeps
         // products with zero movements visible in the low-rotation ranking.
         $periodMovements = InventoryMovement::query()
@@ -88,6 +119,10 @@ class ReportController extends Controller
 
         return view('reports.index', [
             'categories' => $categories,
+            'replenishment' => $replenishment,
+            'replenishmentProductCount' => (int) $replenishmentSummary->product_count,
+            'replenishmentUnits' => (int) $replenishmentSummary->suggested_units,
+            'replenishmentCost' => (float) $replenishmentSummary->estimated_cost,
             'rotation' => $rotation,
             'totalProducts' => (int) $inventorySummary->total_products,
             'totalUnits' => (int) $inventorySummary->total_units,
