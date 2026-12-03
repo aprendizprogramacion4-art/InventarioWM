@@ -13,14 +13,19 @@ class ReportController extends Controller
 {
     public function index(Request $request): View
     {
-        $filters = $request->validate([
-            'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        // Default to the most recent 30 calendar days, including today.
+        $request->merge([
+            'from' => $request->query('from') ?: now()->subDays(29)->toDateString(),
+            'to' => $request->query('to') ?: now()->toDateString(),
         ]);
 
-        // Default to the most recent 30 calendar days, including today.
-        $from = Carbon::parse($filters['from'] ?? now()->subDays(29)->toDateString())->startOfDay();
-        $to = Carbon::parse($filters['to'] ?? now()->toDateString())->endOfDay();
+        $filters = $request->validate([
+            'from' => ['required', 'date'],
+            'to' => ['required', 'date', 'after_or_equal:from'],
+        ]);
+
+        $from = Carbon::parse($filters['from'])->startOfDay();
+        $to = Carbon::parse($filters['to'])->endOfDay();
 
         $inventorySummary = Product::query()
             ->selectRaw(
