@@ -29,6 +29,7 @@ class AuthenticationAuthorizationTest extends TestCase
             ->assertSessionHas('inventory_authenticated', true)
             ->assertSessionHas('inventory_role', 'employee')
             ->assertSessionHas('inventory_user_id', $user->id)
+            ->assertSessionHas('inventory_auth_version', $user->auth_version)
             ->assertSessionMissing('admin_authenticated');
     }
 
@@ -67,6 +68,7 @@ class AuthenticationAuthorizationTest extends TestCase
             'inventory_role' => 'employee',
             'inventory_user_id' => $user->id,
             'inventory_username' => $user->username,
+            'inventory_auth_version' => $user->auth_version,
         ])
             ->get(route('users.index'))
             ->assertForbidden();
