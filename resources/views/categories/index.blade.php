@@ -27,7 +27,7 @@
                         <td><strong>{{ $category->name }}</strong></td>
                         <td>{{ $category->description ?: '—' }}</td>
                         <td>{{ $category->products_count }}</td>
-                        <td><form method="POST" action="{{ route('categories.destroy', $category) }}" onsubmit="return confirm('¿Eliminar esta categoría?')">@csrf @method('DELETE')<button class="text-danger" type="submit">Eliminar</button></form></td>
+                        <td class="actions"><a href="{{ route('categories.edit', $category) }}">Editar</a><form method="POST" action="{{ route('categories.destroy', $category) }}" onsubmit="return confirm('¿Eliminar esta categoría?')">@csrf @method('DELETE')<button class="text-danger" type="submit">Eliminar</button></form></td>
                     </tr>
                 @empty
                     <tr><td colspan="4" class="empty">No hay categorías registradas.</td></tr>
