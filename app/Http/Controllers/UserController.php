@@ -6,8 +6,9 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\View\View;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class UserController extends Controller
 {
@@ -24,6 +25,11 @@ class UserController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $request->merge([
+            'name' => trim((string) $request->input('name')),
+            'username' => trim((string) $request->input('username')),
+        ]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'username' => ['required', 'string', 'alpha_dash', 'max:100', 'unique:users,username', Rule::notIn([(string) config('inventory.admin_username')])],
@@ -41,6 +47,55 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('status', 'Usuario creado correctamente.');
     }
 
+    public function edit(User $user): View
+    {
+        abort_unless($user->role === 'employee', 404);
+
+        return view('users.edit', ['user' => $user]);
+    }
+
+    public function update(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($user->role === 'employee', 404);
+
+        $request->merge([
+            'name' => trim((string) $request->input('name')),
+            'username' => trim((string) $request->input('username')),
+        ]);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'username' => [
+                'required',
+                'string',
+                'alpha_dash',
+                'max:100',
+                Rule::unique('users', 'username')->ignore($user->getKey()),
+                Rule::notIn([(string) config('inventory.admin_username')]),
+            ],
+            'password' => ['nullable', 'string', 'min:8', 'max:255', 'confirmed'],
+        ]);
+
+        $changes = [
+            'name' => $data['name'],
+            'username' => $data['username'],
+            // Never accept role, active state, or authentication version from the form.
+            'auth_version' => (int) $user->auth_version + 1,
+        ];
+
+        if (!empty($data['password'])) {
+            $changes['password'] = Hash::make($data['password']);
+        }
+
+        $user->forceFill($changes)->save();
+
+        $message = !empty($data['password'])
+            ? 'Empleado actualizado y contraseña restablecida. Sus sesiones anteriores deberán iniciar sesión nuevamente.'
+            : 'Empleado actualizado correctamente. Sus sesiones anteriores deberán iniciar sesión nuevamente.';
+
+        return redirect()->route('users.index')->with('status', $message);
+    }
+
     public function toggleStatus(User $user): RedirectResponse
     {
         abort_unless($user->role === 'employee', 404);
@@ -51,11 +106,14 @@ class UserController extends Controller
             ]);
         }
 
-        $user->update(['is_active' => !$user->is_active]);
+        $user->forceFill([
+            'is_active' => !$user->is_active,
+            'auth_version' => (int) $user->auth_version + 1,
+        ])->save();
 
         $message = $user->is_active
-            ? 'Cuenta de empleado activada correctamente.'
-            : 'Cuenta de empleado desactivada. Se bloqueará cualquier sesión que siga abierta.';
+            ? 'Cuenta de empleado activada correctamente. El empleado deberá iniciar sesión nuevamente.'
+            : 'Cuenta de empleado desactivada. Se bloquearán las sesiones abiertas.';
 
         return redirect()->route('users.index')->with('status', $message);
     }
