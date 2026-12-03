@@ -84,6 +84,81 @@
     </div>
 </section>
 
+<section class="panel panel-table replenishment-panel">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Preparar la próxima compra</p>
+            <h2>Plan de reposición sugerido</h2>
+            <p class="muted section-subtitle">Productos que llegaron al stock mínimo o están por debajo de él.</p>
+        </div>
+    </div>
+
+    <div class="replenishment-summary">
+        <div>
+            <span>Productos en alerta</span>
+            <strong>{{ number_format($replenishmentProductCount, 0, ',', '.') }}</strong>
+        </div>
+        <div>
+            <span>Unidades para recuperar el mínimo</span>
+            <strong>{{ number_format($replenishmentUnits, 0, ',', '.') }}</strong>
+        </div>
+        <div>
+            <span>Costo estimado de reposición (COP)</span>
+            <strong>&#36;{{ number_format($replenishmentCost, 0, ',', '.') }}</strong>
+        </div>
+    </div>
+
+    <p class="muted report-explainer">La cantidad sugerida solo cubre la diferencia necesaria para alcanzar el stock mínimo configurado. El costo se calcula con el precio de compra actual; no es una orden de compra ni incluye ventas futuras, empaques o cambios de precio.</p>
+
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Producto</th>
+                    <th scope="col">Categoría</th>
+                    <th scope="col">Proveedor</th>
+                    <th scope="col">Stock actual</th>
+                    <th scope="col">Stock mínimo</th>
+                    <th scope="col">Unidades sugeridas</th>
+                    <th scope="col">Costo unitario (COP)</th>
+                    <th scope="col">Costo estimado (COP)</th>
+                    <th scope="col">Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($replenishment as $product)
+                    <tr>
+                        <td><strong>{{ $product->name }}</strong><br><span class="muted">{{ $product->sku ?: 'Sin SKU' }}</span></td>
+                        <td>{{ $product->category }}</td>
+                        <td>{{ $product->supplier?->name ?? 'Sin proveedor' }}</td>
+                        <td>{{ number_format((int) $product->stock, 0, ',', '.') }}</td>
+                        <td>{{ number_format((int) $product->minimum_stock, 0, ',', '.') }}</td>
+                        <td>
+                            @if ((int) $product->suggested_quantity > 0)
+                                <strong>{{ number_format((int) $product->suggested_quantity, 0, ',', '.') }}</strong>
+                            @else
+                                <span class="muted">0</span>
+                            @endif
+                        </td>
+                        <td>&#36;{{ number_format((float) $product->buy_price, 0, ',', '.') }}</td>
+                        <td>&#36;{{ number_format((float) $product->estimated_cost, 0, ',', '.') }}</td>
+                        <td>
+                            @if ((int) $product->suggested_quantity > 0)
+                                <span class="badge badge-warning">Por debajo</span>
+                            @else
+                                <span class="badge badge-good">En el mínimo</span>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="9" class="empty">No hay productos en el mínimo ni por debajo. El inventario está por encima de los niveles configurados.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    {{ $replenishment->links() }}
+</section>
+
 <section class="panel panel-table">
     <div class="section-heading">
         <div>
