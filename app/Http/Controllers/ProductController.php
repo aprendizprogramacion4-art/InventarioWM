@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\Supplier;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ use RuntimeException;
 
 class ProductController extends Controller
 {
-    public function lookup(Request $request)
+    public function lookup(Request $request): JsonResponse
     {
         $request->merge(['q' => trim((string) $request->query('q', ''))]);
 
