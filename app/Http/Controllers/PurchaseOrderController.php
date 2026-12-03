@@ -36,6 +36,13 @@ class PurchaseOrderController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->merge([
+            'items' => collect($request->input('items', []))
+                ->filter(fn ($item) => is_array($item) && filled($item['product_id'] ?? null))
+                ->values()
+                ->all(),
+        ]);
+
+        $request->merge([
             'reference' => trim((string) $request->input('reference', '')) ?: null,
             'notes' => trim((string) $request->input('notes', '')) ?: null,
         ]);
