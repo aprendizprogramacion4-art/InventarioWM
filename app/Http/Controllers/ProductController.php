@@ -31,6 +31,17 @@ class ProductController extends Controller
             ->paginate(12)
             ->withQueryString();
 
+        // Consolidate dashboard KPIs into one aggregate query instead of four
+        // independent table scans on every dashboard request.
+        $inventorySummary = Product::query()
+            ->selectRaw(
+                'COUNT(*) AS total_products,
+                COALESCE(SUM(stock), 0) AS total_units,
+                COALESCE(SUM(CASE WHEN stock <= minimum_stock THEN 1 ELSE 0 END), 0) AS low_stock_count,
+                COALESCE(SUM(stock * buy_price), 0) AS inventory_value'
+            )
+            ->first();
+
         $allProducts = Product::query()->orderBy('name')->get(['id', 'name', 'stock']);
 
         return view('dashboard', [
@@ -39,19 +50,19 @@ class ProductController extends Controller
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
             'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name']),
             'recentMovements' => InventoryMovement::with('product')->latest()->limit(8)->get(),
-            'totalProducts' => Product::count(),
-            'totalUnits' => Product::sum('stock'),
-            'lowStockCount' => Product::whereColumn('stock', '<=', 'minimum_stock')->count(),
-            'inventoryValue' => Product::selectRaw('COALESCE(SUM(stock * buy_price), 0) as total')->value('total'),
+            'totalProducts' => (int) $inventorySummary->total_products,
+            'totalUnits' => (int) $inventorySummary->total_units,
+            'lowStockCount' => (int) $inventorySummary->low_stock_count,
+            'inventoryValue' => (float) $inventorySummary->inventory_value,
             'search' => $search,
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-
         $request->merge([
             'sku' => Str::upper(trim((string) $request->input('sku'))),
+            'name' => trim((string) $request->input('name')),
         ]);
 
         $data = $request->validate([
@@ -59,10 +70,10 @@ class ProductController extends Controller
             'name' => ['required', 'string', 'max:150'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
-            'stock' => ['required', 'integer', 'min:0'],
-            'minimum_stock' => ['required', 'integer', 'min:0'],
-            'buy_price' => ['required', 'numeric', 'min:0'],
-            'sale_price' => ['required', 'numeric', 'min:0'],
+            'stock' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'minimum_stock' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'buy_price' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
+            'sale_price' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
         ]);
         $data['category'] = Category::findOrFail($data['category_id'])->name;
 
@@ -108,6 +119,7 @@ class ProductController extends Controller
     {
         $request->merge([
             'sku' => Str::upper(trim((string) $request->input('sku'))),
+            'name' => trim((string) $request->input('name')),
         ]);
 
         $data = $request->validate([
@@ -115,9 +127,9 @@ class ProductController extends Controller
             'name' => ['required', 'string', 'max:150'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
-            'minimum_stock' => ['required', 'integer', 'min:0'],
-            'buy_price' => ['required', 'numeric', 'min:0'],
-            'sale_price' => ['required', 'numeric', 'min:0'],
+            'minimum_stock' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'buy_price' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
+            'sale_price' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
         ]);
         $data['category'] = Category::findOrFail($data['category_id'])->name;
         $product->update($data);
