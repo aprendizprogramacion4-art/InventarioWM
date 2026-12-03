@@ -134,5 +134,28 @@ class ReportExportTest extends TestCase
         $this->assertStringContainsString('Agotado', $content);
         $this->assertStringContainsString('<autoFilter ref="A6:K9"/>', $content);
         $this->assertStringContainsString('topLeftCell="A7"', $content);
+
+        // CI enables ZipArchive to inspect the generated Office Open XML package.
+        // The application itself does not need this extension to create the file.
+        if (class_exists(\\ZipArchive::class)) {
+            $temporaryFile = tempnam(sys_get_temp_dir(), 'inventario-wm-');
+
+            try {
+                file_put_contents($temporaryFile, $content);
+                $archive = new \\ZipArchive();
+
+                $this->assertSame(true, $archive->open($temporaryFile));
+                $worksheet = $archive->getFromName('xl/worksheets/sheet1.xml');
+                $styles = $archive->getFromName('xl/styles.xml');
+
+                $this->assertIsString($worksheet);
+                $this->assertIsString($styles);
+                $this->assertStringContainsString('Coca-Cola x 6 &amp; botella', $worksheet);
+                $this->assertStringContainsString('FFE2E2', $styles);
+                $archive->close();
+            } finally {
+                @unlink($temporaryFile);
+            }
+        }
     }
 }
