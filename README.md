@@ -194,4 +194,4 @@ Para recuperar información, detén el servidor, conserva primero una copia del 
 
 ## Mejoras que quedan para una siguiente etapa
 
-Quedan pendientes los códigos de barras opcionales y futuras ampliaciones de los reportes.
+Quedan pendientes los códigos de barras opcionales y futuras mejoras operativas que se definan para el negocio.
