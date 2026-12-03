@@ -5,9 +5,9 @@
     <div>
         <p class="eyebrow">Lectura del negocio / 03</p>
         <h1>Los números hablan.</h1>
-        <p class="muted">Consulta existencias, costos, valor comercial y alertas de stock en un archivo organizado para Excel.</p>
+        <p class="muted">Consulta existencias, costos, valor comercial y alertas de stock en un reporte listo para compartir o imprimir.</p>
     </div>
-    <a class="button button-orange" href="{{ route('reports.csv') }}"><span aria-hidden="true">↓</span> Descargar CSV para Excel</a>
+    <a class="button button-orange" href="{{ route('reports.excel') }}"><span aria-hidden="true">↓</span> Descargar Excel corporativo</a>
 </section>
 <section class="stats report-stats">
     <article class="stat stat-products"><div class="stat-top"><span class="stat-label">Acumulado</span><span class="stat-symbol">＋</span></div><div class="stat-content"><strong>{{ $totalEntries }}</strong><span>Unidades recibidas</span></div><div class="stat-foot"><span class="stat-line"></span> Entradas registradas</div></article>
