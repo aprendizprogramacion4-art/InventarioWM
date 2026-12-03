@@ -72,6 +72,26 @@ class AuthenticationAuthorizationTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_employee_cannot_create_products(): void
+    {
+        $user = User::create([
+            'name' => 'Empleado sin privilegios',
+            'username' => 'worker-no-products',
+            'password' => Hash::make('ClaveSegura123'),
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+
+        $this->withSession([
+            'inventory_authenticated' => true,
+            'inventory_role' => 'employee',
+            'inventory_user_id' => $user->id,
+            'inventory_username' => $user->username,
+        ])
+            ->post(route('products.store'), [])
+            ->assertForbidden();
+    }
+
     public function test_deactivated_employee_session_is_invalidated_on_next_request(): void
     {
         $user = User::create([
