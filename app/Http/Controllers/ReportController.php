@@ -36,7 +36,7 @@ class ReportController extends Controller
         $totalStock = 0;
         $totalInventoryValue = 0.0;
         $totalSalesValue = 0.0;
-        $sheetRows = '';
+        $productRows = '';
 
         foreach ($products as $index => $product) {
             $stock = (int) $product->stock;
@@ -61,7 +61,7 @@ class ReportController extends Controller
             $currencyStyle = $index % 2 === 0 ? 11 : 12;
             $rowNumber = 7 + $index;
 
-            $sheetRows .= '<row r="'.$rowNumber.'" ht="22" customHeight="1">'
+            $productRows .= '<row r="'.$rowNumber.'" ht="22" customHeight="1">'
                 .$this->xlsxTextCell('A'.$rowNumber, (string) ($product->sku ?? ''), $baseStyle)
                 .$this->xlsxTextCell('B'.$rowNumber, (string) $product->name, $baseStyle)
                 .$this->xlsxTextCell('C'.$rowNumber, (string) $product->category, $baseStyle)
@@ -119,6 +119,7 @@ class ReportController extends Controller
         }
         $sheetRows .= '</row>';
 
+        $sheetRows .= $productRows;
         $sheetRows .= '<row r="'.$totalRow.'" ht="27" customHeight="1">'
             .$this->xlsxTextCell('A'.$totalRow, 'TOTALES DEL INVENTARIO', 16)
             .$this->xlsxNumberCell('E'.$totalRow, $totalStock, 17)
