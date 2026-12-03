@@ -15,23 +15,29 @@ class EnsureAdminAuthenticated
             return redirect()->route('login');
         }
 
-        // Employee sessions must remain linked to an active database account.
-        // This prevents deleted or deactivated employees from using an old session.
+        // Employee sessions are bound to an active account and its current version.
+        // Editing, resetting a password, disabling, or re-enabling the account
+        // invalidates sessions created with an older version.
         if ($request->session()->get('inventory_role') === 'employee') {
             $userId = $request->session()->get('inventory_user_id');
-
-            $isActiveEmployee = $userId !== null && User::query()
+            $employee = $userId === null ? null : User::query()
+                ->select(['id', 'is_active', 'auth_version'])
                 ->whereKey($userId)
                 ->where('role', 'employee')
-                ->where('is_active', true)
-                ->exists();
+                ->first();
 
-            if (!$isActiveEmployee) {
+            $sessionVersion = $request->session()->get('inventory_auth_version');
+            $sessionIsCurrent = $employee !== null
+                && $employee->is_active
+                && $sessionVersion !== null
+                && (int) $sessionVersion === (int) $employee->auth_version;
+
+            if (!$sessionIsCurrent) {
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
                 return redirect()->route('login')->withErrors([
-                    'username' => 'Tu cuenta ya no está activa. Inicia sesión con una cuenta habilitada.',
+                    'username' => 'Tu sesión ya no está vigente. Inicia sesión nuevamente con los datos actuales de tu cuenta.',
                 ]);
             }
         }
