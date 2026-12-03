@@ -125,8 +125,8 @@ class ReportDashboardTest extends TestCase
                 && (int) $replenishment->first()->id === $belowMinimum->id
                 && (int) $replenishment->first()->suggested_quantity === 4
                 && (float) $replenishment->first()->estimated_cost === 2800.0
-                && (int) $replenishment->last()->id === $atMinimum->id
-                && (int) $replenishment->last()->suggested_quantity === 0;
+                && (int) $replenishment->getCollection()->last()->id === $atMinimum->id
+                && (int) $replenishment->getCollection()->last()->suggested_quantity === 0;
         });
     }
 
