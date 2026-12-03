@@ -238,7 +238,7 @@ class ProductController extends Controller
      */
     private function auditSnapshot(Product $product): array
     {
-        $product->loadMissing('supplier:id,name');
+        $product->load('supplier:id,name');
 
         return [
             'sku' => (string) $product->sku,
