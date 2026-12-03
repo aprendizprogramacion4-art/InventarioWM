@@ -44,6 +44,9 @@
                         <a class="nav-link" href="{{ route('movements.index') }}" @if (request()->routeIs('movements.*')) aria-current="page" @endif>
                             <span class="nav-icon" aria-hidden="true">↕</span><span>Movimientos</span>
                         </a>
+                        <a class="nav-link" href="{{ route('stock-count.index') }}" @if (request()->routeIs('stock-count.*')) aria-current="page" @endif>
+                            <span class="nav-icon" aria-hidden="true">▣</span><span>Conteo físico</span>
+                        </a>
                         <a class="nav-link" href="{{ route('reports.index') }}" @if (request()->routeIs('reports.*')) aria-current="page" @endif>
                             <span class="nav-icon" aria-hidden="true">▤</span><span>Reportes</span>
                         </a>
