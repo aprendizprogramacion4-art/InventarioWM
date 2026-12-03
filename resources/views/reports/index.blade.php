@@ -27,14 +27,14 @@
             <a class="button quiet" href="{{ route('reports.index') }}">Últimos 30 días</a>
         </div>
     </form>
-    <p class="muted report-period-note">El periodo afecta las entradas y salidas y el análisis de rotación. Las existencias y su valoración corresponden al estado actual del inventario.</p>
+    <p class="muted report-period-note">El periodo afecta las entradas, salidas y rotación. Las existencias y su valoración son actuales; la venta potencial no equivale a utilidad neta. El Excel descarga el inventario completo actual.</p>
 </section>
 
 <section class="stats report-stats">
     <article class="stat stat-value">
         <div class="stat-top"><span class="stat-label">Valor al costo</span><span class="stat-symbol">$</span></div>
         <div class="stat-content"><strong>&#36;{{ number_format($inventoryCost, 0, ',', '.') }}</strong></div>
-        <div class="stat-foot"><span class="stat-line"></span> Costo de las unidades actuales · COP</div>
+        <div class="stat-foot"><span class="stat-line"></span> Costo de {{ number_format($totalUnits, 0, ',', '.') }} unidades actuales · COP</div>
     </article>
     <article class="stat stat-products">
         <div class="stat-top"><span class="stat-label">Valor potencial</span><span class="stat-symbol">↗</span></div>
@@ -49,7 +49,7 @@
     <article class="stat stat-units">
         <div class="stat-top"><span class="stat-label">Salidas del periodo</span><span class="stat-symbol">−</span></div>
         <div class="stat-content"><strong>{{ number_format($totalExits, 0, ',', '.') }}</strong><span>unidades</span></div>
-        <div class="stat-foot"><span class="stat-line"></span> {{ $fromDate }} al {{ $toDate }}</div>
+        <div class="stat-foot"><span class="stat-line"></span> Entradas: {{ number_format($totalEntries, 0, ',', '.') }} · {{ $fromDate }} al {{ $toDate }}</div>
     </article>
 </section>
 
@@ -89,7 +89,7 @@
         <div>
             <p class="eyebrow">Ritmo de la tienda</p>
             <h2>Productos con menor salida</h2>
-            <p class="muted section-subtitle">Ordenados desde menos unidades de salida hasta más, según el periodo seleccionado.</p>
+            <p class="muted section-subtitle">Los 20 primeros, ordenados desde menos unidades de salida hasta más, según el periodo seleccionado.</p>
         </div>
     </div>
     <p class="muted report-explainer">Los productos sin salidas aparecen primero. Esto es una señal para revisar, no una conclusión automática de que el producto no se vende: depende del tiempo analizado y del tipo de negocio.</p>
