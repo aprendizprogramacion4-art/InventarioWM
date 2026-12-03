@@ -4,21 +4,94 @@ namespace App\Http\Controllers;
 
 use App\Models\InventoryMovement;
 use App\Models\Product;
+use Carbon\Carbon;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class ReportController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+
+        // Default to the most recent 30 calendar days, including today.
+        $from = Carbon::parse($filters['from'] ?? now()->subDays(29)->toDateString())->startOfDay();
+        $to = Carbon::parse($filters['to'] ?? now()->toDateString())->endOfDay();
+
+        $inventorySummary = Product::query()
+            ->selectRaw(
+                'COUNT(*) AS total_products,
+                COALESCE(SUM(stock), 0) AS total_units,
+                COALESCE(SUM(CASE WHEN stock <= minimum_stock THEN 1 ELSE 0 END), 0) AS low_stock_count,
+                COALESCE(SUM(stock * buy_price), 0) AS inventory_cost,
+                COALESCE(SUM(stock * sale_price), 0) AS potential_sales_value'
+            )
+            ->first();
+
+        $categories = Product::query()
+            ->selectRaw(
+                'category,
+                COUNT(*) AS product_count,
+                COALESCE(SUM(stock), 0) AS units,
+                COALESCE(SUM(stock * buy_price), 0) AS inventory_cost,
+                COALESCE(SUM(stock * sale_price), 0) AS potential_sales_value,
+                ROUND(AVG(sale_price), 2) AS average_price'
+            )
+            ->groupBy('category')
+            ->orderBy('category')
+            ->get();
+
+        // Aggregate movements once for the selected interval. The left join keeps
+        // products with zero movements visible in the low-rotation ranking.
+        $periodMovements = InventoryMovement::query()
+            ->select('product_id')
+            ->selectRaw("SUM(CASE WHEN type = 'entry' THEN quantity ELSE 0 END) AS entries")
+            ->selectRaw("SUM(CASE WHEN type = 'exit' THEN quantity ELSE 0 END) AS exits")
+            ->whereBetween('created_at', [$from, $to])
+            ->groupBy('product_id');
+
+        $rotation = Product::query()
+            ->leftJoinSub($periodMovements, 'period_movements', function ($join): void {
+                $join->on('products.id', '=', 'period_movements.product_id');
+            })
+            ->select([
+                'products.id',
+                'products.sku',
+                'products.name',
+                'products.category',
+                'products.stock',
+                'products.minimum_stock',
+            ])
+            ->selectRaw('COALESCE(period_movements.entries, 0) AS entries')
+            ->selectRaw('COALESCE(period_movements.exits, 0) AS exits')
+            ->orderBy('exits')
+            ->orderBy('products.name')
+            ->limit(20)
+            ->get();
+
+        $movementTotals = InventoryMovement::query()
+            ->whereBetween('created_at', [$from, $to])
+            ->selectRaw(
+                "COALESCE(SUM(CASE WHEN type = 'entry' THEN quantity ELSE 0 END), 0) AS entries,
+                COALESCE(SUM(CASE WHEN type = 'exit' THEN quantity ELSE 0 END), 0) AS exits"
+            )
+            ->first();
+
         return view('reports.index', [
-            'categories' => Product::selectRaw('category, COUNT(*) as product_count, SUM(stock) as units, ROUND(AVG(sale_price), 2) as average_price')
-                ->groupBy('category')->orderBy('category')->get(),
-            'movements' => InventoryMovement::query()
-                ->selectRaw("product_id, SUM(CASE WHEN type = 'entry' THEN quantity ELSE 0 END) as entries, SUM(CASE WHEN type = 'exit' THEN quantity ELSE 0 END) as exits")
-                ->with('product:id,name,sale_price')->groupBy('product_id')->orderByDesc('product_id')->limit(20)->get(),
-            'totalEntries' => InventoryMovement::where('type', 'entry')->sum('quantity'),
-            'totalExits' => InventoryMovement::where('type', 'exit')->sum('quantity'),
+            'categories' => $categories,
+            'rotation' => $rotation,
+            'totalProducts' => (int) $inventorySummary->total_products,
+            'totalUnits' => (int) $inventorySummary->total_units,
+            'lowStockCount' => (int) $inventorySummary->low_stock_count,
+            'inventoryCost' => (float) $inventorySummary->inventory_cost,
+            'potentialSalesValue' => (float) $inventorySummary->potential_sales_value,
+            'totalEntries' => (int) $movementTotals->entries,
+            'totalExits' => (int) $movementTotals->exits,
+            'fromDate' => $from->toDateString(),
+            'toDate' => $to->toDateString(),
         ]);
     }
 
