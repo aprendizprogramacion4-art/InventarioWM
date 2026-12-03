@@ -67,7 +67,7 @@ class ProductAuditTest extends TestCase
                 'supplier_id' => $supplier->id,
                 'minimum_stock' => 4,
                 'buy_price' => 3000,
-                'sale_price' => 4200,
+                'sale_price' => 1500,
             ])
             ->assertRedirect(route('dashboard'));
 
