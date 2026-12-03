@@ -1,0 +1,100 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Support\Facades\DB;
+use PDO;
+use Tests\TestCase;
+
+class InventoryDatabaseBackupTest extends TestCase
+{
+    private string $temporaryRoot;
+
+    private string $databasePath;
+
+    private string $backupDirectory;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->temporaryRoot = sys_get_temp_dir().DIRECTORY_SEPARATOR.'inventariowm-backup-'.bin2hex(random_bytes(6));
+        $this->databasePath = $this->temporaryRoot.DIRECTORY_SEPARATOR.'database.sqlite';
+        $this->backupDirectory = $this->temporaryRoot.DIRECTORY_SEPARATOR.'backups';
+
+        if (!mkdir($this->temporaryRoot, 0700, true) && !is_dir($this->temporaryRoot)) {
+            $this->fail('No se pudo crear el directorio temporal de pruebas.');
+        }
+
+        config([
+            'database.default' => 'sqlite',
+            'database.connections.sqlite.url' => null,
+            'database.connections.sqlite.database' => $this->databasePath,
+            'inventory.backup_directory' => $this->backupDirectory,
+            'inventory.backup_retention' => 14,
+        ]);
+
+        DB::purge('sqlite');
+
+        $database = new PDO('sqlite:'.$this->databasePath, options: [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+        $database->exec('CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL)');
+        $database->exec("INSERT INTO products (id, name) VALUES (1, 'Producto de prueba')");
+        $database = null;
+    }
+
+    protected function tearDown(): void
+    {
+        DB::purge('sqlite');
+
+        if (isset($this->temporaryRoot) && is_dir($this->temporaryRoot)) {
+            $this->deleteDirectory($this->temporaryRoot);
+        }
+
+        parent::tearDown();
+    }
+
+    public function test_backup_creates_a_verified_snapshot_and_rotates_expired_copies(): void
+    {
+        mkdir($this->backupDirectory, 0700, true);
+
+        $oldBackup = $this->backupDirectory.DIRECTORY_SEPARATOR.'inventariowm_20260101_000000_000000.sqlite';
+        file_put_contents($oldBackup, 'copia antigua');
+
+        $this->artisan('inventory:backup', ['--keep' => 1])
+            ->assertExitCode(0);
+
+        $backups = glob($this->backupDirectory.DIRECTORY_SEPARATOR.'inventariowm_*.sqlite') ?: [];
+
+        $this->assertCount(1, $backups);
+        $this->assertNotSame($oldBackup, $backups[0]);
+        $this->assertFileDoesNotExist($oldBackup);
+        $this->assertGreaterThan(0, filesize($backups[0]));
+
+        $backup = new PDO('sqlite:'.$backups[0], options: [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+
+        $this->assertSame('ok', $backup->query('PRAGMA quick_check')->fetchColumn());
+        $this->assertSame(
+            'Producto de prueba',
+            $backup->query('SELECT name FROM products WHERE id = 1')->fetchColumn()
+        );
+    }
+
+    public function test_backup_rejects_an_in_memory_database(): void
+    {
+        config(['database.connections.sqlite.database' => ':memory:']);
+        DB::purge('sqlite');
+
+        $this->artisan('inventory:backup')
+            ->assertExitCode(1);
+    }
+
+    public function test_backup_rejects_invalid_retention_values(): void
+    {
+        $this->artisan('inventory:backup', ['--keep' => 0])
+            ->assertExitCode(1);
+    }
+}
