@@ -151,7 +151,7 @@ class ReportExportTest extends TestCase
                 $this->assertIsString($worksheet);
                 $this->assertIsString($styles);
                 $this->assertStringContainsString('Coca-Cola x 6 &amp; botella', $worksheet);
-                $this->assertStringContainsString('FFE2E2', $styles);
+                $this->assertStringContainsString('FFFEE2E2', $styles);
                 $archive->close();
             } finally {
                 @unlink($temporaryFile);
