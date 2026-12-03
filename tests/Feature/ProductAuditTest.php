@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\ProductAudit;
+use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -52,6 +53,7 @@ class ProductAuditTest extends TestCase
     {
         $oldCategory = Category::create(['name' => 'Bebidas']);
         $newCategory = Category::create(['name' => 'Despensa']);
+        $supplier = Supplier::create(['name' => 'Proveedor nuevo']);
         $product = $this->createProduct($oldCategory, [
             'sku' => 'CAFE-250',
             'name' => 'Café 250 gramos',
@@ -62,7 +64,7 @@ class ProductAuditTest extends TestCase
                 'sku' => 'CAFE-500',
                 'name' => 'Café 500 gramos',
                 'category_id' => $newCategory->id,
-                'supplier_id' => null,
+                'supplier_id' => $supplier->id,
                 'minimum_stock' => 4,
                 'buy_price' => 3000,
                 'sale_price' => 4200,
@@ -80,6 +82,7 @@ class ProductAuditTest extends TestCase
             'old' => 'Bebidas',
             'new' => 'Despensa',
         ], $audit->changes['category']);
+        $this->assertSame(['old' => null, 'new' => 'Proveedor nuevo'], $audit->changes['supplier']);
         $this->assertArrayNotHasKey('sale_price', $audit->changes);
         $this->assertSame('CAFE-500', $product->fresh()->sku);
     }
