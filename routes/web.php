@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\InventoryMovementController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductAuditController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\UserController;
@@ -24,6 +25,8 @@ Route::middleware('admin')->group(function () {
     Route::get('/reports/products.xlsx', [ReportController::class, 'excel'])->middleware('throttle:5,1')->name('reports.excel');
 
     Route::middleware('inventory.role:admin')->group(function () {
+        Route::get('/product-audits', [ProductAuditController::class, 'index'])->name('product-audits.index');
+
         Route::post('/products', [ProductController::class, 'store'])->middleware('throttle:20,1')->name('products.store');
         Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
         Route::put('/products/{product}', [ProductController::class, 'update'])->middleware('throttle:20,1')->name('products.update');
