@@ -137,12 +137,12 @@ class ReportExportTest extends TestCase
 
         // CI enables ZipArchive to inspect the generated Office Open XML package.
         // The application itself does not need this extension to create the file.
-        if (class_exists(\\ZipArchive::class)) {
+        if (class_exists(\ZipArchive::class)) {
             $temporaryFile = tempnam(sys_get_temp_dir(), 'inventario-wm-');
 
             try {
                 file_put_contents($temporaryFile, $content);
-                $archive = new \\ZipArchive();
+                $archive = new \ZipArchive();
 
                 $this->assertSame(true, $archive->open($temporaryFile));
                 $worksheet = $archive->getFromName('xl/worksheets/sheet1.xml');
