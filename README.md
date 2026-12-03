@@ -12,6 +12,7 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 - Catálogos administrables de categorías y proveedores: creación, edición y eliminación protegida cuando no existen productos asociados; cada producto se vincula a una categoría y puede asociarse opcionalmente a un proveedor.
 - Búsqueda por nombre, SKU, categoría o proveedor, con paginación. Los formularios de movimientos usan sugerencias bajo demanda con un máximo de 20 coincidencias, evitando cargar todo el catálogo en cada pantalla.
 - Registro de entradas y salidas con actualización transaccional del stock.
+- Conteo físico de existencias para comparar el saldo del sistema con las unidades contadas en tienda. Cada verificación conserva el responsable, saldo anterior, cantidad encontrada y diferencia; los ajustes se registran como entradas o salidas en el historial de movimientos. Incluso los conteos sin diferencias quedan guardados sin generar movimientos ficticios.
 - Bitácora de auditoría, disponible solo para administradores, que conserva quién creó, modificó o eliminó cada ficha de producto y registra los valores anteriores y nuevos de los campos modificados. Las existencias se siguen auditando por separado mediante el historial de movimientos.
 - Validación para impedir salidas superiores a las existencias disponibles.
 - Alertas de stock bajo y resumen del valor del inventario.
@@ -189,7 +190,7 @@ Para recuperar información, detén el servidor, conserva primero una copia del 
 ## Roles y permisos
 
 - **Administrador:** conserva el acceso configurado mediante `INVENTORY_ADMIN_USERNAME` e `INVENTORY_ADMIN_PASSWORD_HASH` en `.env`. Puede gestionar productos, movimientos, reportes y cuentas de empleados.
-- **Empleado:** se crea desde el módulo **Usuarios**. Puede consultar el inventario, registrar entradas y salidas, consultar el historial y ver reportes. No puede crear, editar ni eliminar productos, ni administrar cuentas.
+- **Empleado:** se crea desde el módulo **Usuarios**. Puede consultar el inventario, registrar entradas y salidas, realizar conteos físicos, consultar historiales y ver reportes. No puede crear, editar ni eliminar productos, ni administrar cuentas.
 - Las cuentas de empleados se guardan en la tabla `users`. Si ya tienes una instalación, ejecuta `php artisan migrate` para crearla; las migraciones nuevas conservan productos y movimientos y agregan catálogos relacionados.
 
 ## Mejoras que quedan para una siguiente etapa
