@@ -82,6 +82,7 @@ class InventoryDatabaseBackupTest extends TestCase
             'Producto de prueba',
             $backup->query('SELECT name FROM products WHERE id = 1')->fetchColumn()
         );
+        $backup = null;
     }
 
     public function test_backup_rejects_an_in_memory_database(): void
