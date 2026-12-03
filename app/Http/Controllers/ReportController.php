@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\InventoryMovement;
-use App\\Models\\Product;
-use Illuminate\\Http\\Response;
-use Illuminate\\View\\View;
+use App\Models\InventoryMovement;
+use App\Models\Product;
+use Illuminate\Http\Response;
+use Illuminate\View\View;
 
 class ReportController extends Controller
 {
@@ -33,7 +33,7 @@ class ReportController extends Controller
 
         // Excel uses the local list separator on many Spanish-language installations.
         // This directive makes Excel open the file with semicolon-separated columns.
-        fwrite($stream, "sep=;\\r\\n");
+        fwrite($stream, "sep=;\r\n");
 
         $headers = [
             'SKU',
@@ -49,7 +49,7 @@ class ReportController extends Controller
             'Estado del stock',
         ];
 
-        fputcsv($stream, $headers, ';', '"', '', "\\r\\n");
+        fputcsv($stream, $headers, ';', '"', '', "\r\n");
 
         foreach ($products as $product) {
             $stock = (int) $product->stock;
@@ -74,11 +74,11 @@ class ReportController extends Controller
                 $this->formatSpreadsheetAmount($stock * $buyPrice),
                 $this->formatSpreadsheetAmount($stock * $salePrice),
                 $stockStatus,
-            ], ';', '"', '', "\\r\\n");
+            ], ';', '"', '', "\r\n");
         }
 
         rewind($stream);
-        $csv = "\\xEF\\xBB\\xBF".stream_get_contents($stream);
+        $csv = "\xEF\xBB\xBF".stream_get_contents($stream);
         fclose($stream);
 
         return response($csv, 200, [
@@ -97,7 +97,7 @@ class ReportController extends Controller
     /** Prevent spreadsheet applications from interpreting user text as a formula. */
     private function safeSpreadsheetText(string $value): string
     {
-        if (preg_match('/^[\\s\\x00-\\x1F]*[=+@-]/u', $value) === 1) {
+        if (preg_match('/^[\s\x00-\x1F]*[=+@-]/u', $value) === 1) {
             return "'".$value;
         }
 
