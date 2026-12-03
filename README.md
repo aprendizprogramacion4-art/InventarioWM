@@ -10,7 +10,7 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 - Protección contra intentos repetidos de inicio de sesión.
 - Registro, edición y eliminación protegida de productos con SKU único.
 - Catálogos administrables de categorías y proveedores: creación, edición y eliminación protegida cuando no existen productos asociados; cada producto se vincula a una categoría y puede asociarse opcionalmente a un proveedor.
-- Búsqueda por nombre, SKU, categoría o proveedor, con paginación.
+- Búsqueda por nombre, SKU, categoría o proveedor, con paginación. Los formularios de movimientos usan sugerencias bajo demanda con un máximo de 20 coincidencias, evitando cargar todo el catálogo en cada pantalla.
 - Registro de entradas y salidas con actualización transaccional del stock.
 - Validación para impedir salidas superiores a las existencias disponibles.
 - Alertas de stock bajo y resumen del valor del inventario.
