@@ -18,9 +18,11 @@
 /storage/logs/*
 /bootstrap/cache/*.php
 
-# Database local
+# Local database and private backups
 /database/*.sqlite
 /database/*.sqlite-journal
+/storage/app/private/backups/*.sqlite
+/storage/app/private/backups/*.sqlite-*
 
 # Tests
 /.phpunit.cache/
