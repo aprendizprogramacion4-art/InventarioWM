@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\InventoryMovementController;
+use App\Http\Controllers\InventoryCountController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductAuditController;
 use App\Http\Controllers\ReportController;
@@ -21,6 +22,8 @@ Route::middleware('admin')->group(function () {
     Route::get('/', [ProductController::class, 'index'])->name('dashboard');
     Route::get('/movements', [InventoryMovementController::class, 'index'])->name('movements.index');
     Route::post('/movements', [InventoryMovementController::class, 'store'])->middleware('throttle:30,1')->name('movements.store');
+    Route::get('/stock-count', [InventoryCountController::class, 'index'])->name('stock-count.index');
+    Route::post('/stock-count', [InventoryCountController::class, 'store'])->middleware('throttle:30,1')->name('stock-count.store');
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/reports/products.xlsx', [ReportController::class, 'excel'])->middleware('throttle:5,1')->name('reports.excel');
 
