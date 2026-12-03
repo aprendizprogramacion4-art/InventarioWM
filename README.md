@@ -22,6 +22,10 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 - Copias de seguridad manuales de SQLite con verificación de integridad y rotación configurable de archivos antiguos.
 - Interfaz adaptable a computadores, tabletas y celulares.
 
+
+- Órdenes de compra para administradores: registra proveedor, referencia, productos, cantidades y costo unitario acordado. Crear una orden no modifica las existencias.
+- Recepción parcial o total de compras: cada recepción valida las unidades pendientes, actualiza el stock dentro de una transacción, conserva el costo unitario recibido y genera el movimiento de entrada con referencia a la orden y usuario responsable. Los proveedores con órdenes históricas no se pueden eliminar.
+
 ## Tecnologías y requisitos
 
 - PHP **8.4.1 o superior**.
