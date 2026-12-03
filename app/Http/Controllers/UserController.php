@@ -32,7 +32,7 @@ class UserController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'username' => ['required', 'string', 'alpha_dash', 'max:100', 'unique:users,username', Rule::notIn([(string) config('inventory.admin_username')])],
+            'username' => ['required', 'string', 'regex:/^[A-Za-z0-9._-]+$/', 'max:100', 'unique:users,username', Rule::notIn([(string) config('inventory.admin_username')])],
             'password' => ['required', 'string', 'min:8', 'max:255', 'confirmed'],
         ]);
 
@@ -68,7 +68,7 @@ class UserController extends Controller
             'username' => [
                 'required',
                 'string',
-                'alpha_dash',
+                'regex:/^[A-Za-z0-9._-]+$/',
                 'max:100',
                 Rule::unique('users', 'username')->ignore($user->getKey()),
                 Rule::notIn([(string) config('inventory.admin_username')]),
