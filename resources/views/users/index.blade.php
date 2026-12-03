@@ -2,7 +2,7 @@
 @section('title', 'Usuarios | Inventario WM')
 @section('content')
 <section class="page-heading">
-    <div><p class="eyebrow">Administración / 04</p><h1>Usuarios del sistema</h1><p class="muted">Crea, activa o desactiva las cuentas de los empleados.</p></div>
+    <div><p class="eyebrow">Administración / 04</p><h1>Usuarios del sistema</h1><p class="muted">Crea, edita, activa o desactiva las cuentas de los empleados.</p></div>
     <a class="button button-outline" href="{{ route('dashboard') }}">Volver al inventario</a>
 </section>
 
@@ -31,6 +31,7 @@
                         <td>{{ $user->username }}</td>
                         <td><span class="badge {{ $user->is_active ? 'badge-good' : 'badge-warning' }}"><i></i>{{ $user->is_active ? 'Activo' : 'Inactivo' }}</span></td>
                         <td class="actions">
+                            <a class="button quiet" href="{{ route('users.edit', $user) }}">Editar</a>
                             <form method="POST" action="{{ route('users.status', $user) }}">
                                 @csrf
                                 @method('PATCH')
