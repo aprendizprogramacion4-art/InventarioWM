@@ -254,7 +254,7 @@ class InventoryManagementTest extends TestCase
     public function test_guest_cannot_use_product_lookup_and_short_searches_are_rejected(): void
     {
         $this->getJson(route('products.lookup', ['q' => 'Arroz']))
-            ->assertUnauthorized();
+            ->assertRedirect(route('login'));
 
         $this->withSession(['admin_authenticated' => true])
             ->getJson(route('products.lookup', ['q' => 'A']))
