@@ -133,7 +133,7 @@ Con las dependencias y extensiones instaladas, ejecuta:
 composer validate --strict
 composer audit --locked
 php artisan test
-vendor/bin/pint --test app/Http/Middleware/SecurityHeaders.php tests/Feature/InventoryDatabaseIntegrityTest.php app/Http/Controllers/PurchaseOrderController.php app/Models/PurchaseOrder.php database/migrations/2026_12_04_000001_create_purchase_orders_tables.php database/migrations/2026_12_04_000003_enforce_purchase_order_integrity.php database/migrations/2026_12_04_000004_create_purchase_order_receipts.php app/Models/PurchaseOrderReceipt.php app/Models/PurchaseOrderReceiptItem.php tests/Feature/PurchaseOrderTest.php tests/Feature/PurchaseOrderReportingTest.php
+vendor/bin/pint --test app/Http/Middleware/SecurityHeaders.php tests/Feature/InventoryDatabaseIntegrityTest.php app/Http/Controllers/PurchaseOrderController.php app/Models/PurchaseOrder.php database/migrations/2026_12_04_000001_create_purchase_orders_tables.php database/migrations/2026_12_04_000003_enforce_purchase_order_integrity.php database/migrations/2026_12_04_000004_create_purchase_order_receipts.php app/Models/PurchaseOrderReceipt.php app/Models/PurchaseOrderReceiptItem.php tests/Feature/PurchaseOrderTest.php tests/Feature/PurchaseOrderReportingTest.php app/Http/Controllers/InventoryMovementController.php tests/Feature/MovementHistoryTest.php
 ```
 
 - `composer validate --strict` comprueba la configuración de dependencias.
