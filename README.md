@@ -128,7 +128,7 @@ Con las dependencias y extensiones instaladas, ejecuta:
 composer validate --strict
 composer audit --locked
 php artisan test
-vendor/bin/pint --test
+vendor/bin/pint --test app/Http/Middleware/SecurityHeaders.php database/migrations/2026_12_04_000002_enforce_inventory_data_integrity.php tests/Feature/InventoryDatabaseIntegrityTest.php
 ```
 
 - `composer validate --strict` comprueba la configuración de dependencias.
