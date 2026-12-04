@@ -109,3 +109,17 @@ Los grupos **Operación** y **Administración** comparten ahora la misma estruct
 
 La prueba `NavigationLayoutTest` verifica que ambos grupos rendericen la misma estructura. No se modificaron rutas, permisos ni destinos de navegación.
  main
+
+## Componentes Blade reutilizables — tercera etapa
+
+Se incorpora `<x-wm.field>` para unificar la presentación de los campos de formulario y mostrar sus ayudas y errores de validación.
+
+- Mantiene una etiqueta asociada al control mediante `for`.
+- Permite marcar campos obligatorios sin sustituir el atributo HTML `required` del control.
+- Admite texto de ayuda y mensajes de validación con identificadores estables y anuncio accesible.
+- Combina clases y atributos adicionales, por lo que conserva la estructura especial del formulario de alta de productos.
+- Se migra el alta de productos del panel principal y el registro de proveedores como primera aplicación del componente.
+- Añade pruebas para etiquetas, obligatoriedad, ayuda, errores, atributos adicionales y escape de texto.
+- Integra la nueva prueba en la verificación de formato PHP de CI.
+
+Los nombres de campos, rutas, métodos HTTP, validaciones del servidor, permisos, controladores, modelos y base de datos permanecen sin cambios.
