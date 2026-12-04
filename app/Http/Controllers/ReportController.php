@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\InventoryMovement;
 use App\Models\Product;
+use App\Models\PurchaseOrder;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ReportController extends Controller
@@ -164,6 +166,27 @@ class ReportController extends Controller
             ->limit(10)
             ->get();
 
+        $pendingPurchaseOrders = DB::table('purchase_orders as orders')
+            ->join('purchase_order_items as order_items', 'order_items.purchase_order_id', '=', 'orders.id')
+            ->join('suppliers', 'suppliers.id', '=', 'orders.supplier_id')
+            ->whereColumn('order_items.quantity_received', '<', 'order_items.quantity')
+            ->select([
+                'orders.id',
+                'orders.reference',
+                'orders.status',
+                'orders.created_at',
+                'suppliers.name as supplier_name',
+            ])
+            ->selectRaw(
+                'COALESCE(SUM(order_items.quantity - order_items.quantity_received), 0) AS pending_units,
+                COALESCE(SUM((order_items.quantity - order_items.quantity_received) * order_items.unit_cost), 0) AS pending_value'
+            )
+            ->groupBy('orders.id', 'orders.reference', 'orders.status', 'orders.created_at', 'suppliers.name')
+            ->orderBy('orders.created_at')
+            ->orderBy('orders.id')
+            ->limit(10)
+            ->get();
+
         return view('reports.index', [
             'categories' => $categories,
             'replenishment' => $replenishment,
@@ -186,6 +209,7 @@ class ReportController extends Controller
             'pendingPurchaseUnits' => (int) $pendingPurchaseSummary->pending_units,
             'pendingPurchaseValue' => (float) $pendingPurchaseSummary->pending_value,
             'purchaseSuppliers' => $purchaseSuppliers,
+            'pendingPurchaseOrders' => $pendingPurchaseOrders,
             'fromDate' => $from->toDateString(),
             'toDate' => $to->toDateString(),
         ]);
