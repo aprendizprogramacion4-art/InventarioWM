@@ -7,7 +7,7 @@
 </section>
 
 <div class="columns operation-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
-    <section class="panel panel-form rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+    <x-wm.panel class="panel-form">
         <div class="panel-heading mb-5 flex items-center gap-3"><div class="panel-heading-icon">＋</div><div><p class="eyebrow">Nuevo acceso</p><h2>Crear empleado</h2></div></div>
         <p class="panel-description">Los empleados pueden consultar el inventario y registrar movimientos, pero no administrar productos ni usuarios.</p>
         <form method="POST" action="{{ route('users.store') }}" class="form-stack grid gap-4">
@@ -18,9 +18,9 @@
             <label>Confirmar contraseña<input class="wm-control" type="password" name="password_confirmation" minlength="8" autocomplete="new-password" required></label>
             <x-wm.button type="submit" variant="dark">Crear usuario</x-wm.button>
         </form>
-    </section>
+    </x-wm.panel>
 
-    <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+    <x-wm.panel class="panel-table">
         <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><p class="eyebrow">Cuentas registradas</p><h2>Empleados</h2><p class="muted section-subtitle text-wm-muted">{{ $users->count() }} usuarios</p></div></div>
         <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
             <thead><tr><th scope="col">Nombre</th><th scope="col">Usuario</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
@@ -49,6 +49,6 @@
                 @endforelse
             </tbody>
         </table></div>
-    </section>
+    </x-wm.panel>
 </div>
 @endsection
