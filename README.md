@@ -39,7 +39,7 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 
 ## Frontend: Tailwind CSS 4 y Vite
 
-La interfaz utiliza Tailwind CSS 4 como sistema de utilidades y Vite para generar los recursos estáticos. Se conserva la hoja de estilos existente como capa de componentes durante la adopción gradual, por lo que el diseño industrial oscuro de WM se mantiene y las pantallas actuales siguen siendo compatibles.
+La interfaz utiliza Tailwind CSS 4 como sistema de utilidades y Vite para generar los recursos estáticos. El tema industrial oscuro, las tarjetas, formularios, tablas, filtros y estados de la interfaz se organizan con tokens y componentes reutilizables. La hoja de estilos previa se mantiene temporalmente como capa de compatibilidad durante su retirada gradual.
 
 Desde la carpeta raíz del proyecto, instala y compila los recursos:
 
@@ -182,7 +182,7 @@ InventarioWM/
 ├── legacy/flask/               # Prototipo anterior, conservado como referencia
 ├── public/css/                 # Estilos de compatibilidad de la interfaz
 ├── resources/css/               # Entrada Tailwind CSS 4 y tema WM
-├── resources/views/            # Vistas Blade
+├── resources/views/            # Vistas Blade con utilidades Tailwind
 ├── routes/                     # Rutas web y de consola
 ├── storage/                    # Archivos temporales y registros de Laravel
 ├── tests/                      # Pruebas automatizadas
