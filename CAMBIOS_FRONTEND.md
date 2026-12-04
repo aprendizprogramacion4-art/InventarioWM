@@ -38,3 +38,16 @@ La hoja de entrada del frontend ahora está en `resources/css/app.css`. Tailwind
 La hoja previa de `public/css/app.css` se importa temporalmente en la capa de componentes de Tailwind. Esto permite que las utilidades nuevas tengan prioridad cuando una vista se vaya modernizando, sin reemplazar de golpe los estilos que ya usa la aplicación.
 
 El layout carga el CSS compilado con `@vite` cuando está disponible y conserva una ruta alternativa al CSS estático. La lógica Blade, formularios, rutas, controladores, permisos y base SQLite no cambian con esta integración.
+
+
+## Migración visual con Tailwind CSS 4 — primera etapa
+
+La primera etapa de adopción de Tailwind convierte el tema compartido en reglas reutilizables compiladas por Vite y empieza a llevar utilidades directamente a las vistas de acceso e inventario.
+
+- La cabecera y navegación ahora usan utilidades para espaciado, alineación, estados activos, foco y adaptación.
+- El panel principal utiliza una composición responsive para sus indicadores, formularios y tablas.
+- El acceso utiliza la misma paleta oscura y los mismos controles visuales del área autenticada.
+- Se unificaron mediante Tailwind los fondos de paneles, campos, botones, tablas, etiquetas de estado, alertas y estados vacíos para que la coherencia se extienda a todos los módulos.
+- La hoja anterior permanece como compatibilidad temporal, no como tema final. Se retirará por módulos a medida que cada vista se convierta.
+
+No se cambiaron nombres de rutas, nombres de campos, métodos HTTP, validaciones, permisos, consultas, controladores, modelos ni tablas de SQLite.
