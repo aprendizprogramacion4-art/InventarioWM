@@ -20,6 +20,7 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 - La existencia inicial también queda trazada como un movimiento de saldo cero al stock inicial. Los movimientos históricos anteriores a esta mejora muestran sus saldos como no disponibles, sin inventar valores retrospectivos.
 - Reportes con valoración actual del inventario al costo y a precio potencial de venta, alertas de stock bajo, distribución por categoría y análisis de rotación por producto. El análisis de entradas y salidas usa por defecto los últimos 30 días y permite seleccionar otro periodo; incluye productos sin salidas para facilitar su revisión. La exportación Excel contiene la ficha completa del inventario actual en formato corporativo.
 - Copias de seguridad manuales de SQLite con verificación de integridad y rotación configurable de archivos antiguos.
+- Cabeceras HTTP de seguridad en las respuestas: protección contra MIME sniffing, integración en marcos externos, control de referencias y restricción de permisos del navegador. HSTS se activa únicamente cuando la solicitud llega por HTTPS.
 - Interfaz adaptable a computadores, tabletas y celulares.
 
 ## Tecnologías y requisitos
@@ -184,6 +185,7 @@ Para recuperar información, detén el servidor, conserva primero una copia del 
 ## Notas de seguridad y mantenimiento
 
 - `.env` y las bases SQLite locales están excluidos de Git. Conserva una copia de seguridad periódica de `database/database.sqlite`.
+- Las respuestas incluyen `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy`. `Strict-Transport-Security` se envía solo en conexiones HTTPS; no se fuerza HSTS durante el desarrollo HTTP local.
 - La aplicación se entrega configurada para desarrollo local (`APP_ENV=local`, `APP_DEBUG=true`). Antes de publicarla en Internet debes configurar producción, desactivar el modo debug, habilitar HTTPS y revisar usuarios, permisos y copias de seguridad.
 - El prototipo Flask de `legacy/flask/` es histórico y no interviene en el funcionamiento de la aplicación Laravel.
 
