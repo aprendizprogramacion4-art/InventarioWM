@@ -1,28 +1,28 @@
 @extends('layouts.app')
 @section('title', 'Usuarios | Inventario WM')
 @section('content')
-<section class="page-heading">
-    <div><p class="eyebrow">Administración / 04</p><h1>Usuarios del sistema</h1><p class="muted">Crea, edita, activa o desactiva las cuentas de los empleados.</p></div>
-    <a class="button button-outline" href="{{ route('dashboard') }}">Volver al inventario</a>
+<section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+    <div><p class="eyebrow">Administración / 04</p><h1>Usuarios del sistema</h1><p class="muted text-wm-muted">Crea, edita, activa o desactiva las cuentas de los empleados.</p></div>
+    <a class="button button-outline wm-action" href="{{ route('dashboard') }}">Volver al inventario</a>
 </section>
 
-<div class="columns operation-grid">
-    <section class="panel panel-form">
-        <div class="panel-heading"><div class="panel-heading-icon">＋</div><div><p class="eyebrow">Nuevo acceso</p><h2>Crear empleado</h2></div></div>
+<div class="columns operation-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
+    <section class="panel panel-form rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+        <div class="panel-heading mb-5 flex items-center gap-3"><div class="panel-heading-icon">＋</div><div><p class="eyebrow">Nuevo acceso</p><h2>Crear empleado</h2></div></div>
         <p class="panel-description">Los empleados pueden consultar el inventario y registrar movimientos, pero no administrar productos ni usuarios.</p>
-        <form method="POST" action="{{ route('users.store') }}" class="form-stack">
+        <form method="POST" action="{{ route('users.store') }}" class="form-stack grid gap-4">
             @csrf
-            <label>Nombre completo<input name="name" value="{{ old('name') }}" maxlength="120" required></label>
-            <label>Nombre de usuario<input name="username" value="{{ old('username') }}" maxlength="100" autocomplete="off" required></label>
-            <label>Contraseña<input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
-            <label>Confirmar contraseña<input type="password" name="password_confirmation" minlength="8" autocomplete="new-password" required></label>
-            <button class="button button-dark" type="submit">Crear usuario</button>
+            <label>Nombre completo<input class="wm-control" name="name" value="{{ old('name') }}" maxlength="120" required></label>
+            <label>Nombre de usuario<input class="wm-control" name="username" value="{{ old('username') }}" maxlength="100" autocomplete="off" required></label>
+            <label>Contraseña<input class="wm-control" type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+            <label>Confirmar contraseña<input class="wm-control" type="password" name="password_confirmation" minlength="8" autocomplete="new-password" required></label>
+            <button class="button button-dark wm-action" type="submit">Crear usuario</button>
         </form>
     </section>
 
-    <section class="panel panel-table">
-        <div class="section-heading"><div><p class="eyebrow">Cuentas registradas</p><h2>Empleados</h2><p class="muted section-subtitle">{{ $users->count() }} usuarios</p></div></div>
-        <div class="table-scroll"><table>
+    <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+        <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><p class="eyebrow">Cuentas registradas</p><h2>Empleados</h2><p class="muted section-subtitle text-wm-muted">{{ $users->count() }} usuarios</p></div></div>
+        <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
             <thead><tr><th scope="col">Nombre</th><th scope="col">Usuario</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
             <tbody>
                 @forelse ($users as $user)
@@ -30,12 +30,12 @@
                         <td><strong>{{ $user->name }}</strong></td>
                         <td>{{ $user->username }}</td>
                         <td><span class="badge {{ $user->is_active ? 'badge-good' : 'badge-warning' }}"><i></i>{{ $user->is_active ? 'Activo' : 'Inactivo' }}</span></td>
-                        <td class="actions">
-                            <a class="button quiet" href="{{ route('users.edit', $user) }}">Editar</a>
+                        <td class="actions flex flex-wrap items-center gap-3">
+                            <a class="button quiet wm-action" href="{{ route('users.edit', $user) }}">Editar</a>
                             <form method="POST" action="{{ route('users.status', $user) }}">
                                 @csrf
                                 @method('PATCH')
-                                <button class="button quiet" type="submit">{{ $user->is_active ? 'Desactivar' : 'Activar' }}</button>
+                                <button class="button quiet wm-action" type="submit">{{ $user->is_active ? 'Desactivar' : 'Activar' }}</button>
                             </form>
                             <form method="POST" action="{{ route('users.destroy', $user) }}" onsubmit="return confirm('¿Seguro que deseas eliminar este usuario?')">
                                 @csrf
