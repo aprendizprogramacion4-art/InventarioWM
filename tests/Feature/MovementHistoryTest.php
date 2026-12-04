@@ -106,7 +106,7 @@ class MovementHistoryTest extends TestCase
         $content = $response->streamedContent();
 
         $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
-        $this->assertStringContainsString('Fecha y hora;SKU;Producto;Categoría;Tipo de movimiento', $content);
+        $this->assertStringContainsString('"Fecha y hora";SKU;Producto;Categoría;"Tipo de movimiento"', $content);
         $this->assertStringContainsString('RICE-001', $content);
         $this->assertStringNotContainsString('Leche', $content);
         $this->assertStringNotContainsString('Venta', $content);
