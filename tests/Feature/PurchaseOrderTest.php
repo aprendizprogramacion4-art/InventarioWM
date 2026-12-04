@@ -103,10 +103,20 @@ class PurchaseOrderTest extends TestCase
 
     public function test_employee_cannot_manage_purchase_orders(): void
     {
+        $employee = User::create([
+            'name' => 'Empleado de compras',
+            'username' => 'employee.purchase',
+            'password' => Hash::make('ClaveSegura123'),
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+
         $this->withSession([
             'inventory_authenticated' => true,
             'inventory_role' => 'employee',
-            'inventory_username' => 'employee',
+            'inventory_username' => $employee->username,
+            'inventory_user_id' => $employee->id,
+            'inventory_auth_version' => $employee->auth_version,
         ])->get(route('purchases.index'))->assertForbidden();
     }
 
