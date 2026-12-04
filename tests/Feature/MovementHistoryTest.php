@@ -103,7 +103,7 @@ class MovementHistoryTest extends TestCase
             ->assertHeader('content-type', 'text/csv; charset=UTF-8')
             ->assertHeader('content-disposition', 'attachment; filename=movimientos-inventario-wm.csv');
 
-        $content = $response->getContent();
+        $content = $response->streamedContent();
 
         $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
         $this->assertStringContainsString('Fecha y hora;SKU;Producto;Categoría;Tipo de movimiento', $content);
