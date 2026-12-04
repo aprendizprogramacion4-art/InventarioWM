@@ -33,55 +33,47 @@
             <form method="POST" action="{{ route('products.store') }}" class="form-grid product-form-grid gap-x-4 gap-y-4">
                 @csrf
 
-                <div class="product-form-field">
-                    <label for="product-sku">Código SKU</label>
-                    <input class="wm-control" id="product-sku" name="sku" value="{{ old('sku') }}" required maxlength="64" pattern="[A-Za-z0-9_-]+" placeholder="Ej. WM-CAFE-500">
-                </div>
+                <x-wm.field class="product-form-field" label="Código SKU" for="product-sku" :required="true" :error="$errors->first('sku')">
+                    <input class="wm-control" id="product-sku" name="sku" value="{{ old('sku') }}" required maxlength="64" pattern="[A-Za-z0-9_-]+" placeholder="Ej. WM-CAFE-500" @if ($errors->has('sku')) aria-invalid="true" aria-describedby="product-sku-error" @endif>
+                </x-wm.field>
 
-                <div class="product-form-field">
-                    <label for="product-name">Nombre del producto</label>
-                    <input class="wm-control" id="product-name" name="name" value="{{ old('name') }}" required maxlength="150" placeholder="Ej. Café molido 500 g">
-                </div>
+                <x-wm.field class="product-form-field" label="Nombre del producto" for="product-name" :required="true" :error="$errors->first('name')">
+                    <input class="wm-control" id="product-name" name="name" value="{{ old('name') }}" required maxlength="150" placeholder="Ej. Café molido 500 g" @if ($errors->has('name')) aria-invalid="true" aria-describedby="product-name-error" @endif>
+                </x-wm.field>
 
-                <div class="product-form-field">
-                    <label for="product-category">Categoría</label>
-                    <select class="wm-control" id="product-category" name="category_id" required>
+                <x-wm.field class="product-form-field" label="Categoría" for="product-category" :required="true" :error="$errors->first('category_id')">
+                    <select class="wm-control" id="product-category" name="category_id" required @if ($errors->has('category_id')) aria-invalid="true" aria-describedby="product-category-error" @endif>
                         <option value="">Selecciona una categoría</option>
                         @foreach ($categories as $category)
                             <option value="{{ $category->id }}" @selected((string) old('category_id') === (string) $category->id)>{{ $category->name }}</option>
                         @endforeach
                     </select>
-                </div>
+                </x-wm.field>
 
-                <div class="product-form-field">
-                    <label for="product-supplier">Proveedor&nbsp;(opcional)</label>
-                    <select class="wm-control" id="product-supplier" name="supplier_id">
+                <x-wm.field class="product-form-field" label="Proveedor (opcional)" for="product-supplier" :error="$errors->first('supplier_id')">
+                    <select class="wm-control" id="product-supplier" name="supplier_id" @if ($errors->has('supplier_id')) aria-invalid="true" aria-describedby="product-supplier-error" @endif>
                         <option value="">Sin proveedor asignado</option>
                         @foreach ($suppliers as $supplier)
                             <option value="{{ $supplier->id }}" @selected((string) old('supplier_id') === (string) $supplier->id)>{{ $supplier->name }}</option>
                         @endforeach
                     </select>
-                </div>
+                </x-wm.field>
 
-                <div class="product-form-field">
-                    <label for="product-stock">Existencia inicial</label>
-                    <input class="wm-control" id="product-stock" type="number" name="stock" value="{{ old('stock', 0) }}" min="0" required>
-                </div>
+                <x-wm.field class="product-form-field" label="Existencia inicial" for="product-stock" :required="true" :error="$errors->first('stock')">
+                    <input class="wm-control" id="product-stock" type="number" name="stock" value="{{ old('stock', 0) }}" min="0" required @if ($errors->has('stock')) aria-invalid="true" aria-describedby="product-stock-error" @endif>
+                </x-wm.field>
 
-                <div class="product-form-field">
-                    <label for="product-minimum-stock">Stock mínimo</label>
-                    <input class="wm-control" id="product-minimum-stock" type="number" name="minimum_stock" value="{{ old('minimum_stock', 5) }}" min="0" required>
-                </div>
+                <x-wm.field class="product-form-field" label="Stock mínimo" for="product-minimum-stock" :required="true" :error="$errors->first('minimum_stock')">
+                    <input class="wm-control" id="product-minimum-stock" type="number" name="minimum_stock" value="{{ old('minimum_stock', 5) }}" min="0" required @if ($errors->has('minimum_stock')) aria-invalid="true" aria-describedby="product-minimum-stock-error" @endif>
+                </x-wm.field>
 
-                <div class="product-form-field">
-                    <label for="product-buy-price">Precio de compra</label>
-                    <input class="wm-control" id="product-buy-price" type="number" name="buy_price" value="{{ old('buy_price', 0) }}" min="0" step="0.01" required>
-                </div>
+                <x-wm.field class="product-form-field" label="Precio de compra" for="product-buy-price" :required="true" :error="$errors->first('buy_price')">
+                    <input class="wm-control" id="product-buy-price" type="number" name="buy_price" value="{{ old('buy_price', 0) }}" min="0" step="0.01" required @if ($errors->has('buy_price')) aria-invalid="true" aria-describedby="product-buy-price-error" @endif>
+                </x-wm.field>
 
-                <div class="product-form-field">
-                    <label for="product-sale-price">Precio de venta</label>
-                    <input class="wm-control" id="product-sale-price" type="number" name="sale_price" value="{{ old('sale_price', 0) }}" min="0" step="0.01" required>
-                </div>
+                <x-wm.field class="product-form-field" label="Precio de venta" for="product-sale-price" :required="true" :error="$errors->first('sale_price')">
+                    <input class="wm-control" id="product-sale-price" type="number" name="sale_price" value="{{ old('sale_price', 0) }}" min="0" step="0.01" required @if ($errors->has('sale_price')) aria-invalid="true" aria-describedby="product-sale-price-error" @endif>
+                </x-wm.field>
 
                 <button class="button button-dark wm-action" type="submit">Guardar producto <span aria-hidden="true">↗</span></button>
             </form>
