@@ -22,8 +22,7 @@ class SecurityHeadersTest extends TestCase
 
         $this->assertFalse($httpResponse->headers->has('Strict-Transport-Security'));
 
-        $this->withServerVariables(['HTTPS' => 'on'])
-            ->get('/login')
+        $this->get('https://inventariowm.test/login')
             ->assertOk()
             ->assertHeader('Strict-Transport-Security', 'max-age=31536000');
     }
