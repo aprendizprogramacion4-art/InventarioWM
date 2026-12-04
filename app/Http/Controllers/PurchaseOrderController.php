@@ -186,7 +186,7 @@ class PurchaseOrderController extends Controller
                     'created_by' => $actor,
                 ]);
 
-                if (!$movement->save()) {
+                if (! $movement->save()) {
                     throw new RuntimeException('No se pudo registrar el movimiento de recepción.');
                 }
 
@@ -211,7 +211,7 @@ class PurchaseOrderController extends Controller
                 $receivedSomething = true;
             }
 
-            if (!$receivedSomething) {
+            if (! $receivedSomething) {
                 throw ValidationException::withMessages([
                     'received' => 'Indica al menos una cantidad mayor que cero para registrar la recepción.',
                 ]);
