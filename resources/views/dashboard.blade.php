@@ -85,8 +85,9 @@
         <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Registra mercancía que entra o sale de tu tienda.</p>
         <form method="POST" action="{{ route('movements.store') }}" class="form-stack gap-4">
             @csrf
-            <label for="movement-product-search">Producto
+            <x-wm.field label="Producto" for="movement-product-search" :required="true" hint="Escribe al menos 2 caracteres del nombre o del SKU." :error="$errors->first('product_id')">
                 <input
+                    class="wm-control"
                     id="movement-product-search"
                     type="search"
                     list="movement-product-options"
@@ -94,22 +95,31 @@
                     data-endpoint="{{ route('products.lookup') }}"
                     data-target="#movement-product-id"
                     data-list="#movement-product-options"
-                    data-hint="#movement-product-hint"
+                    data-hint="#movement-product-search-hint"
                     data-require-selection="true"
                     value="{{ $selectedMovementProduct ? $selectedMovementProduct->name.' · '.($selectedMovementProduct->sku ?: 'Sin SKU').' ('.$selectedMovementProduct->stock.' disponibles)' : old('product_search') }}"
                     placeholder="Buscar por nombre o SKU…"
                     autocomplete="off"
                     required
+                    @if ($errors->has('product_id')) aria-invalid="true" aria-describedby="movement-product-search-hint movement-product-search-error" @else aria-describedby="movement-product-search-hint" @endif
                 >
                 <input class="wm-control" type="hidden" id="movement-product-id" name="product_id" value="{{ $selectedMovementProduct?->id ?? old('product_id') }}">
                 <datalist id="movement-product-options"></datalist>
-                <small class="muted" id="movement-product-hint" aria-live="polite">Escribe al menos 2 caracteres del nombre o del SKU.</small>
-            </label>
+            </x-wm.field>
             <div class="form-grid movement-form-row">
-                <label>Tipo de movimiento<select class="wm-control" name="type" required><option value="entry" @selected(old('type', 'entry') === 'entry')>＋ Entrada</option><option value="exit" @selected(old('type') === 'exit')>− Salida / venta</option></select></label>
-                <label>Cantidad<input class="wm-control" type="number" name="quantity" value="{{ old('quantity', 1) }}" min="1" required></label>
+                <x-wm.field label="Tipo de movimiento" for="movement-type" :required="true" :error="$errors->first('type')">
+                    <select class="wm-control" id="movement-type" name="type" required @if ($errors->has('type')) aria-invalid="true" aria-describedby="movement-type-error" @endif>
+                        <option value="entry" @selected(old('type', 'entry') === 'entry')>＋ Entrada</option>
+                        <option value="exit" @selected(old('type') === 'exit')>− Salida / venta</option>
+                    </select>
+                </x-wm.field>
+                <x-wm.field label="Cantidad" for="movement-quantity" :required="true" :error="$errors->first('quantity')">
+                    <input class="wm-control" id="movement-quantity" type="number" name="quantity" value="{{ old('quantity', 1) }}" min="1" required @if ($errors->has('quantity')) aria-invalid="true" aria-describedby="movement-quantity-error" @endif>
+                </x-wm.field>
             </div>
-            <label>Motivo u observación<input class="wm-control" name="notes" value="{{ old('notes') }}" maxlength="500" placeholder="Proveedor, venta o ajuste" required></label>
+            <x-wm.field label="Motivo u observación" for="movement-notes" :required="true" :error="$errors->first('notes')">
+                <input class="wm-control" id="movement-notes" name="notes" value="{{ old('notes') }}" maxlength="500" placeholder="Proveedor, venta o ajuste" required @if ($errors->has('notes')) aria-invalid="true" aria-describedby="movement-notes-error" @endif>
+            </x-wm.field>
             <button class="button button-orange wm-action" type="submit">Guardar movimiento <span aria-hidden="true">↗</span></button>
         </form>
     </section>
