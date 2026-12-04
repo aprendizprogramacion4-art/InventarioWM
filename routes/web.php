@@ -21,6 +21,7 @@ Route::middleware('admin')->group(function () {
         ->middleware('throttle:60,1')
         ->name('products.lookup');
     Route::get('/', [ProductController::class, 'index'])->name('dashboard');
+    Route::get('/movements/export.csv', [InventoryMovementController::class, 'export'])->middleware('throttle:5,1')->name('movements.export');
     Route::get('/movements', [InventoryMovementController::class, 'index'])->name('movements.index');
     Route::post('/movements', [InventoryMovementController::class, 'store'])->middleware('throttle:30,1')->name('movements.store');
     Route::get('/stock-count', [InventoryCountController::class, 'index'])->name('stock-count.index');
