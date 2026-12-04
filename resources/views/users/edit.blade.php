@@ -22,30 +22,26 @@
             @csrf
             @method('PUT')
 
-            <label>
-                Nombre completo
-                <input class="wm-control" name="name" value="{{ old('name', $user->name) }}" maxlength="120" autocomplete="name" required>
-            </label>
+            <x-wm.field label="Nombre completo" for="edit-user-name" :required="true" :error="$errors->first('name')">
+                <input class="wm-control" id="edit-user-name" name="name" value="{{ old('name', $user->name) }}" maxlength="120" autocomplete="name" required @if ($errors->has('name')) aria-invalid="true" aria-describedby="edit-user-name-error" @endif>
+            </x-wm.field>
 
-            <label>
-                Nombre de usuario
-                <input class="wm-control" name="username" value="{{ old('username', $user->username) }}" maxlength="100" autocomplete="off" required>
-            </label>
+            <x-wm.field label="Nombre de usuario" for="edit-user-username" :required="true" :error="$errors->first('username')">
+                <input class="wm-control" id="edit-user-username" name="username" value="{{ old('username', $user->username) }}" maxlength="100" autocomplete="off" required @if ($errors->has('username')) aria-invalid="true" aria-describedby="edit-user-username-error" @endif>
+            </x-wm.field>
 
             <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
                 <div><p class="eyebrow">Seguridad</p><h2>Restablecer contraseña</h2></div>
             </div>
-            <p class="muted text-wm-muted">Deja estos campos vacíos para conservar la contraseña actual. Usa al menos 8 caracteres para asignar una nueva.</p>
+            <p class="muted text-wm-muted">Usa al menos 8 caracteres para asignar una contraseña nueva.</p>
 
-            <label>
-                Nueva contraseña (opcional)
-                <input class="wm-control" type="password" name="password" minlength="8" maxlength="255" autocomplete="new-password">
-            </label>
+            <x-wm.field label="Nueva contraseña (opcional)" for="edit-user-password" hint="Déjalo vacío para conservar la contraseña actual." :error="$errors->first('password')">
+                <input class="wm-control" id="edit-user-password" type="password" name="password" minlength="8" maxlength="255" autocomplete="new-password" @if ($errors->has('password')) aria-invalid="true" aria-describedby="edit-user-password-error" @endif>
+            </x-wm.field>
 
-            <label>
-                Confirmar nueva contraseña
-                <input class="wm-control" type="password" name="password_confirmation" minlength="8" maxlength="255" autocomplete="new-password">
-            </label>
+            <x-wm.field label="Confirmar nueva contraseña" for="edit-user-password-confirmation" :error="$errors->first('password_confirmation')">
+                <input class="wm-control" id="edit-user-password-confirmation" type="password" name="password_confirmation" minlength="8" maxlength="255" autocomplete="new-password" @if ($errors->has('password_confirmation')) aria-invalid="true" aria-describedby="edit-user-password-confirmation-error" @endif>
+            </x-wm.field>
 
             <button class="button button-dark wm-action" type="submit">Guardar cambios</button>
         </form>

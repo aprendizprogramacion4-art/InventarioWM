@@ -123,3 +123,16 @@ Se incorpora `<x-wm.field>` para unificar la presentación de los campos de form
 - Integra la nueva prueba en la verificación de formato PHP de CI.
 
 Los nombres de campos, rutas, métodos HTTP, validaciones del servidor, permisos, controladores, modelos y base de datos permanecen sin cambios.
+
+## Componentes Blade reutilizables — cuarta etapa
+
+Se amplía el uso de `<x-wm.field>` a los formularios de edición y administración:
+
+- Edición de productos, categorías y proveedores.
+- Creación y edición de cuentas de empleados.
+- Alta y edición de categorías.
+- Los campos muestran los errores del servidor junto al control correspondiente y enlazan el mensaje mediante `aria-describedby`.
+- Los datos introducidos siguen recuperándose con `old()`, y los valores actuales se mantienen como respaldo en los formularios de edición.
+- La contraseña de una cuenta continúa siendo opcional al editarla; si queda vacía, se conserva la contraseña existente.
+
+La migración es visual y de presentación de errores. Se conservan las reglas y nombres de campos, rutas, métodos HTTP, permisos y lógica de backend.

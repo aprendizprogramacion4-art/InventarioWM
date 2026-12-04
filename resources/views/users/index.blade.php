@@ -12,10 +12,18 @@
         <p class="panel-description">Los empleados pueden consultar el inventario y registrar movimientos, pero no administrar productos ni usuarios.</p>
         <form method="POST" action="{{ route('users.store') }}" class="form-stack grid gap-4">
             @csrf
-            <label>Nombre completo<input class="wm-control" name="name" value="{{ old('name') }}" maxlength="120" required></label>
-            <label>Nombre de usuario<input class="wm-control" name="username" value="{{ old('username') }}" maxlength="100" autocomplete="off" required></label>
-            <label>Contraseña<input class="wm-control" type="password" name="password" minlength="8" autocomplete="new-password" required></label>
-            <label>Confirmar contraseña<input class="wm-control" type="password" name="password_confirmation" minlength="8" autocomplete="new-password" required></label>
+            <x-wm.field label="Nombre completo" for="new-user-name" :required="true" :error="$errors->first('name')">
+                <input class="wm-control" id="new-user-name" name="name" value="{{ old('name') }}" maxlength="120" required @if ($errors->has('name')) aria-invalid="true" aria-describedby="new-user-name-error" @endif>
+            </x-wm.field>
+            <x-wm.field label="Nombre de usuario" for="new-user-username" :required="true" :error="$errors->first('username')">
+                <input class="wm-control" id="new-user-username" name="username" value="{{ old('username') }}" maxlength="100" autocomplete="off" required @if ($errors->has('username')) aria-invalid="true" aria-describedby="new-user-username-error" @endif>
+            </x-wm.field>
+            <x-wm.field label="Contraseña" for="new-user-password" :required="true" :error="$errors->first('password')">
+                <input class="wm-control" id="new-user-password" type="password" name="password" minlength="8" autocomplete="new-password" required @if ($errors->has('password')) aria-invalid="true" aria-describedby="new-user-password-error" @endif>
+            </x-wm.field>
+            <x-wm.field label="Confirmar contraseña" for="new-user-password-confirmation" :required="true" :error="$errors->first('password_confirmation')">
+                <input class="wm-control" id="new-user-password-confirmation" type="password" name="password_confirmation" minlength="8" autocomplete="new-password" required @if ($errors->has('password_confirmation')) aria-invalid="true" aria-describedby="new-user-password-confirmation-error" @endif>
+            </x-wm.field>
             <x-wm.button type="submit" variant="dark">Crear usuario</x-wm.button>
         </form>
     </x-wm.panel>
