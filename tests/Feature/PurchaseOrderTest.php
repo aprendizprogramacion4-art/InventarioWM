@@ -261,7 +261,6 @@ class PurchaseOrderTest extends TestCase
         $this->assertDatabaseCount('inventory_movements', 3);
     }
 
-
     public function test_product_linked_to_a_purchase_order_cannot_be_deleted(): void
     {
         $order = $this->order(quantity: 2);
