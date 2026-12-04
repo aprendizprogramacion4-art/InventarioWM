@@ -35,7 +35,10 @@
 </section>
 
 <section class="panel panel-table">
-    <div class="section-heading"><div><p class="eyebrow">Registro completo</p><h2>Movimientos registrados</h2><p class="muted result-count">{{ $movements->total() }} registros encontrados</p></div></div>
+    <div class="section-heading">
+        <div><p class="eyebrow">Registro completo</p><h2>Movimientos registrados</h2><p class="muted result-count">{{ $movements->total() }} registros encontrados</p></div>
+        <a class="button button-orange" href="{{ route('movements.export', request()->only(['product_id', 'type', 'from', 'to'])) }}">Descargar CSV para Excel</a>
+    </div>
     <div class="table-scroll"><table>
         <thead><tr><th scope="col">Fecha y hora</th><th scope="col">Producto</th><th scope="col">Tipo</th><th scope="col">Cantidad</th><th scope="col">Saldo anterior</th><th scope="col">Saldo posterior</th><th scope="col">Motivo / observación</th><th scope="col">Responsable</th></tr></thead>
         <tbody>
