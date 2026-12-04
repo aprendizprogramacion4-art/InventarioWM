@@ -116,6 +116,7 @@ class PurchaseOrderController extends Controller
 
             $order->load('items');
             $actor = (string) session('inventory_username', config('inventory.admin_username', 'admin'));
+            $receiptAt = now();
             $requestedItems = $order->items->filter(
                 fn ($item): bool => (int) ($data['received'][$item->id] ?? 0) > 0
             );
@@ -131,7 +132,7 @@ class PurchaseOrderController extends Controller
             $receipt = PurchaseOrderReceipt::create([
                 'purchase_order_id' => $order->id,
                 'received_by' => $actor,
-                'received_at' => now(),
+                'received_at' => $receiptAt,
             ]);
             $receivedSomething = false;
 
@@ -203,6 +204,8 @@ class PurchaseOrderController extends Controller
                     'notes' => 'Recepción de orden de compra #'.$order->id.($order->reference ? ' · '.$order->reference : ''),
                     'created_by' => $actor,
                 ]);
+                $movement->created_at = $receiptAt;
+                $movement->updated_at = $receiptAt;
 
                 if (! $movement->save()) {
                     throw new RuntimeException('No se pudo registrar el movimiento de recepción.');
