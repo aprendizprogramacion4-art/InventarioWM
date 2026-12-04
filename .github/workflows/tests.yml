@@ -6,6 +6,10 @@ on:
       - main
       - "improve/**"
       - "feature/**"
+      - "fix/**"
+      - "security/**"
+      - "integrity/**"
+      - "chore/**"
   pull_request:
     branches:
       - main
@@ -37,6 +41,9 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
+      - name: Check PHP code style
+        run: vendor/bin/pint --test app/Http/Middleware/SecurityHeaders.php tests/Feature/InventoryDatabaseIntegrityTest.php app/Http/Controllers/PurchaseOrderController.php database/migrations/2026_12_04_000001_create_purchase_orders_tables.php database/migrations/2026_12_04_000003_enforce_purchase_order_integrity.php tests/Feature/PurchaseOrderTest.php
+
       - name: Prepare test environment
         run: cp .env.example .env
 
@@ -49,3 +56,6 @@ jobs:
           CACHE_STORE: array
           SESSION_DRIVER: array
         run: php artisan test
+
+      - name: Audit locked dependencies
+        run: composer audit --locked
