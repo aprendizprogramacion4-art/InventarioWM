@@ -55,10 +55,13 @@
     <p class="muted text-wm-muted">Escribe las unidades que llegaron ahora. Puedes recibir parcialmente; cada recepción actualiza el stock y crea su movimiento.</p>
     <form method="POST" action="{{ route('purchases.receive', $order) }}" class="form-stack grid gap-4">
         @csrf
+        @if ($errors->has('received'))
+            <p class="field-error text-sm" role="alert">{{ $errors->first('received') }}</p>
+        @endif
         @foreach ($order->items as $item)
-            <label>{{ $item->product->name }} · Pendientes: {{ $item->quantity - $item->quantity_received }}
-                <input class="wm-control" type="number" name="received[{{ $item->id }}]" min="0" max="{{ $item->quantity - $item->quantity_received }}" value="0" required>
-            </label>
+            <x-wm.field :label="$item->product->name.' · Pendientes: '.($item->quantity - $item->quantity_received)" :for="'purchase-received-'.$item->id" :required="true" :error="$errors->first('received.'.$item->id)">
+                <input class="wm-control" id="purchase-received-{{ $item->id }}" type="number" name="received[{{ $item->id }}]" min="0" max="{{ $item->quantity - $item->quantity_received }}" value="{{ old('received.'.$item->id, 0) }}" required @if ($errors->has('received.'.$item->id)) aria-invalid="true" aria-describedby="purchase-received-{{ $item->id }}-error" @endif>
+            </x-wm.field>
         @endforeach
         <button class="button button-dark wm-action" type="submit">Confirmar recepción</button>
     </form>
