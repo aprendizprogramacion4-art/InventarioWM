@@ -1,67 +1,67 @@
 @extends('layouts.app')
 @section('title', 'Reportes | Inventario WM')
 @section('content')
-<section class="page-heading">
+<section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
         <p class="eyebrow">Lectura del negocio / 03</p>
         <h1>Los números hablan.</h1>
-        <p class="muted">Analiza el valor actual de tus existencias, las alertas de stock y la salida de productos durante un periodo.</p>
+        <p class="muted text-wm-muted">Analiza el valor actual de tus existencias, las alertas de stock y la salida de productos durante un periodo.</p>
     </div>
-    <a class="button button-orange" href="{{ route('reports.excel') }}"><span aria-hidden="true">↓</span> Descargar inventario Excel</a>
+    <a class="button button-orange wm-action" href="{{ route('reports.excel') }}"><span aria-hidden="true">↓</span> Descargar inventario Excel</a>
 </section>
 
-<section class="panel filter-panel report-filter-panel">
-    <div class="panel-heading">
+<section class="panel filter-panel report-filter-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+    <div class="panel-heading mb-5 flex items-center gap-3">
         <div class="panel-heading-icon icon-orange">◷</div>
         <div><p class="eyebrow">Periodo de análisis</p><h2>Filtrar actividad</h2></div>
     </div>
-    <form method="GET" action="{{ route('reports.index') }}" class="report-period-filters">
+    <form method="GET" action="{{ route('reports.index') }}" class="report-period-filters grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-4">
         <label for="report-from">Desde
-            <input id="report-from" type="date" name="from" value="{{ $fromDate }}" required>
+            <input class="wm-control" id="report-from" type="date" name="from" value="{{ $fromDate }}" required>
         </label>
         <label for="report-to">Hasta
-            <input id="report-to" type="date" name="to" value="{{ $toDate }}" required>
+            <input class="wm-control" id="report-to" type="date" name="to" value="{{ $toDate }}" required>
         </label>
-        <div class="filter-actions">
-            <button class="button button-dark" type="submit">Aplicar periodo</button>
-            <a class="button quiet" href="{{ route('reports.index') }}">Últimos 30 días</a>
+        <div class="filter-actions flex min-w-0 flex-wrap items-center gap-2 pt-2">
+            <button class="button button-dark wm-action" type="submit">Aplicar periodo</button>
+            <a class="button quiet wm-action" href="{{ route('reports.index') }}">Últimos 30 días</a>
         </div>
     </form>
-    <p class="muted report-period-note">El periodo afecta las entradas, salidas, rotación y recepciones de mercancía. Las existencias, alertas y compromisos pendientes son valores actuales; la venta potencial no equivale a utilidad neta. El Excel descarga el inventario completo actual.</p>
+    <p class="muted report-period-note text-wm-muted">El periodo afecta las entradas, salidas, rotación y recepciones de mercancía. Las existencias, alertas y compromisos pendientes son valores actuales; la venta potencial no equivale a utilidad neta. El Excel descarga el inventario completo actual.</p>
 </section>
 
-<section class="stats report-stats">
-    <article class="stat stat-value">
+<section class="stats report-stats grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <article class="stat stat-value min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10">
         <div class="stat-top"><span class="stat-label">Valor al costo</span><span class="stat-symbol">$</span></div>
         <div class="stat-content"><strong>&#36;{{ number_format($inventoryCost, 0, ',', '.') }}</strong></div>
         <div class="stat-foot"><span class="stat-line"></span> Costo de {{ number_format($totalUnits, 0, ',', '.') }} unidades actuales · COP</div>
     </article>
-    <article class="stat stat-products">
+    <article class="stat stat-products min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10">
         <div class="stat-top"><span class="stat-label">Valor potencial</span><span class="stat-symbol">↗</span></div>
         <div class="stat-content"><strong>&#36;{{ number_format($potentialSalesValue, 0, ',', '.') }}</strong></div>
         <div class="stat-foot"><span class="stat-line"></span> Venta potencial del stock · COP</div>
     </article>
-    <article class="stat stat-warning">
+    <article class="stat stat-warning min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10">
         <div class="stat-top"><span class="stat-label">Atención</span><span class="stat-symbol">!</span></div>
         <div class="stat-content"><strong>{{ $lowStockCount }}</strong><span>de {{ $totalProducts }} productos</span></div>
         <div class="stat-foot"><span class="stat-line"></span> En mínimo o por debajo</div>
     </article>
-    <article class="stat stat-units">
+    <article class="stat stat-units min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10">
         <div class="stat-top"><span class="stat-label">Salidas del periodo</span><span class="stat-symbol">−</span></div>
         <div class="stat-content"><strong>{{ number_format($totalExits, 0, ',', '.') }}</strong><span>unidades</span></div>
         <div class="stat-foot"><span class="stat-line"></span> Entradas: {{ number_format($totalEntries, 0, ',', '.') }} · {{ $fromDate }} al {{ $toDate }}</div>
     </article>
 </section>
 
-<section class="panel purchase-analytics-panel">
-    <div class="section-heading">
+<section class="panel purchase-analytics-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10">
+    <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <p class="eyebrow">Abastecimiento / Compras</p>
             <h2>Abastecimiento y compras</h2>
-            <p class="muted section-subtitle">Seguimiento de mercancía recibida durante {{ $fromDate }} al {{ $toDate }}.</p>
+            <p class="muted section-subtitle text-wm-muted">Seguimiento de mercancía recibida durante {{ $fromDate }} al {{ $toDate }}.</p>
         </div>
     </div>
-    <div class="purchase-analytics-summary">
+    <div class="purchase-analytics-summary grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <article>
             <span>Costo de mercancía recibida (COP)</span>
             <strong>&#36;{{ number_format($purchaseReceivedValue, 0, ',', '.') }}</strong>
@@ -79,8 +79,8 @@
             <strong>{{ number_format($purchaseReceiptCount, 0, ',', '.') }}</strong>
         </article>
     </div>
-    <p class="muted report-explainer">Las compras recibidas se calculan según la fecha real de recepción y el costo acordado en cada orden. Las órdenes creadas usan su fecha de registro. Los compromisos pendientes corresponden a todas las órdenes abiertas actualmente, sin importar el periodo seleccionado.</p>
-    <div class="purchase-pending-summary">
+    <p class="muted report-explainer text-wm-muted">Las compras recibidas se calculan según la fecha real de recepción y el costo acordado en cada orden. Las órdenes creadas usan su fecha de registro. Los compromisos pendientes corresponden a todas las órdenes abiertas actualmente, sin importar el periodo seleccionado.</p>
+    <div class="purchase-pending-summary grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
             <span>Órdenes con unidades pendientes</span>
             <strong>{{ number_format($pendingPurchaseOrderCount, 0, ',', '.') }}</strong>
@@ -96,15 +96,15 @@
     </div>
 </section>
 
-<section class="panel panel-table purchase-pending-orders-panel">
-    <div class="section-heading">
+<section class="panel panel-table purchase-pending-orders-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+    <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <p class="eyebrow">Seguimiento / Pendientes</p>
             <h2>Órdenes por recibir</h2>
-            <p class="muted section-subtitle">Pedidos que todavía tienen unidades pendientes, independientemente del periodo seleccionado.</p>
+            <p class="muted section-subtitle text-wm-muted">Pedidos que todavía tienen unidades pendientes, independientemente del periodo seleccionado.</p>
         </div>
     </div>
-    <div class="table-scroll">
+    <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
         <table>
             <thead>
                 <tr>
@@ -140,15 +140,15 @@
     </div>
 </section>
 
-<section class="panel panel-table purchase-suppliers-panel">
-    <div class="section-heading">
+<section class="panel panel-table purchase-suppliers-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+    <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <p class="eyebrow">Proveedores / Periodo</p>
             <h2>Compras recibidas por proveedor</h2>
-            <p class="muted section-subtitle">Los diez proveedores con mayor valor de mercancía recibida durante el periodo seleccionado.</p>
+            <p class="muted section-subtitle text-wm-muted">Los diez proveedores con mayor valor de mercancía recibida durante el periodo seleccionado.</p>
         </div>
     </div>
-    <div class="table-scroll">
+    <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
         <table>
             <thead>
                 <tr>
@@ -176,15 +176,15 @@
     </div>
 </section>
 
-<section class="panel panel-table">
-    <div class="section-heading">
+<section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+    <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <p class="eyebrow">Cómo se distribuye</p>
             <h2>Inventario por categoría</h2>
-            <p class="muted section-subtitle">Productos, unidades disponibles, costo acumulado y valor potencial de venta.</p>
+            <p class="muted section-subtitle text-wm-muted">Productos, unidades disponibles, costo acumulado y valor potencial de venta.</p>
         </div>
     </div>
-    <div class="table-scroll">
+    <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
         <table>
             <thead>
                 <tr><th scope="col">Categoría</th><th scope="col">Productos</th><th scope="col">Unidades</th><th scope="col">Valor al costo (COP)</th><th scope="col">Venta potencial (COP)</th><th scope="col">Precio venta promedio</th></tr>
@@ -207,16 +207,16 @@
     </div>
 </section>
 
-<section class="panel panel-table replenishment-panel">
-    <div class="section-heading">
+<section class="panel panel-table replenishment-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+    <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <p class="eyebrow">Preparar la próxima compra</p>
             <h2>Plan de reposición sugerido</h2>
-            <p class="muted section-subtitle">Productos que llegaron al stock mínimo o están por debajo de él.</p>
+            <p class="muted section-subtitle text-wm-muted">Productos que llegaron al stock mínimo o están por debajo de él.</p>
         </div>
     </div>
 
-    <div class="replenishment-summary">
+    <div class="replenishment-summary grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
             <span>Productos en alerta</span>
             <strong>{{ number_format($replenishmentProductCount, 0, ',', '.') }}</strong>
@@ -231,9 +231,9 @@
         </div>
     </div>
 
-    <p class="muted report-explainer">La cantidad sugerida solo cubre la diferencia necesaria para alcanzar el stock mínimo configurado. El costo se calcula con el precio de compra actual; no es una orden de compra ni incluye ventas futuras, empaques o cambios de precio.</p>
+    <p class="muted report-explainer text-wm-muted">La cantidad sugerida solo cubre la diferencia necesaria para alcanzar el stock mínimo configurado. El costo se calcula con el precio de compra actual; no es una orden de compra ni incluye ventas futuras, empaques o cambios de precio.</p>
 
-    <div class="table-scroll">
+    <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
         <table>
             <thead>
                 <tr>
@@ -251,7 +251,7 @@
             <tbody>
                 @forelse ($replenishment as $product)
                     <tr>
-                        <td><strong>{{ $product->name }}</strong><br><span class="muted">{{ $product->sku ?: 'Sin SKU' }}</span></td>
+                        <td><strong>{{ $product->name }}</strong><br><span class="muted text-wm-muted">{{ $product->sku ?: 'Sin SKU' }}</span></td>
                         <td>{{ $product->category }}</td>
                         <td>{{ $product->supplier?->name ?? 'Sin proveedor' }}</td>
                         <td>{{ number_format((int) $product->stock, 0, ',', '.') }}</td>
@@ -260,7 +260,7 @@
                             @if ((int) $product->suggested_quantity > 0)
                                 <strong>{{ number_format((int) $product->suggested_quantity, 0, ',', '.') }}</strong>
                             @else
-                                <span class="muted">0</span>
+                                <span class="muted text-wm-muted">0</span>
                             @endif
                         </td>
                         <td>&#36;{{ number_format((float) $product->buy_price, 0, ',', '.') }}</td>
@@ -282,16 +282,16 @@
     {{ $replenishment->links() }}
 </section>
 
-<section class="panel panel-table">
-    <div class="section-heading">
+<section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+    <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <p class="eyebrow">Ritmo de la tienda</p>
             <h2>Productos con menor salida</h2>
-            <p class="muted section-subtitle">Los 20 primeros, ordenados desde menos unidades de salida hasta más, según el periodo seleccionado.</p>
+            <p class="muted section-subtitle text-wm-muted">Los 20 primeros, ordenados desde menos unidades de salida hasta más, según el periodo seleccionado.</p>
         </div>
     </div>
-    <p class="muted report-explainer">Los productos sin salidas aparecen primero. Esto es una señal para revisar, no una conclusión automática de que el producto no se vende: depende del tiempo analizado y del tipo de negocio.</p>
-    <div class="table-scroll">
+    <p class="muted report-explainer text-wm-muted">Los productos sin salidas aparecen primero. Esto es una señal para revisar, no una conclusión automática de que el producto no se vende: depende del tiempo analizado y del tipo de negocio.</p>
+    <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
         <table>
             <thead>
                 <tr><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col">Stock actual</th><th scope="col">Stock mínimo</th><th scope="col">Entradas</th><th scope="col">Salidas</th><th scope="col">Actividad</th></tr>
@@ -299,7 +299,7 @@
             <tbody>
                 @forelse ($rotation as $product)
                     <tr>
-                        <td><strong>{{ $product->name }}</strong><br><span class="muted">{{ $product->sku ?: 'Sin SKU' }}</span></td>
+                        <td><strong>{{ $product->name }}</strong><br><span class="muted text-wm-muted">{{ $product->sku ?: 'Sin SKU' }}</span></td>
                         <td>{{ $product->category }}</td>
                         <td>{{ number_format((int) $product->stock, 0, ',', '.') }}</td>
                         <td>{{ number_format((int) $product->minimum_stock, 0, ',', '.') }}</td>

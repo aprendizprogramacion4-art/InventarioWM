@@ -1,29 +1,29 @@
 @extends('layouts.app')
 @section('title', 'Orden #'.$order->id.' | Inventario WM')
 @section('content')
-<section class="page-heading"><div><p class="eyebrow">Abastecimiento / Orden #{{ $order->id }}</p><h1>{{ $order->supplier->name }}</h1><p class="muted">Creada por {{ $order->created_by }} · {{ $order->created_at?->format('d/m/Y H:i') }} · Referencia: {{ $order->reference ?: '—' }}</p></div><a class="button button-outline" href="{{ route('purchases.index') }}">Volver a compras</a></section>
-<section class="panel panel-table">
-    <div class="section-heading"><div><p class="eyebrow">Detalle de mercancía</p><h2>Productos solicitados</h2><p class="muted section-subtitle">Estado: {{ ['pending' => 'Pendiente', 'partially_received' => 'Parcialmente recibida', 'received' => 'Recibida'][$order->status] ?? $order->status }}</p></div></div>
-    <div class="table-scroll"><table>
+<section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><p class="eyebrow">Abastecimiento / Orden #{{ $order->id }}</p><h1>{{ $order->supplier->name }}</h1><p class="muted text-wm-muted">Creada por {{ $order->created_by }} · {{ $order->created_at?->format('d/m/Y H:i') }} · Referencia: {{ $order->reference ?: '—' }}</p></div><a class="button button-outline wm-action" href="{{ route('purchases.index') }}">Volver a compras</a></section>
+<section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+    <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><p class="eyebrow">Detalle de mercancía</p><h2>Productos solicitados</h2><p class="muted section-subtitle text-wm-muted">Estado: {{ ['pending' => 'Pendiente', 'partially_received' => 'Parcialmente recibida', 'received' => 'Recibida'][$order->status] ?? $order->status }}</p></div></div>
+    <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
         <thead><tr><th>Producto</th><th>Solicitado</th><th>Recibido</th><th>Pendiente</th><th>Costo unitario</th><th>Subtotal</th></tr></thead>
         <tbody>
         @foreach ($order->items as $item)
-            <tr><td><strong>{{ $item->product->name }}</strong><small class="muted">{{ $item->product->sku }}</small></td><td>{{ number_format($item->quantity, 0, ',', '.') }}</td><td>{{ number_format($item->quantity_received, 0, ',', '.') }}</td><td>{{ number_format($item->quantity - $item->quantity_received, 0, ',', '.') }}</td><td>&#36;{{ number_format((float) $item->unit_cost, 2, ',', '.') }}</td><td>&#36;{{ number_format($item->quantity * (float) $item->unit_cost, 2, ',', '.') }}</td></tr>
+            <tr><td><strong>{{ $item->product->name }}</strong><small class="muted text-wm-muted">{{ $item->product->sku }}</small></td><td>{{ number_format($item->quantity, 0, ',', '.') }}</td><td>{{ number_format($item->quantity_received, 0, ',', '.') }}</td><td>{{ number_format($item->quantity - $item->quantity_received, 0, ',', '.') }}</td><td>&#36;{{ number_format((float) $item->unit_cost, 2, ',', '.') }}</td><td>&#36;{{ number_format($item->quantity * (float) $item->unit_cost, 2, ',', '.') }}</td></tr>
         @endforeach
         </tbody>
     </table></div>
-    <div class="section-heading"><div><p class="eyebrow">Total solicitado</p><h2>&#36;{{ number_format($order->items->sum(fn ($item) => $item->quantity * (float) $item->unit_cost), 2, ',', '.') }} COP</h2></div></div>
+    <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><p class="eyebrow">Total solicitado</p><h2>&#36;{{ number_format($order->items->sum(fn ($item) => $item->quantity * (float) $item->unit_cost), 2, ',', '.') }} COP</h2></div></div>
 </section>
 
-<section class="panel panel-table purchase-history-panel">
-    <div class="section-heading">
+<section class="panel panel-table purchase-history-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+    <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <p class="eyebrow">Trazabilidad / Recepciones</p>
             <h2>Historial de mercancía recibida</h2>
-            <p class="muted section-subtitle">Cada recepción conserva su fecha, responsable, cantidades y costo acordado.</p>
+            <p class="muted section-subtitle text-wm-muted">Cada recepción conserva su fecha, responsable, cantidades y costo acordado.</p>
         </div>
     </div>
-    <div class="table-scroll">
+    <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
         <table>
             <thead>
                 <tr><th>Fecha y hora</th><th>Responsable</th><th>Productos recibidos</th><th>Unidades</th><th>Valor recibido (COP)</th></tr>
@@ -50,17 +50,17 @@
 </section>
 
 @if ($order->status !== 'received')
-<section class="panel panel-form">
-    <div class="panel-heading"><div class="panel-heading-icon icon-orange">＋</div><div><p class="eyebrow">Entrada de mercancía</p><h2>Registrar recepción</h2></div></div>
-    <p class="muted">Escribe las unidades que llegaron ahora. Puedes recibir parcialmente; cada recepción actualiza el stock y crea su movimiento.</p>
-    <form method="POST" action="{{ route('purchases.receive', $order) }}" class="form-stack">
+<section class="panel panel-form rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+    <div class="panel-heading mb-5 flex items-center gap-3"><div class="panel-heading-icon icon-orange">＋</div><div><p class="eyebrow">Entrada de mercancía</p><h2>Registrar recepción</h2></div></div>
+    <p class="muted text-wm-muted">Escribe las unidades que llegaron ahora. Puedes recibir parcialmente; cada recepción actualiza el stock y crea su movimiento.</p>
+    <form method="POST" action="{{ route('purchases.receive', $order) }}" class="form-stack grid gap-4">
         @csrf
         @foreach ($order->items as $item)
             <label>{{ $item->product->name }} · Pendientes: {{ $item->quantity - $item->quantity_received }}
-                <input type="number" name="received[{{ $item->id }}]" min="0" max="{{ $item->quantity - $item->quantity_received }}" value="0" required>
+                <input class="wm-control" type="number" name="received[{{ $item->id }}]" min="0" max="{{ $item->quantity - $item->quantity_received }}" value="0" required>
             </label>
         @endforeach
-        <button class="button button-dark" type="submit">Confirmar recepción</button>
+        <button class="button button-dark wm-action" type="submit">Confirmar recepción</button>
     </form>
 </section>
 @endif
