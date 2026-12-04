@@ -100,3 +100,9 @@ Se incorpora `<x-wm.panel>` para normalizar los contenedores de contenido de la 
 Se añaden pruebas para los tamaños, el valor por defecto, los atributos y la combinación de clases. La prueba también se incluye en la comprobación de formato PHP de CI.
 
 No se cambian la lógica de los formularios, sus rutas, permisos, validaciones ni la base de datos.
+
+## Corrección de alineación de navegación
+
+Los grupos **Operación** y **Administración** comparten ahora la misma estructura de dos filas: etiqueta superior y enlaces debajo. Se unificaron también las utilidades de distribución y separación entre enlaces para evitar desniveles en el encabezado.
+
+La prueba `NavigationLayoutTest` verifica que ambos grupos rendericen la misma estructura. No se modificaron rutas, permisos ni destinos de navegación.
