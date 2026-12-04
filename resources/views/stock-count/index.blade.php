@@ -1,17 +1,17 @@
 @extends('layouts.app')
 @section('title', 'Conteo físico | Inventario WM')
 @section('content')
-<section class="page-heading">
+<section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
         <p class="eyebrow">Control de existencias / 04</p>
         <h1>Conteo físico</h1>
-        <p class="muted">Compara el stock del sistema con las unidades que realmente encuentras en la tienda.</p>
+        <p class="muted text-wm-muted">Compara el stock del sistema con las unidades que realmente encuentras en la tienda.</p>
     </div>
-    <a class="button button-outline" href="{{ route('movements.index') }}"><span aria-hidden="true">↕</span> Ver movimientos</a>
+    <a class="button button-outline wm-action" href="{{ route('movements.index') }}"><span aria-hidden="true">↕</span> Ver movimientos</a>
 </section>
 
-<section class="panel stock-count-panel">
-    <div class="panel-heading">
+<section class="panel stock-count-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10">
+    <div class="panel-heading mb-5 flex items-center gap-3">
         <div class="panel-heading-icon icon-orange">▣</div>
         <div>
             <p class="eyebrow">Registrar verificación</p>
@@ -20,10 +20,10 @@
     </div>
     <p class="panel-description">Selecciona el producto, cuenta las unidades físicas y registra el resultado. El sistema calculará la diferencia de forma automática.</p>
 
-    <form method="POST" action="{{ route('stock-count.store') }}" class="form-grid stock-count-form">
+    <form method="POST" action="{{ route('stock-count.store') }}" class="form-grid stock-count-form grid grid-cols-1 gap-4 sm:grid-cols-2">
         @csrf
         <label class="field-wide" for="stock-count-product-search">Producto
-            <input
+            <input class="wm-control"
                 id="stock-count-product-search"
                 name="product_search"
                 type="search"
@@ -41,7 +41,7 @@
             >
             <input type="hidden" id="stock-count-product-id" name="product_id" value="{{ $selectedProduct?->id ?? old('product_id') }}">
             <datalist id="stock-count-product-options"></datalist>
-            <small class="muted" id="stock-count-product-hint" aria-live="polite">Escribe al menos 2 caracteres y selecciona una sugerencia.</small>
+            <small class="muted text-wm-muted" id="stock-count-product-hint" aria-live="polite">Escribe al menos 2 caracteres y selecciona una sugerencia.</small>
         </label>
 
         @if ($selectedProduct)
@@ -53,14 +53,14 @@
         @endif
 
         <label for="stock-count-quantity">Cantidad física contada
-            <input id="stock-count-quantity" type="number" name="stock_counted" value="{{ old('stock_counted') }}" min="0" max="1000000" step="1" required placeholder="Ej. 18">
+            <input class="wm-control" id="stock-count-quantity" type="number" name="stock_counted" value="{{ old('stock_counted') }}" min="0" max="1000000" step="1" required placeholder="Ej. 18">
         </label>
 
         <label for="stock-count-notes">Observación (opcional)
-            <input id="stock-count-notes" name="notes" value="{{ old('notes') }}" maxlength="450" placeholder="Ej. Conteo realizado en estantería">
+            <input class="wm-control" id="stock-count-notes" name="notes" value="{{ old('notes') }}" maxlength="450" placeholder="Ej. Conteo realizado en estantería">
         </label>
 
-        <button class="button button-orange" type="submit">Registrar conteo físico <span aria-hidden="true">↗</span></button>
+        <button class="button button-orange wm-action" type="submit">Registrar conteo físico <span aria-hidden="true">↗</span></button>
     </form>
 
     <div class="stock-count-guidance">
@@ -70,36 +70,36 @@
             <li>Si hay más unidades físicas, se registra una entrada por la diferencia.</li>
             <li>Si hay menos unidades físicas, se registra una salida por la diferencia.</li>
         </ul>
-        <p class="muted">Cada conteo queda guardado con el responsable y los saldos comparados. Los ajustes también aparecen en el historial de movimientos.</p>
+        <p class="muted text-wm-muted">Cada conteo queda guardado con el responsable y los saldos comparados. Los ajustes también aparecen en el historial de movimientos.</p>
     </div>
 </section>
 
-<section class="panel panel-table">
-    <div class="section-heading">
+<section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+    <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <p class="eyebrow">Trazabilidad de verificaciones</p>
             <h2>Conteos registrados</h2>
-            <p class="muted section-subtitle">{{ $counts->total() }} conteos encontrados</p>
+            <p class="muted section-subtitle text-wm-muted">{{ $counts->total() }} conteos encontrados</p>
         </div>
     </div>
 
     <form method="GET" action="{{ route('stock-count.index') }}" class="stock-count-filters">
         <label for="stock-count-search">Producto o responsable
-            <input id="stock-count-search" type="search" name="search" value="{{ $filters['search'] ?? '' }}" maxlength="100" placeholder="Nombre, SKU o usuario…">
+            <input class="wm-control" id="stock-count-search" type="search" name="search" value="{{ $filters['search'] ?? '' }}" maxlength="100" placeholder="Nombre, SKU o usuario…">
         </label>
         <label for="stock-count-from">Desde
-            <input id="stock-count-from" type="date" name="from" value="{{ $filters['from'] ?? '' }}">
+            <input class="wm-control" id="stock-count-from" type="date" name="from" value="{{ $filters['from'] ?? '' }}">
         </label>
         <label for="stock-count-to">Hasta
-            <input id="stock-count-to" type="date" name="to" value="{{ $filters['to'] ?? '' }}">
+            <input class="wm-control" id="stock-count-to" type="date" name="to" value="{{ $filters['to'] ?? '' }}">
         </label>
-        <div class="filter-actions">
-            <button class="button button-dark" type="submit">Filtrar</button>
-            <a class="button quiet" href="{{ route('stock-count.index') }}">Limpiar</a>
+        <div class="filter-actions flex min-w-0 flex-wrap items-center gap-2 pt-2">
+            <button class="button button-dark wm-action" type="submit">Filtrar</button>
+            <a class="button quiet wm-action" href="{{ route('stock-count.index') }}">Limpiar</a>
         </div>
     </form>
 
-    <div class="table-scroll">
+    <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
         <table>
             <thead>
                 <tr>
@@ -116,7 +116,7 @@
                 @forelse ($counts as $count)
                     <tr>
                         <td>{{ $count->created_at->format('d/m/Y H:i') }}</td>
-                        <td><strong>{{ $count->product_name }}</strong><br><span class="muted">{{ $count->sku }}</span></td>
+                        <td><strong>{{ $count->product_name }}</strong><br><span class="muted text-wm-muted">{{ $count->sku }}</span></td>
                         <td>{{ number_format($count->stock_before, 0, ',', '.') }}</td>
                         <td><strong>{{ number_format($count->stock_counted, 0, ',', '.') }}</strong></td>
                         <td>
