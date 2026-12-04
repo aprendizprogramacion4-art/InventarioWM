@@ -3,7 +3,7 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div><p class="eyebrow">Administración / 04</p><h1>Usuarios del sistema</h1><p class="muted text-wm-muted">Crea, edita, activa o desactiva las cuentas de los empleados.</p></div>
-    <a class="button button-outline wm-action" href="{{ route('dashboard') }}">Volver al inventario</a>
+    <x-wm.button href="{{ route('dashboard') }}" variant="outline">Volver al inventario</x-wm.button>
 </section>
 
 <div class="columns operation-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
@@ -16,7 +16,7 @@
             <label>Nombre de usuario<input class="wm-control" name="username" value="{{ old('username') }}" maxlength="100" autocomplete="off" required></label>
             <label>Contraseña<input class="wm-control" type="password" name="password" minlength="8" autocomplete="new-password" required></label>
             <label>Confirmar contraseña<input class="wm-control" type="password" name="password_confirmation" minlength="8" autocomplete="new-password" required></label>
-            <button class="button button-dark wm-action" type="submit">Crear usuario</button>
+            <x-wm.button type="submit" variant="dark">Crear usuario</x-wm.button>
         </form>
     </section>
 
@@ -31,11 +31,11 @@
                         <td>{{ $user->username }}</td>
                         <td><span class="badge {{ $user->is_active ? 'badge-good' : 'badge-warning' }}"><i></i>{{ $user->is_active ? 'Activo' : 'Inactivo' }}</span></td>
                         <td class="actions flex flex-wrap items-center gap-3">
-                            <a class="button quiet wm-action" href="{{ route('users.edit', $user) }}">Editar</a>
+                            <x-wm.button href="{{ route('users.edit', $user) }}" variant="quiet" size="sm">Editar</x-wm.button>
                             <form method="POST" action="{{ route('users.status', $user) }}">
                                 @csrf
                                 @method('PATCH')
-                                <button class="button quiet wm-action" type="submit">{{ $user->is_active ? 'Desactivar' : 'Activar' }}</button>
+                                <x-wm.button type="submit" variant="quiet" size="sm">{{ $user->is_active ? 'Desactivar' : 'Activar' }}</x-wm.button>
                             </form>
                             <form method="POST" action="{{ route('users.destroy', $user) }}" onsubmit="return confirm('¿Seguro que deseas eliminar este usuario?')">
                                 @csrf
