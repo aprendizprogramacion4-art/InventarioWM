@@ -11,8 +11,12 @@
         <div class="panel-heading mb-5 flex items-center gap-3"><div class="panel-heading-icon">＋</div><div><p class="eyebrow font-mono tracking-[0.12em]">Nuevo registro</p><h2>Crear categoría</h2></div></div>
         <form method="POST" action="{{ route('categories.store') }}" class="form-stack grid gap-4">
             @csrf
-            <label>Nombre<input class="wm-control" name="name" value="{{ old('name') }}" maxlength="100" required placeholder="Ej. Abarrotes"></label>
-            <label>Descripción <span class="muted text-wm-muted">(opcional)</span><input class="wm-control" name="description" value="{{ old('description') }}" maxlength="255"></label>
+            <x-wm.field label="Nombre" for="category-name" :required="true" :error="$errors->first('name')">
+                <input class="wm-control" id="category-name" name="name" value="{{ old('name') }}" maxlength="100" required placeholder="Ej. Abarrotes" @if ($errors->has('name')) aria-invalid="true" aria-describedby="category-name-error" @endif>
+            </x-wm.field>
+            <x-wm.field label="Descripción (opcional)" for="category-description" :error="$errors->first('description')">
+                <input class="wm-control" id="category-description" name="description" value="{{ old('description') }}" maxlength="255" @if ($errors->has('description')) aria-invalid="true" aria-describedby="category-description-error" @endif>
+            </x-wm.field>
             <x-wm.button type="submit" variant="dark">Guardar categoría</x-wm.button>
         </form>
     </x-wm.panel>
