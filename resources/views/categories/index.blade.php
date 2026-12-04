@@ -7,7 +7,7 @@
 </section>
 
 <div class="columns operation-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
-    <section class="panel panel-form rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+    <x-wm.panel class="panel-form">
         <div class="panel-heading mb-5 flex items-center gap-3"><div class="panel-heading-icon">＋</div><div><p class="eyebrow font-mono tracking-[0.12em]">Nuevo registro</p><h2>Crear categoría</h2></div></div>
         <form method="POST" action="{{ route('categories.store') }}" class="form-stack grid gap-4">
             @csrf
@@ -15,9 +15,9 @@
             <label>Descripción <span class="muted text-wm-muted">(opcional)</span><input class="wm-control" name="description" value="{{ old('description') }}" maxlength="255"></label>
             <x-wm.button type="submit" variant="dark">Guardar categoría</x-wm.button>
         </form>
-    </section>
+    </x-wm.panel>
 
-    <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+    <x-wm.panel class="panel-table">
         <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><p class="eyebrow font-mono tracking-[0.12em]">Catálogo disponible</p><h2>Categorías registradas</h2><p class="muted section-subtitle text-wm-muted">{{ $categories->count() }} categorías</p></div></div>
         <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
             <thead><tr><th>Nombre</th><th>Descripción</th><th>Productos</th><th>Acción</th></tr></thead>
@@ -34,6 +34,6 @@
                 @endforelse
             </tbody>
         </table></div>
-    </section>
+    </x-wm.panel>
 </div>
 @endsection
