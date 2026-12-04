@@ -58,9 +58,9 @@
                 </div>
                 @if (session('inventory_role') === 'admin' || session('admin_authenticated'))
                     <span class="nav-separator h-8 border-l border-wm-border" aria-hidden="true"></span>
-                    <div class="nav-group">
+                    <div class="nav-group grid gap-2">
                         <span class="nav-group-label text-[9px] font-semibold uppercase tracking-[0.16em] text-wm-muted">ADMINISTRACIÓN</span>
-                        <div class="nav-items">
+                        <div class="nav-items flex flex-wrap gap-1.5">
                             <a class="nav-link" href="{{ route('users.index') }}" @if (request()->routeIs('users.*')) aria-current="page" @endif>
                                 <span class="nav-icon" aria-hidden="true">♙</span><span>Usuarios</span>
                             </a>
