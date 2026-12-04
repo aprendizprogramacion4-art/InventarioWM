@@ -27,7 +27,7 @@
             <a class="button quiet" href="{{ route('reports.index') }}">Últimos 30 días</a>
         </div>
     </form>
-    <p class="muted report-period-note">El periodo afecta las entradas, salidas y rotación. Las existencias y su valoración son actuales; la venta potencial no equivale a utilidad neta. El Excel descarga el inventario completo actual.</p>
+    <p class="muted report-period-note">El periodo afecta las entradas, salidas, rotación y recepciones de mercancía. Las existencias, alertas y compromisos pendientes son valores actuales; la venta potencial no equivale a utilidad neta. El Excel descarga el inventario completo actual.</p>
 </section>
 
 <section class="stats report-stats">
@@ -51,6 +51,85 @@
         <div class="stat-content"><strong>{{ number_format($totalExits, 0, ',', '.') }}</strong><span>unidades</span></div>
         <div class="stat-foot"><span class="stat-line"></span> Entradas: {{ number_format($totalEntries, 0, ',', '.') }} · {{ $fromDate }} al {{ $toDate }}</div>
     </article>
+</section>
+
+<section class="panel purchase-analytics-panel">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Abastecimiento / Compras</p>
+            <h2>Abastecimiento y compras</h2>
+            <p class="muted section-subtitle">Seguimiento de mercancía recibida durante {{ $fromDate }} al {{ $toDate }}.</p>
+        </div>
+    </div>
+    <div class="purchase-analytics-summary">
+        <article>
+            <span>Costo de mercancía recibida (COP)</span>
+            <strong>&#36;{{ number_format($purchaseReceivedValue, 0, ',', '.') }}</strong>
+        </article>
+        <article>
+            <span>Unidades recibidas</span>
+            <strong>{{ number_format($purchaseReceivedUnits, 0, ',', '.') }}</strong>
+        </article>
+        <article>
+            <span>Órdenes creadas en el periodo</span>
+            <strong>{{ number_format($purchaseOrdersCreated, 0, ',', '.') }}</strong>
+        </article>
+        <article>
+            <span>Recepciones registradas</span>
+            <strong>{{ number_format($purchaseReceiptCount, 0, ',', '.') }}</strong>
+        </article>
+    </div>
+    <p class="muted report-explainer">Las compras recibidas se calculan según la fecha real de recepción y el costo acordado en cada orden. Las órdenes creadas usan su fecha de registro. Los compromisos pendientes corresponden a todas las órdenes abiertas actualmente, sin importar el periodo seleccionado.</p>
+    <div class="purchase-pending-summary">
+        <div>
+            <span>Órdenes con unidades pendientes</span>
+            <strong>{{ number_format($pendingPurchaseOrderCount, 0, ',', '.') }}</strong>
+        </div>
+        <div>
+            <span>Unidades por recibir</span>
+            <strong>{{ number_format($pendingPurchaseUnits, 0, ',', '.') }}</strong>
+        </div>
+        <div>
+            <span>Valor estimado pendiente (COP)</span>
+            <strong>&#36;{{ number_format($pendingPurchaseValue, 0, ',', '.') }}</strong>
+        </div>
+    </div>
+</section>
+
+<section class="panel panel-table purchase-suppliers-panel">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Proveedores / Periodo</p>
+            <h2>Compras recibidas por proveedor</h2>
+            <p class="muted section-subtitle">Los diez proveedores con mayor valor de mercancía recibida durante el periodo seleccionado.</p>
+        </div>
+    </div>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Proveedor</th>
+                    <th scope="col">Recepciones</th>
+                    <th scope="col">Unidades recibidas</th>
+                    <th scope="col">Valor recibido (COP)</th>
+                    <th scope="col">Última recepción</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($purchaseSuppliers as $supplier)
+                    <tr>
+                        <td><strong>{{ $supplier->name }}</strong></td>
+                        <td>{{ number_format((int) $supplier->receipt_count, 0, ',', '.') }}</td>
+                        <td>{{ number_format((int) $supplier->received_units, 0, ',', '.') }}</td>
+                        <td>&#36;{{ number_format((float) $supplier->received_value, 0, ',', '.') }}</td>
+                        <td>{{ \\Illuminate\\Support\\Carbon::parse($supplier->last_received_at)->format('d/m/Y') }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="empty">No hay mercancía recibida de proveedores durante este periodo.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 </section>
 
 <section class="panel panel-table">
