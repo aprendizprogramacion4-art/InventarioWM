@@ -1,15 +1,17 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\\Http\\Controllers;
 
-use App\Models\InventoryMovement;
-use App\Models\Product;
-use App\Models\PurchaseOrder;
-use App\Models\Supplier;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
+use App\\Models\\InventoryMovement;
+use App\\Models\\Product;
+use App\\Models\\ProductAudit;
+use App\\Models\\PurchaseOrder;
+use App\\Models\\Supplier;
+use Illuminate\\Http\\RedirectResponse;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Validation\\ValidationException;
+use Illuminate\\View\\View;
 use RuntimeException;
 
 class PurchaseOrderController extends Controller
@@ -51,10 +53,11 @@ class PurchaseOrderController extends Controller
             'supplier_id' => ['required', 'integer', 'exists:suppliers,id'],
             'reference' => ['nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:1000'],
-            'items' => ['required', 'array', 'min:1', 'max:50'],
+            'items' => ['required', 'array', 'min:1', 'max:5'],
             'items.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
-            'items.*.unit_cost' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
+            // Keep the order snapshot within the precision of products.buy_price.
+            'items.*.unit_cost' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
         ]);
 
         $order = DB::transaction(function () use ($data): PurchaseOrder {
@@ -96,32 +99,83 @@ class PurchaseOrderController extends Controller
         ]);
 
         DB::transaction(function () use ($purchase, $data): void {
-            $order = PurchaseOrder::query()->whereKey($purchase->id)->lockForUpdate()->firstOrFail();
-            $order->load('items');
+            // Retain row locks for database engines that support them. The
+            // conditional updates below also protect SQLite, where
+            // lockForUpdate() does not provide row-level locking.
+            $order = PurchaseOrder::query()
+                ->whereKey($purchase->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
+            if ($order->status === 'received') {
+                throw ValidationException::withMessages([
+                    'received' => 'Esta orden ya fue recibida por completo.',
+                ]);
+            }
+
+            $order->load('items');
+            $actor = (string) session('inventory_username', config('inventory.admin_username', 'admin'));
             $receivedSomething = false;
+
             foreach ($order->items as $item) {
                 $quantity = (int) ($data['received'][$item->id] ?? 0);
+
                 if ($quantity === 0) {
                     continue;
                 }
 
-                $remaining = (int) $item->quantity - (int) $item->quantity_received;
+                $alreadyReceived = (int) $item->quantity_received;
+                $remaining = (int) $item->quantity - $alreadyReceived;
+
                 if ($quantity > $remaining) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
+                    throw ValidationException::withMessages([
                         'received.'.$item->id => 'La cantidad supera las unidades pendientes de este producto.',
                     ]);
                 }
 
-                $product = Product::query()->whereKey($item->product_id)->lockForUpdate()->firstOrFail();
-                $before = (int) $product->stock;
-                $after = $before + $quantity;
-                if ($after > 1000000) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
-                        'received.'.$item->id => 'La recepción supera el límite máximo de existencias.',
+                // Compare-and-swap prevents two requests from consuming the
+                // same remaining units, even when SQLite ignores row locks.
+                $reserved = DB::table('purchase_order_items')
+                    ->where('id', $item->id)
+                    ->where('purchase_order_id', $order->id)
+                    ->where('quantity_received', $alreadyReceived)
+                    ->whereRaw('quantity_received + ? <= quantity', [$quantity])
+                    ->increment('quantity_received', $quantity, ['updated_at' => now()]);
+
+                if ($reserved !== 1) {
+                    throw ValidationException::withMessages([
+                        'received.'.$item->id => 'La orden cambió mientras se procesaba la recepción. Actualiza la página e inténtalo nuevamente.',
                     ]);
                 }
 
+                $product = Product::query()
+                    ->whereKey($item->product_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $before = (int) $product->stock;
+
+                // The conditional stock update avoids lost updates between
+                // receipts from different orders for the same product.
+                $updatedBuyPrice = number_format((float) $item->unit_cost, 2, '.', '');
+                $previousBuyPrice = number_format((float) $product->buy_price, 2, '.', '');
+
+                $stockUpdated = DB::table('products')
+                    ->where('id', $product->id)
+                    ->where('stock', $before)
+                    ->where('stock', '<=', 1000000 - $quantity)
+                    ->increment('stock', $quantity, [
+                        'buy_price' => $updatedBuyPrice,
+                        'updated_at' => now(),
+                    ]);
+
+                if ($stockUpdated !== 1) {
+                    throw ValidationException::withMessages([
+                        'received.'.$item->id => 'El stock cambió o alcanzó su límite máximo. Actualiza la página y verifica las existencias antes de recibir.',
+                    ]);
+                }
+
+                $after = $before + $quantity;
                 $movement = new InventoryMovement([
                     'product_id' => $product->id,
                     'type' => 'entry',
@@ -129,37 +183,42 @@ class PurchaseOrderController extends Controller
                     'stock_before' => $before,
                     'stock_after' => $after,
                     'notes' => 'Recepción de orden de compra #'.$order->id.($order->reference ? ' · '.$order->reference : ''),
-                    'created_by' => (string) session('inventory_username', config('inventory.admin_username', 'admin')),
+                    'created_by' => $actor,
                 ]);
 
                 if (!$movement->save()) {
                     throw new RuntimeException('No se pudo registrar el movimiento de recepción.');
                 }
 
-                $product->stock = $after;
-                $product->buy_price = $item->unit_cost;
-                if (!$product->save()) {
-                    throw new RuntimeException('No se pudo actualizar el producto recibido.');
+                // Purchase receipts can change the current cost. Preserve that
+                // change in the same product audit ledger as manual edits.
+                if ($previousBuyPrice !== $updatedBuyPrice) {
+                    ProductAudit::create([
+                        'product_id' => $product->id,
+                        'sku' => (string) $product->sku,
+                        'product_name' => (string) $product->name,
+                        'action' => 'updated',
+                        'changes' => [
+                            'buy_price' => [
+                                'old' => $previousBuyPrice,
+                                'new' => $updatedBuyPrice,
+                            ],
+                        ],
+                        'changed_by' => $actor,
+                    ]);
                 }
 
-                $item->quantity_received += $quantity;
-                if (!$item->save()) {
-                    throw new RuntimeException('No se pudo actualizar el detalle de la orden.');
-                }
                 $receivedSomething = true;
             }
 
             if (!$receivedSomething) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'received' => 'Indica al menos una cantidad mayor que cero para registrar la recepción.',
                 ]);
             }
 
-            $allReceived = $order->items->every(
-                fn ($item): bool => (int) $item->quantity_received >= (int) $item->quantity
-            );
-            $order->status = $allReceived ? 'received' : 'partially_received';
-            $order->save();
+            // SQLite trigger migration recalculates the order status after
+            // each received-quantity update, keeping it consistent in storage.
         });
 
         return redirect()->route('purchases.show', $purchase)->with('status', 'Recepción registrada y existencias actualizadas.');
