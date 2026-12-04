@@ -7,9 +7,11 @@ use App\Models\Product;
 use App\Models\ProductAudit;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
+use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use RuntimeException;
 use Tests\TestCase;
 
