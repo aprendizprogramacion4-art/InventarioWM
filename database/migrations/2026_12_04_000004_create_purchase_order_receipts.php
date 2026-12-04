@@ -9,6 +9,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (DB::connection()->getDriverName() !== 'sqlite') {
+            throw new RuntimeException('El historial de recepciones requiere SQLite.');
+        }
+
         Schema::create('purchase_order_receipts', function (Blueprint $table) {
             $table->id();
             $table->foreignId('purchase_order_id')->constrained()->restrictOnDelete();
@@ -33,9 +37,69 @@ return new class extends Migration
             $table->index('purchase_order_item_id');
         });
 
-        if (DB::connection()->getDriverName() !== 'sqlite') {
-            throw new RuntimeException('El historial de recepciones requiere SQLite.');
-        }
+        // Reconstruct receipt events from the purchase movements created by
+        // the previous version. Movement notes contain the order id, while the
+        // product and quantity identify the matching order line.
+        DB::unprepared(<<<'SQL'
+            INSERT INTO purchase_order_receipts (
+                purchase_order_id, received_by, received_at, created_at, updated_at
+            )
+            SELECT
+                orders.id,
+                COALESCE(NULLIF(TRIM(movements.created_by), ''), 'admin'),
+                MIN(movements.created_at),
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+            FROM inventory_movements AS movements
+            INNER JOIN purchase_orders AS orders
+                ON CAST(substr(
+                    movements.notes,
+                    length('Recepción de orden de compra #') + 1
+                ) AS INTEGER) = orders.id
+            WHERE movements.type = 'entry'
+                AND movements.notes LIKE 'Recepción de orden de compra #%'
+                AND EXISTS (
+                    SELECT 1
+                    FROM purchase_order_items AS order_item
+                    WHERE order_item.purchase_order_id = orders.id
+                        AND order_item.product_id = movements.product_id
+                )
+            GROUP BY
+                orders.id,
+                COALESCE(NULLIF(TRIM(movements.created_by), ''), 'admin'),
+                strftime('%Y-%m-%d %H:%M:%S', movements.created_at);
+        SQL);
+
+        DB::unprepared(<<<'SQL'
+            INSERT INTO purchase_order_receipt_items (
+                purchase_order_receipt_id, purchase_order_item_id,
+                quantity, unit_cost, created_at, updated_at
+            )
+            SELECT
+                receipts.id,
+                order_item.id,
+                SUM(movements.quantity),
+                order_item.unit_cost,
+                MIN(movements.created_at),
+                MIN(movements.created_at)
+            FROM inventory_movements AS movements
+            INNER JOIN purchase_orders AS orders
+                ON CAST(substr(
+                    movements.notes,
+                    length('Recepción de orden de compra #') + 1
+                ) AS INTEGER) = orders.id
+            INNER JOIN purchase_order_items AS order_item
+                ON order_item.purchase_order_id = orders.id
+                AND order_item.product_id = movements.product_id
+            INNER JOIN purchase_order_receipts AS receipts
+                ON receipts.purchase_order_id = orders.id
+                AND receipts.received_by = COALESCE(NULLIF(TRIM(movements.created_by), ''), 'admin')
+                AND strftime('%Y-%m-%d %H:%M:%S', receipts.received_at)
+                    = strftime('%Y-%m-%d %H:%M:%S', movements.created_at)
+            WHERE movements.type = 'entry'
+                AND movements.notes LIKE 'Recepción de orden de compra #%'
+            GROUP BY receipts.id, order_item.id, order_item.unit_cost;
+        SQL);
 
         DB::unprepared(<<<'SQL'
             CREATE TRIGGER purchase_order_receipts_integrity_insert
