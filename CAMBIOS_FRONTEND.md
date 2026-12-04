@@ -136,3 +136,16 @@ Se amplía el uso de `<x-wm.field>` a los formularios de edición y administraci
 - La contraseña de una cuenta continúa siendo opcional al editarla; si queda vacía, se conserva la contraseña existente.
 
 La migración es visual y de presentación de errores. Se conservan las reglas y nombres de campos, rutas, métodos HTTP, permisos y lógica de backend.
+
+## Componentes Blade reutilizables — quinta etapa
+
+Se extiende `<x-wm.field>` a los formularios de operación diaria:
+
+- Registro de entradas y salidas desde el panel principal.
+- Creación de órdenes de compra, incluidas sus cinco líneas de productos, cantidades y costos.
+- Registro de recepciones parciales o totales por producto.
+- Conteo físico de existencias y observaciones.
+
+Los errores de validación quedan vinculados al campo correspondiente. Las ayudas de búsqueda siguen conectadas al autocompletado de productos y se mantienen los valores previos tras una validación fallida.
+
+No se alteran las reglas de stock, las transacciones, el historial, los nombres de los campos enviados, las rutas ni la estructura de SQLite.
