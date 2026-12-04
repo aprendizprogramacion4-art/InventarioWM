@@ -54,3 +54,298 @@
         @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wm-orange;
     }
 }
+
+
+/*
+ * UI migration wave 1
+ * Shared visual rules for every authenticated module and the login screen.
+ * These component recipes are Tailwind-powered and intentionally override
+ * the legacy component layer without changing Blade form contracts.
+ */
+@layer components {
+    body.app-shell {
+        @apply bg-wm-page text-wm-text;
+    }
+
+    body.auth-shell {
+        @apply bg-wm-page text-wm-text;
+    }
+
+    .app-shell .topbar {
+        @apply border-b border-wm-border bg-wm-panel shadow-lg shadow-black/10;
+    }
+
+    .app-shell .topbar .brand-mark {
+        @apply border border-wm-orange/30 bg-wm-orange text-[#171b18] shadow-none;
+    }
+
+    .app-shell .brand-name,
+    .app-shell .account-info strong {
+        @apply text-wm-text;
+    }
+
+    .app-shell .brand-caption,
+    .app-shell .account-label,
+    .app-shell .nav-group-label {
+        @apply text-wm-muted;
+    }
+
+    .app-shell .nav-link {
+        @apply rounded-lg border border-transparent text-wm-text-soft transition-colors;
+    }
+
+    .app-shell .nav-link:hover,
+    .app-shell .nav-link[aria-current="page"] {
+        @apply border-wm-border bg-wm-panel-soft text-wm-text;
+    }
+
+    .app-shell .nav-link[aria-current="page"] .nav-icon {
+        @apply text-wm-orange;
+    }
+
+    .app-shell .topbar .link-button {
+        @apply border-wm-border bg-wm-panel-soft text-wm-text-soft;
+    }
+
+    .app-shell .topbar .link-button:hover {
+        @apply border-wm-border-strong bg-wm-panel-hover text-wm-text;
+    }
+
+    .app-shell .panel,
+    .app-shell .stat {
+        @apply border border-wm-border bg-wm-panel shadow-lg shadow-black/10;
+    }
+
+    .app-shell .panel h2,
+    .app-shell .page-heading h1,
+    .app-shell .section-heading h2 {
+        @apply text-wm-text;
+    }
+
+    .app-shell .page-heading p:not(.eyebrow),
+    .app-shell .panel-description,
+    .app-shell .section-subtitle,
+    .app-shell .result-count,
+    .app-shell .muted {
+        @apply text-wm-muted;
+    }
+
+    .app-shell .eyebrow,
+    .app-shell .section-kicker {
+        @apply text-wm-orange-strong;
+    }
+
+    .app-shell .stat-label,
+    .app-shell .stat-content > span,
+    .app-shell .stat-foot {
+        @apply text-wm-muted;
+    }
+
+    .app-shell .stat-content strong,
+    .app-shell .stock-note strong {
+        @apply text-wm-text;
+    }
+
+    .app-shell .stat-symbol,
+    .app-shell .panel-heading-icon {
+        @apply border border-wm-border bg-wm-panel-soft text-wm-orange-strong;
+    }
+
+    .app-shell label,
+    .auth-shell label {
+        @apply text-wm-text-soft;
+    }
+
+    .app-shell input:not([type="hidden"]),
+    .app-shell select,
+    .app-shell textarea,
+    .auth-shell input:not([type="hidden"]),
+    .auth-shell select,
+    .auth-shell textarea {
+        @apply border-wm-border bg-wm-panel-soft text-wm-text shadow-none;
+    }
+
+    .app-shell input::placeholder,
+    .app-shell textarea::placeholder,
+    .auth-shell input::placeholder,
+    .auth-shell textarea::placeholder {
+        @apply text-wm-muted;
+    }
+
+    .app-shell input:hover,
+    .app-shell select:hover,
+    .app-shell textarea:hover,
+    .auth-shell input:hover,
+    .auth-shell select:hover,
+    .auth-shell textarea:hover {
+        @apply border-wm-border-strong;
+    }
+
+    .app-shell input:focus,
+    .app-shell select:focus,
+    .app-shell textarea:focus,
+    .auth-shell input:focus,
+    .auth-shell select:focus,
+    .auth-shell textarea:focus {
+        @apply border-wm-orange bg-wm-panel-soft ring-2 ring-wm-orange/20;
+    }
+
+    .app-shell .button-dark,
+    .auth-shell .button-dark {
+        @apply border border-wm-border bg-wm-panel-hover text-wm-text;
+    }
+
+    .app-shell .button-dark:hover,
+    .auth-shell .button-dark:hover {
+        @apply border-wm-border-strong bg-wm-border;
+    }
+
+    .app-shell .button-orange,
+    .auth-shell .button-orange {
+        @apply border border-wm-orange bg-wm-orange text-[#171b18];
+    }
+
+    .app-shell .button-orange:hover,
+    .auth-shell .button-orange:hover {
+        @apply border-wm-orange-strong bg-wm-orange-strong;
+    }
+
+    .app-shell .button-outline {
+        @apply border-wm-border bg-transparent text-wm-text-soft;
+    }
+
+    .app-shell .button-outline:hover {
+        @apply border-wm-border-strong bg-wm-panel-soft text-wm-text;
+    }
+
+    .app-shell .button.quiet {
+        @apply text-wm-muted;
+    }
+
+    .app-shell .button.quiet:hover {
+        @apply bg-wm-panel-soft text-wm-text;
+    }
+
+    .app-shell .table-scroll {
+        @apply border-wm-border bg-wm-panel;
+    }
+
+    .app-shell table {
+        @apply text-wm-text-soft;
+    }
+
+    .app-shell th {
+        @apply border-b border-wm-border bg-wm-panel-soft text-wm-muted;
+    }
+
+    .app-shell td {
+        @apply border-b border-wm-border text-wm-text-soft;
+    }
+
+    .app-shell td strong {
+        @apply text-wm-text;
+    }
+
+    .app-shell tbody tr:hover {
+        @apply bg-wm-panel-soft;
+    }
+
+    .app-shell .category-label {
+        @apply bg-wm-panel-hover text-wm-text-soft;
+    }
+
+    .app-shell .badge-warning {
+        @apply border border-amber-400/20 bg-amber-950/40 text-amber-200;
+    }
+
+    .app-shell .badge-good {
+        @apply border border-emerald-400/20 bg-emerald-950/40 text-emerald-200;
+    }
+
+    .app-shell .movement-type.entry {
+        @apply border border-emerald-400/20 bg-emerald-950/40 text-emerald-200;
+    }
+
+    .app-shell .movement-type.exit {
+        @apply border border-orange-400/20 bg-orange-950/40 text-orange-200;
+    }
+
+    .app-shell .actions a {
+        @apply text-wm-orange-strong;
+    }
+
+    .app-shell .text-danger {
+        @apply text-rose-300;
+    }
+
+    .app-shell .empty {
+        @apply bg-wm-panel text-wm-muted;
+    }
+
+    .app-shell .empty strong {
+        @apply text-wm-text;
+    }
+
+    .app-shell .stock-note {
+        @apply border-wm-border bg-wm-panel-soft;
+    }
+
+    .app-shell .notice {
+        @apply border-emerald-500/20 bg-emerald-950/40 text-emerald-200;
+    }
+
+    .app-shell .notice-mark {
+        @apply bg-emerald-900/60 text-emerald-200;
+    }
+
+    .app-shell .error-box {
+        @apply border-rose-500/25 bg-rose-950/40 text-rose-200;
+    }
+
+    .app-shell .app-footer {
+        @apply border-t border-wm-border bg-wm-panel text-wm-muted;
+    }
+
+    /* Sign-in page uses the same WM dark palette as the authenticated area. */
+    .auth-shell .login-layout {
+        @apply border-wm-border bg-wm-panel shadow-2xl shadow-black/20;
+    }
+
+    .auth-shell .login-story {
+        @apply bg-gradient-to-br from-[#1c2922] via-[#18211c] to-[#101512] text-wm-text;
+    }
+
+    .auth-shell .login-story-copy h1,
+    .auth-shell .login-panel h2 {
+        @apply text-wm-text;
+    }
+
+    .auth-shell .login-story-copy > p:not(.eyebrow),
+    .auth-shell .login-panel > p:not(.eyebrow) {
+        @apply text-wm-text-soft;
+    }
+
+    .auth-shell .login-side {
+        @apply bg-wm-panel;
+    }
+
+    .auth-shell .login-side-note {
+        @apply border-t border-wm-border text-wm-muted;
+    }
+
+    .auth-shell .login-symbol {
+        @apply border border-wm-orange/30 bg-wm-orange text-[#171b18];
+    }
+
+    /* Responsive layout keeps wide tables scrollable rather than shrinking data. */
+    .app-shell .table-scroll {
+        @apply max-w-full overflow-x-auto;
+    }
+
+    .app-shell a:focus-visible,
+    .app-shell button:focus-visible,
+    .auth-shell a:focus-visible,
+    .auth-shell button:focus-visible {
+        @apply outline-2 outline-offset-2 outline-wm-orange;
+    }
+}
