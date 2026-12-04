@@ -1,0 +1,180 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Product;
+use App\Models\PurchaseOrder;
+use App\Models\Supplier;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PurchaseOrderReportingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    public function test_reports_purchase_receipts_by_the_date_the_goods_arrived(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-30 08:00:00'));
+
+        $supplier = Supplier::create(['name' => 'Proveedor Histórico']);
+        $product = Product::create([
+            'sku' => 'WM-RECEIPT-001',
+            'name' => 'Producto recibido',
+            'category' => 'General',
+            'stock' => 4,
+            'minimum_stock' => 2,
+            'buy_price' => 1000,
+            'sale_price' => 1500,
+        ]);
+
+        $receivedOrder = PurchaseOrder::create([
+            'supplier_id' => $supplier->id,
+            'status' => 'pending',
+            'reference' => 'OC-NOVIEMBRE',
+            'created_by' => 'admin',
+        ]);
+        $receivedItem = $receivedOrder->items()->create([
+            'product_id' => $product->id,
+            'quantity' => 5,
+            'quantity_received' => 0,
+            'unit_cost' => 1200,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-04 10:00:00'));
+
+        $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
+            ->post(route('purchases.receive', $receivedOrder), [
+                'received' => [$receivedItem->id => 2],
+            ])
+            ->assertRedirect(route('purchases.show', $receivedOrder));
+
+        $this->assertDatabaseHas('purchase_order_receipts', [
+            'purchase_order_id' => $receivedOrder->id,
+            'received_by' => 'admin',
+            'received_at' => '2026-12-04 10:00:00',
+        ]);
+        $this->assertDatabaseHas('purchase_order_receipt_items', [
+            'purchase_order_item_id' => $receivedItem->id,
+            'quantity' => 2,
+            'unit_cost' => 1200,
+        ]);
+
+        $pendingSupplier = Supplier::create(['name' => 'Proveedor Pendiente']);
+        $pendingProduct = Product::create([
+            'sku' => 'WM-PENDING-001',
+            'name' => 'Producto pendiente',
+            'category' => 'General',
+            'stock' => 0,
+            'minimum_stock' => 2,
+            'buy_price' => 500,
+            'sale_price' => 900,
+        ]);
+        $pendingOrder = PurchaseOrder::create([
+            'supplier_id' => $pendingSupplier->id,
+            'status' => 'pending',
+            'reference' => 'OC-DICIEMBRE',
+            'created_by' => 'admin',
+        ]);
+        $pendingOrder->items()->create([
+            'product_id' => $pendingProduct->id,
+            'quantity' => 4,
+            'quantity_received' => 0,
+            'unit_cost' => 500,
+        ]);
+
+        $response = $this->withSession(['admin_authenticated' => true])
+            ->get(route('reports.index', [
+                'from' => '2026-12-01',
+                'to' => '2026-12-04',
+            ]))
+            ->assertOk()
+            ->assertSee('Abastecimiento y compras')
+            ->assertSee('Compras recibidas por proveedor')
+            ->assertSee('Proveedor Histórico')
+            ->assertSee('Proveedor Pendiente')
+            ->assertSee('OC-DICIEMBRE');
+
+        $response->assertViewHas('purchaseReceiptCount', 1);
+        $response->assertViewHas('purchaseReceivedUnits', 2);
+        $response->assertViewHas('purchaseReceivedValue', 2400.0);
+        $response->assertViewHas('purchaseOrdersCreated', 1);
+        $response->assertViewHas('pendingPurchaseOrderCount', 2);
+        $response->assertViewHas('pendingPurchaseUnits', 7);
+        $response->assertViewHas('pendingPurchaseValue', 5600.0);
+        $response->assertViewHas('purchaseSuppliers', function ($suppliers) use ($supplier): bool {
+            return $suppliers->count() === 1
+                && (int) $suppliers->first()->supplier_id === $supplier->id
+                && (int) $suppliers->first()->receipt_count === 1
+                && (int) $suppliers->first()->received_units === 2
+                && (float) $suppliers->first()->received_value === 2400.0;
+        });
+    }
+
+    public function test_purchase_receipt_history_cannot_be_modified_or_deleted(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-04 10:00:00'));
+
+        $supplier = Supplier::create(['name' => 'Proveedor Inalterable']);
+        $product = Product::create([
+            'sku' => 'WM-IMMUTABLE-001',
+            'name' => 'Producto trazable',
+            'category' => 'General',
+            'stock' => 1,
+            'minimum_stock' => 0,
+            'buy_price' => 1000,
+            'sale_price' => 1500,
+        ]);
+        $order = PurchaseOrder::create([
+            'supplier_id' => $supplier->id,
+            'status' => 'pending',
+            'created_by' => 'admin',
+        ]);
+        $item = $order->items()->create([
+            'product_id' => $product->id,
+            'quantity' => 3,
+            'quantity_received' => 0,
+            'unit_cost' => 1000,
+        ]);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('purchases.receive', $order), [
+                'received' => [$item->id => 1],
+            ])
+            ->assertRedirect();
+
+        $receiptId = (int) \Illuminate\Support\Facades\DB::table('purchase_order_receipts')
+            ->where('purchase_order_id', $order->id)
+            ->value('id');
+        $receiptItemId = (int) \Illuminate\Support\Facades\DB::table('purchase_order_receipt_items')
+            ->where('purchase_order_item_id', $item->id)
+            ->value('id');
+
+        try {
+            \Illuminate\Support\Facades\DB::table('purchase_order_receipt_items')
+                ->where('id', $receiptItemId)
+                ->update(['quantity' => 2]);
+            $this->fail('La base de datos debe impedir modificar un detalle histórico.');
+        } catch (\Illuminate\Database\QueryException $exception) {
+            $this->assertStringContainsString('inalterables', $exception->getMessage());
+        }
+
+        try {
+            \Illuminate\Support\Facades\DB::table('purchase_order_receipts')
+                ->where('id', $receiptId)
+                ->delete();
+            $this->fail('La base de datos debe impedir eliminar una recepción histórica.');
+        } catch (\Illuminate\Database\QueryException $exception) {
+            $this->assertStringContainsString('no se puede eliminar', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('purchase_order_receipts', ['id' => $receiptId]);
+        $this->assertDatabaseHas('purchase_order_receipt_items', ['id' => $receiptItemId, 'quantity' => 1]);
+    }
+}
