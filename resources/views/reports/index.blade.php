@@ -96,6 +96,50 @@
     </div>
 </section>
 
+<section class="panel panel-table purchase-pending-orders-panel">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Seguimiento / Pendientes</p>
+            <h2>Órdenes por recibir</h2>
+            <p class="muted section-subtitle">Pedidos que todavía tienen unidades pendientes, independientemente del periodo seleccionado.</p>
+        </div>
+    </div>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Orden</th>
+                    <th scope="col">Proveedor</th>
+                    <th scope="col">Fecha de creación</th>
+                    <th scope="col">Unidades pendientes</th>
+                    <th scope="col">Valor pendiente (COP)</th>
+                    <th scope="col">Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($pendingPurchaseOrders as $order)
+                    <tr>
+                        <td><strong>#{{ $order->id }}</strong> · {{ $order->reference ?: 'Sin referencia' }}</td>
+                        <td>{{ $order->supplier_name }}</td>
+                        <td>{{ \Illuminate\Support\Carbon::parse($order->created_at)->format('d/m/Y') }}</td>
+                        <td>{{ number_format((int) $order->pending_units, 0, ',', '.') }}</td>
+                        <td>&#36;{{ number_format((float) $order->pending_value, 0, ',', '.') }}</td>
+                        <td>
+                            @if ($order->status === 'partially_received')
+                                <span class="badge badge-warning">Recepción parcial</span>
+                            @else
+                                <span class="badge">Pendiente</span>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="empty">No hay órdenes abiertas con unidades pendientes.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</section>
+
 <section class="panel panel-table purchase-suppliers-panel">
     <div class="section-heading">
         <div>
@@ -122,7 +166,7 @@
                         <td>{{ number_format((int) $supplier->receipt_count, 0, ',', '.') }}</td>
                         <td>{{ number_format((int) $supplier->received_units, 0, ',', '.') }}</td>
                         <td>&#36;{{ number_format((float) $supplier->received_value, 0, ',', '.') }}</td>
-                        <td>{{ \\Illuminate\\Support\\Carbon::parse($supplier->last_received_at)->format('d/m/Y') }}</td>
+                        <td>{{ \Illuminate\Support\Carbon::parse($supplier->last_received_at)->format('d/m/Y') }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="empty">No hay mercancía recibida de proveedores durante este periodo.</td></tr>
