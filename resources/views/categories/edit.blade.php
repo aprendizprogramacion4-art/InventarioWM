@@ -21,14 +21,12 @@
     <form method="POST" action="{{ route('categories.update', $category) }}" class="form-grid edit-form grid grid-cols-1 gap-4 sm:grid-cols-2">
         @csrf
         @method('PUT')
-        <label>
-            Nombre de la categoría
-            <input class="wm-control" name="name" value="{{ old('name', $category->name) }}" maxlength="100" required>
-        </label>
-        <label>
-            Descripción
-            <input class="wm-control" name="description" value="{{ old('description', $category->description) }}" maxlength="255" placeholder="Descripción opcional">
-        </label>
+        <x-wm.field label="Nombre de la categoría" for="edit-category-name" :required="true" :error="$errors->first('name')">
+            <input class="wm-control" id="edit-category-name" name="name" value="{{ old('name', $category->name) }}" maxlength="100" required @if ($errors->has('name')) aria-invalid="true" aria-describedby="edit-category-name-error" @endif>
+        </x-wm.field>
+        <x-wm.field label="Descripción" for="edit-category-description" :error="$errors->first('description')">
+            <input class="wm-control" id="edit-category-description" name="description" value="{{ old('description', $category->description) }}" maxlength="255" placeholder="Descripción opcional" @if ($errors->has('description')) aria-invalid="true" aria-describedby="edit-category-description-error" @endif>
+        </x-wm.field>
         <div class="stock-note rounded-xl border border-wm-border bg-wm-panel-soft p-4">
             <span>Productos asociados</span>
             <strong>{{ $productsCount }} <small>productos</small></strong>
