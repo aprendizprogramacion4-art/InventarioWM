@@ -45,7 +45,7 @@
         </label>
 
         @if ($selectedProduct)
-            <div class="stock-count-current field-wide">
+            <div class="stock-count-current field-wide rounded-xl border border-wm-border bg-wm-panel-soft p-4">
                 <span>Stock actual mostrado</span>
                 <strong>{{ number_format($selectedProduct->stock, 0, ',', '.') }} unidades</strong>
                 <small>El ajuste utilizará el saldo vigente al guardar el conteo.</small>
@@ -63,7 +63,7 @@
         <button class="button button-orange wm-action" type="submit">Registrar conteo físico <span aria-hidden="true">↗</span></button>
     </form>
 
-    <div class="stock-count-guidance">
+    <div class="stock-count-guidance mt-5 rounded-xl border border-wm-border bg-wm-panel-soft p-4">
         <p><strong>¿Qué sucede al guardar?</strong></p>
         <ul>
             <li>Si el conteo coincide, se guarda la verificación sin crear una entrada o salida.</li>
@@ -83,7 +83,7 @@
         </div>
     </div>
 
-    <form method="GET" action="{{ route('stock-count.index') }}" class="stock-count-filters">
+    <form method="GET" action="{{ route('stock-count.index') }}" class="stock-count-filters grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-4">
         <label for="stock-count-search">Producto o responsable
             <input class="wm-control" id="stock-count-search" type="search" name="search" value="{{ $filters['search'] ?? '' }}" maxlength="100" placeholder="Nombre, SKU o usuario…">
         </label>
