@@ -15,7 +15,7 @@
             <div class="form-grid">
                 <label>Producto {{ $i + 1 }}<select name="items[{{ $i }}][product_id]" @required($i === 0)><option value="">Selecciona un producto</option>@foreach ($products as $product)<option value="{{ $product->id }}" @selected(old("items.$i.product_id") == $product->id)>{{ $product->name }} · {{ $product->sku }}</option>@endforeach</select></label>
                 <label>Cantidad<input type="number" name="items[{{ $i }}][quantity]" min="1" max="1000000" value="{{ old("items.$i.quantity") }}" @required($i === 0)></label>
-                <label>Costo unitario (COP)<input type="number" name="items[{{ $i }}][unit_cost]" min="0" max="999999999.99" step="0.01" value="{{ old("items.$i.unit_cost") }}" @required($i === 0)></label>
+                <label>Costo unitario (COP)<input type="number" name="items[{{ $i }}][unit_cost]" min="0" max="99999999.99" step="0.01" value="{{ old("items.$i.unit_cost") }}" @required($i === 0)></label>
             </div>
         @endfor
         <label>Observaciones (opcional)<textarea name="notes" rows="3" maxlength="1000">{{ old('notes') }}</textarea></label>
