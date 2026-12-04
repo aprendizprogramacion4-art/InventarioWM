@@ -86,3 +86,17 @@ Se incorpora el componente anónimo `<x-wm.button>` para unificar las acciones d
 La primera migración se aplica a las acciones de categorías, proveedores y usuarios. Las pruebas `WmButtonComponentTest` verifican la semántica del elemento, variantes, atributos, clases adicionales y valores seguros por defecto.
 
 No se modificaron rutas, controladores, permisos, validaciones, campos enviados ni tablas de base de datos.
+
+## Componentes Blade reutilizables — segunda etapa
+
+Se incorpora `<x-wm.panel>` para normalizar los contenedores de contenido de la interfaz.
+
+- Mantiene la semántica de sección y permite conservar atributos como `id`, `aria-labelledby` y `data-*`.
+- Combina clases adicionales mediante el sistema de atributos Blade.
+- Ofrece cuatro opciones de espaciado: `none`, `sm`, `md` y `lg`.
+- Usa `md` por defecto, equivalente al espaciado habitual de los paneles WM.
+- La primera migración se limita a las pantallas de categorías, proveedores y usuarios.
+
+Se añaden pruebas para los tamaños, el valor por defecto, los atributos y la combinación de clases. La prueba también se incluye en la comprobación de formato PHP de CI.
+
+No se cambian la lógica de los formularios, sus rutas, permisos, validaciones ni la base de datos.
