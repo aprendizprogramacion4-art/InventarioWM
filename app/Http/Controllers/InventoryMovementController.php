@@ -181,13 +181,13 @@ class InventoryMovementController extends Controller
                 'stock_after' => $stockAfter,
             ]);
 
-            if (!$movement->save()) {
+            if (! $movement->save()) {
                 throw new RuntimeException('No se pudo registrar el movimiento de inventario.');
             }
 
             $product->stock = $stockAfter;
 
-            if (!$product->save()) {
+            if (! $product->save()) {
                 throw new RuntimeException('No se pudo actualizar las existencias del producto.');
             }
 
