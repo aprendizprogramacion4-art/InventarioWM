@@ -122,7 +122,6 @@ class PurchaseOrderTest extends TestCase
         ])->get(route('purchases.index'))->assertForbidden();
     }
 
-
     public function test_zero_quantity_receipt_is_rejected_without_changes(): void
     {
         $order = $this->order(quantity: 5);
