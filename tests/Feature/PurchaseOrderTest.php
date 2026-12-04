@@ -261,6 +261,37 @@ class PurchaseOrderTest extends TestCase
         $this->assertDatabaseCount('inventory_movements', 3);
     }
 
+
+    public function test_product_linked_to_a_purchase_order_cannot_be_deleted(): void
+    {
+        $order = $this->order(quantity: 2);
+        $product = $order->items()->first()->product;
+
+        $this->from(route('dashboard'))
+            ->withSession(['admin_authenticated' => true])
+            ->delete(route('products.destroy', $product))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasErrors('product');
+
+        $this->assertDatabaseHas('products', ['id' => $product->id]);
+        $this->assertDatabaseHas('purchase_order_items', ['product_id' => $product->id]);
+    }
+
+    public function test_supplier_with_purchase_history_cannot_be_deleted(): void
+    {
+        $order = $this->order(quantity: 2);
+        $supplier = $order->supplier;
+
+        $this->from(route('suppliers.index'))
+            ->withSession(['admin_authenticated' => true])
+            ->delete(route('suppliers.destroy', $supplier))
+            ->assertRedirect(route('suppliers.index'))
+            ->assertSessionHasErrors('supplier');
+
+        $this->assertDatabaseHas('suppliers', ['id' => $supplier->id]);
+        $this->assertDatabaseHas('purchase_orders', ['id' => $order->id]);
+    }
+
     private function order(int $quantity, int $stock = 4): PurchaseOrder
     {
         $supplier = Supplier::create(['name' => 'Proveedor Compra']);
