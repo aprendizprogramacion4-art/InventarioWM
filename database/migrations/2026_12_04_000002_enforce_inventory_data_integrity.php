@@ -2,13 +2,11 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
-
 return new class extends Migration {
     public function up(): void
     {
         if (DB::connection()->getDriverName() !== 'sqlite') {
-            throw new RuntimeException('Las reglas de integridad de Inventario WM requieren SQLite.');
+            throw new \RuntimeException('Las reglas de integridad de Inventario WM requieren SQLite.');
         }
 
         DB::unprepared(<<<'SQL'
