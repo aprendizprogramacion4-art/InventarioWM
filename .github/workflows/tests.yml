@@ -41,9 +41,6 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
-      - name: Audit locked dependencies
-        run: composer audit --locked
-
       - name: Check PHP code style
         run: vendor/bin/pint --test
 
@@ -59,3 +56,6 @@ jobs:
           CACHE_STORE: array
           SESSION_DRIVER: array
         run: php artisan test
+
+      - name: Audit locked dependencies
+        run: composer audit --locked
