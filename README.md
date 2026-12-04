@@ -21,6 +21,7 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 - Reportes con valoración actual del inventario al costo y a precio potencial de venta, alertas de stock bajo, distribución por categoría y análisis de rotación por producto. El análisis de entradas y salidas usa por defecto los últimos 30 días y permite seleccionar otro periodo; incluye productos sin salidas para facilitar su revisión. La exportación Excel contiene la ficha completa del inventario actual en formato corporativo.
 - Copias de seguridad manuales de SQLite con verificación de integridad y rotación configurable de archivos antiguos.
 - Cabeceras HTTP de seguridad en las respuestas: protección contra MIME sniffing, integración en marcos externos, control de referencias y restricción de permisos del navegador. HSTS se activa únicamente cuando la solicitud llega por HTTPS.
+- Reglas de integridad en SQLite para impedir existencias y precios fuera de rango, movimientos con cantidades o saldos incoherentes y conteos físicos con diferencias incorrectas. Los movimientos históricos sin saldos reconstruibles continúan siendo compatibles.
 - Interfaz adaptable a computadores, tabletas y celulares.
 
 ## Tecnologías y requisitos
@@ -125,8 +126,9 @@ Con las dependencias y extensiones instaladas, ejecuta:
 
 ```bash
 composer validate --strict
+composer audit --locked
 php artisan test
-vendor/bin/pint --test
+vendor/bin/pint --test app/Http/Middleware/SecurityHeaders.php tests/Feature/InventoryDatabaseIntegrityTest.php
 ```
 
 - `composer validate --strict` comprueba la configuración de dependencias.
@@ -186,6 +188,7 @@ Para recuperar información, detén el servidor, conserva primero una copia del 
 
 - `.env` y las bases SQLite locales están excluidos de Git. Conserva una copia de seguridad periódica de `database/database.sqlite`.
 - Las respuestas incluyen `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy`. `Strict-Transport-Security` se envía solo en conexiones HTTPS; no se fuerza HSTS durante el desarrollo HTTP local.
+- La integración continua también ejecuta `composer audit --locked` y `vendor/bin/pint --test` para detectar avisos de seguridad en dependencias y problemas de formato PHP antes de integrar cambios.
 - La aplicación se entrega configurada para desarrollo local (`APP_ENV=local`, `APP_DEBUG=true`). Antes de publicarla en Internet debes configurar producción, desactivar el modo debug, habilitar HTTPS y revisar usuarios, permisos y copias de seguridad.
 - El prototipo Flask de `legacy/flask/` es histórico y no interviene en el funcionamiento de la aplicación Laravel.
 
