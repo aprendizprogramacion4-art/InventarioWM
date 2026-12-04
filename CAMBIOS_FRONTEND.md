@@ -51,6 +51,8 @@ La primera etapa de adopción de Tailwind convierte el tema compartido en reglas
 - La hoja anterior permanece como compatibilidad temporal, no como tema final. Se retirará por módulos a medida que cada vista se convierta.
 
 No se cambiaron nombres de rutas, nombres de campos, métodos HTTP, validaciones, permisos, consultas, controladores, modelos ni tablas de SQLite.
+ feature/tailwind-screen-migration-20261204
+
 
 
 ## Migración visual con Tailwind CSS 4 — segunda etapa
@@ -69,3 +71,4 @@ Se extendió el uso de utilidades Tailwind a los módulos administrativos y oper
 Los formularios utilizan controles compartidos, las cuadrículas se adaptan de una a varias columnas según el ancho disponible y las tablas conservan su lectura mediante desplazamiento horizontal en pantallas pequeñas. Se mantuvieron las clases semánticas existentes mientras las utilidades Tailwind toman responsabilidad del espaciado, disposición y acabado visual.
 
 No se cambiaron rutas, nombres de campos, métodos HTTP, validaciones, controladores, modelos, consultas, permisos ni estructura de SQLite.
+main
