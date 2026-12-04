@@ -117,6 +117,53 @@ class ReportController extends Controller
             )
             ->first();
 
+        // Purchase receipts are reported by the date the goods actually
+        // arrived, not by the date the purchase order was originally created.
+        $purchaseReceiptSummary = DB::table('purchase_order_receipts as receipts')
+            ->join('purchase_order_receipt_items as receipt_items', 'receipt_items.purchase_order_receipt_id', '=', 'receipts.id')
+            ->join('purchase_orders as orders', 'orders.id', '=', 'receipts.purchase_order_id')
+            ->whereBetween('receipts.received_at', [$from, $to])
+            ->selectRaw(
+                'COUNT(DISTINCT receipts.id) AS receipt_count,
+                COALESCE(SUM(receipt_items.quantity), 0) AS received_units,
+                COALESCE(SUM(receipt_items.quantity * receipt_items.unit_cost), 0) AS received_value'
+            )
+            ->first();
+
+        $purchaseOrdersCreated = PurchaseOrder::query()
+            ->whereBetween('created_at', [$from, $to])
+            ->count();
+
+        // Open commitments are a current snapshot, intentionally independent
+        // of the selected date range.
+        $pendingPurchaseSummary = DB::table('purchase_order_items as order_items')
+            ->join('purchase_orders as orders', 'orders.id', '=', 'order_items.purchase_order_id')
+            ->whereColumn('order_items.quantity_received', '<', 'order_items.quantity')
+            ->selectRaw(
+                'COUNT(DISTINCT orders.id) AS order_count,
+                COALESCE(SUM(order_items.quantity - order_items.quantity_received), 0) AS pending_units,
+                COALESCE(SUM((order_items.quantity - order_items.quantity_received) * order_items.unit_cost), 0) AS pending_value'
+            )
+            ->first();
+
+        $purchaseSuppliers = DB::table('purchase_order_receipts as receipts')
+            ->join('purchase_order_receipt_items as receipt_items', 'receipt_items.purchase_order_receipt_id', '=', 'receipts.id')
+            ->join('purchase_orders as orders', 'orders.id', '=', 'receipts.purchase_order_id')
+            ->join('suppliers', 'suppliers.id', '=', 'orders.supplier_id')
+            ->whereBetween('receipts.received_at', [$from, $to])
+            ->select('suppliers.id as supplier_id', 'suppliers.name')
+            ->selectRaw(
+                'COUNT(DISTINCT receipts.id) AS receipt_count,
+                COALESCE(SUM(receipt_items.quantity), 0) AS received_units,
+                COALESCE(SUM(receipt_items.quantity * receipt_items.unit_cost), 0) AS received_value,
+                MAX(receipts.received_at) AS last_received_at'
+            )
+            ->groupBy('suppliers.id', 'suppliers.name')
+            ->orderByDesc('received_value')
+            ->orderBy('suppliers.name')
+            ->limit(10)
+            ->get();
+
         return view('reports.index', [
             'categories' => $categories,
             'replenishment' => $replenishment,
@@ -131,6 +178,14 @@ class ReportController extends Controller
             'potentialSalesValue' => (float) $inventorySummary->potential_sales_value,
             'totalEntries' => (int) $movementTotals->entries,
             'totalExits' => (int) $movementTotals->exits,
+            'purchaseReceiptCount' => (int) $purchaseReceiptSummary->receipt_count,
+            'purchaseReceivedUnits' => (int) $purchaseReceiptSummary->received_units,
+            'purchaseReceivedValue' => (float) $purchaseReceiptSummary->received_value,
+            'purchaseOrdersCreated' => $purchaseOrdersCreated,
+            'pendingPurchaseOrderCount' => (int) $pendingPurchaseSummary->order_count,
+            'pendingPurchaseUnits' => (int) $pendingPurchaseSummary->pending_units,
+            'pendingPurchaseValue' => (float) $pendingPurchaseSummary->pending_value,
+            'purchaseSuppliers' => $purchaseSuppliers,
             'fromDate' => $from->toDateString(),
             'toDate' => $to->toDateString(),
         ]);
