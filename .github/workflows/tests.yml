@@ -6,6 +6,10 @@ on:
       - main
       - "improve/**"
       - "feature/**"
+      - "fix/**"
+      - "security/**"
+      - "integrity/**"
+      - "chore/**"
   pull_request:
     branches:
       - main
@@ -36,6 +40,12 @@ jobs:
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Audit locked dependencies
+        run: composer audit --locked
+
+      - name: Check PHP code style
+        run: vendor/bin/pint --test
 
       - name: Prepare test environment
         run: cp .env.example .env
