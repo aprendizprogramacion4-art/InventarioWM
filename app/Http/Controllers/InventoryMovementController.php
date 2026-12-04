@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InventoryMovementController extends Controller
 {
@@ -53,6 +54,102 @@ class InventoryMovementController extends Controller
         ]);
     }
 
+    public function export(Request $request): StreamedResponse
+    {
+        $filters = $request->validate([
+            'product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'type' => ['nullable', 'in:entry,exit'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+
+        $movements = DB::table('inventory_movements as movements')
+            ->leftJoin('products', 'products.id', '=', 'movements.product_id')
+            ->when($filters['product_id'] ?? null, fn ($query, $productId) => $query->where('movements.product_id', $productId))
+            ->when($filters['type'] ?? null, fn ($query, $type) => $query->where('movements.type', $type))
+            ->when($filters['from'] ?? null, fn ($query, $date) => $query->where(
+                'movements.created_at',
+                '>=',
+                Carbon::parse($date)->startOfDay()
+            ))
+            ->when($filters['to'] ?? null, fn ($query, $date) => $query->where(
+                'movements.created_at',
+                '<=',
+                Carbon::parse($date)->endOfDay()
+            ))
+            ->orderByDesc('movements.created_at')
+            ->orderByDesc('movements.id')
+            ->select([
+                'movements.created_at',
+                'products.sku',
+                'products.name as product_name',
+                'products.category',
+                'movements.type',
+                'movements.quantity',
+                'movements.stock_before',
+                'movements.stock_after',
+                'movements.notes',
+                'movements.created_by',
+            ]);
+
+        return response()->streamDownload(function () use ($movements): void {
+            $stream = fopen('php://output', 'wb');
+
+            if ($stream === false) {
+                return;
+            }
+
+            // UTF-8 BOM and semicolon delimiter support common Spanish Excel settings.
+            fwrite($stream, "\xEF\xBB\xBF");
+
+            fputcsv($stream, [
+                'Fecha y hora',
+                'SKU',
+                'Producto',
+                'Categoría',
+                'Tipo de movimiento',
+                'Cantidad',
+                'Saldo anterior',
+                'Saldo posterior',
+                'Motivo / observación',
+                'Responsable',
+            ], ';', '"', '');
+
+            foreach ($movements->cursor() as $movement) {
+                fputcsv($stream, [
+                    Carbon::parse($movement->created_at)->format('d/m/Y H:i'),
+                    $this->safeCsvText($movement->sku),
+                    $this->safeCsvText($movement->product_name),
+                    $this->safeCsvText($movement->category),
+                    $movement->type === 'entry' ? 'Entrada' : 'Salida',
+                    (int) $movement->quantity,
+                    $movement->stock_before === null ? 'No disponible' : (int) $movement->stock_before,
+                    $movement->stock_after === null ? 'No disponible' : (int) $movement->stock_after,
+                    $this->safeCsvText($movement->notes),
+                    $this->safeCsvText($movement->created_by ?: 'Histórico anterior'),
+                ], ';', '"', '');
+            }
+
+            fclose($stream);
+        }, 'movimientos-inventario-wm.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function safeCsvText(?string $value): string
+    {
+        $value = (string) ($value ?? '');
+
+        // Prevent spreadsheet formula execution in text imported from users.
+        if (preg_match('/^[\x00-\x20]*[=+@-]/', $value) === 1) {
+            return "'".$value;
+        }
+
+        return $value;
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -84,13 +181,13 @@ class InventoryMovementController extends Controller
                 'stock_after' => $stockAfter,
             ]);
 
-            if (!$movement->save()) {
+            if (! $movement->save()) {
                 throw new RuntimeException('No se pudo registrar el movimiento de inventario.');
             }
 
             $product->stock = $stockAfter;
 
-            if (!$product->save()) {
+            if (! $product->save()) {
                 throw new RuntimeException('No se pudo actualizar las existencias del producto.');
             }
 

@@ -16,7 +16,7 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 - Bitácora de auditoría, disponible solo para administradores, que conserva quién creó, modificó o eliminó cada ficha de producto y registra los valores anteriores y nuevos de los campos modificados. Las existencias se siguen auditando por separado mediante el historial de movimientos.
 - Validación para impedir salidas superiores a las existencias disponibles.
 - Alertas de stock bajo y plan de reposición sugerido: lista productos en el mínimo o por debajo, calcula las unidades necesarias para volver al mínimo configurado y estima su costo con el precio de compra actual. Es una referencia informativa, no una orden de compra automática.
-- Historial completo con filtros por producto, tipo y fecha; cada movimiento nuevo conserva el usuario responsable, el saldo anterior y el saldo posterior.
+- Historial completo con filtros por producto, tipo y fecha; cada movimiento nuevo conserva el usuario responsable, el saldo anterior y el saldo posterior. La consulta permite descargar el resultado filtrado en CSV compatible con Excel, con codificación UTF-8, separador regional y protección frente a fórmulas en campos de texto.
 - La existencia inicial también queda trazada como un movimiento de saldo cero al stock inicial. Los movimientos históricos anteriores a esta mejora muestran sus saldos como no disponibles, sin inventar valores retrospectivos.
 - Reportes con valoración actual del inventario al costo y a precio potencial de venta, alertas de stock bajo, distribución por categoría y análisis de rotación por producto. El análisis de entradas y salidas usa por defecto los últimos 30 días y permite seleccionar otro periodo; incluye productos sin salidas para facilitar su revisión. La exportación Excel contiene la ficha completa del inventario actual en formato corporativo.
 - Órdenes de compra para administradores: registra proveedor, referencia, productos, cantidades y costo unitario acordado. Crear una orden no modifica las existencias.
@@ -133,7 +133,7 @@ Con las dependencias y extensiones instaladas, ejecuta:
 composer validate --strict
 composer audit --locked
 php artisan test
-vendor/bin/pint --test app/Http/Middleware/SecurityHeaders.php tests/Feature/InventoryDatabaseIntegrityTest.php app/Http/Controllers/PurchaseOrderController.php app/Models/PurchaseOrder.php database/migrations/2026_12_04_000001_create_purchase_orders_tables.php database/migrations/2026_12_04_000003_enforce_purchase_order_integrity.php database/migrations/2026_12_04_000004_create_purchase_order_receipts.php app/Models/PurchaseOrderReceipt.php app/Models/PurchaseOrderReceiptItem.php tests/Feature/PurchaseOrderTest.php tests/Feature/PurchaseOrderReportingTest.php
+vendor/bin/pint --test app/Http/Middleware/SecurityHeaders.php tests/Feature/InventoryDatabaseIntegrityTest.php app/Http/Controllers/PurchaseOrderController.php app/Models/PurchaseOrder.php database/migrations/2026_12_04_000001_create_purchase_orders_tables.php database/migrations/2026_12_04_000003_enforce_purchase_order_integrity.php database/migrations/2026_12_04_000004_create_purchase_order_receipts.php app/Models/PurchaseOrderReceipt.php app/Models/PurchaseOrderReceiptItem.php tests/Feature/PurchaseOrderTest.php tests/Feature/PurchaseOrderReportingTest.php app/Http/Controllers/InventoryMovementController.php tests/Feature/MovementHistoryTest.php
 ```
 
 - `composer validate --strict` comprueba la configuración de dependencias.
