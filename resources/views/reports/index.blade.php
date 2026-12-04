@@ -15,7 +15,7 @@
         <div class="panel-heading-icon icon-orange">◷</div>
         <div><p class="eyebrow">Periodo de análisis</p><h2>Filtrar actividad</h2></div>
     </div>
-    <form method="GET" action="{{ route('reports.index') }}" class="report-period-filters">
+    <form method="GET" action="{{ route('reports.index') }}" class="report-period-filters grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-4">
         <label for="report-from">Desde
             <input class="wm-control" id="report-from" type="date" name="from" value="{{ $fromDate }}" required>
         </label>
@@ -30,23 +30,23 @@
     <p class="muted report-period-note text-wm-muted">El periodo afecta las entradas, salidas, rotación y recepciones de mercancía. Las existencias, alertas y compromisos pendientes son valores actuales; la venta potencial no equivale a utilidad neta. El Excel descarga el inventario completo actual.</p>
 </section>
 
-<section class="stats report-stats">
-    <article class="stat stat-value">
+<section class="stats report-stats grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <article class="stat stat-value min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10">
         <div class="stat-top"><span class="stat-label">Valor al costo</span><span class="stat-symbol">$</span></div>
         <div class="stat-content"><strong>&#36;{{ number_format($inventoryCost, 0, ',', '.') }}</strong></div>
         <div class="stat-foot"><span class="stat-line"></span> Costo de {{ number_format($totalUnits, 0, ',', '.') }} unidades actuales · COP</div>
     </article>
-    <article class="stat stat-products">
+    <article class="stat stat-products min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10">
         <div class="stat-top"><span class="stat-label">Valor potencial</span><span class="stat-symbol">↗</span></div>
         <div class="stat-content"><strong>&#36;{{ number_format($potentialSalesValue, 0, ',', '.') }}</strong></div>
         <div class="stat-foot"><span class="stat-line"></span> Venta potencial del stock · COP</div>
     </article>
-    <article class="stat stat-warning">
+    <article class="stat stat-warning min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10">
         <div class="stat-top"><span class="stat-label">Atención</span><span class="stat-symbol">!</span></div>
         <div class="stat-content"><strong>{{ $lowStockCount }}</strong><span>de {{ $totalProducts }} productos</span></div>
         <div class="stat-foot"><span class="stat-line"></span> En mínimo o por debajo</div>
     </article>
-    <article class="stat stat-units">
+    <article class="stat stat-units min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10">
         <div class="stat-top"><span class="stat-label">Salidas del periodo</span><span class="stat-symbol">−</span></div>
         <div class="stat-content"><strong>{{ number_format($totalExits, 0, ',', '.') }}</strong><span>unidades</span></div>
         <div class="stat-foot"><span class="stat-line"></span> Entradas: {{ number_format($totalEntries, 0, ',', '.') }} · {{ $fromDate }} al {{ $toDate }}</div>
@@ -61,7 +61,7 @@
             <p class="muted section-subtitle text-wm-muted">Seguimiento de mercancía recibida durante {{ $fromDate }} al {{ $toDate }}.</p>
         </div>
     </div>
-    <div class="purchase-analytics-summary">
+    <div class="purchase-analytics-summary grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <article>
             <span>Costo de mercancía recibida (COP)</span>
             <strong>&#36;{{ number_format($purchaseReceivedValue, 0, ',', '.') }}</strong>
@@ -80,7 +80,7 @@
         </article>
     </div>
     <p class="muted report-explainer text-wm-muted">Las compras recibidas se calculan según la fecha real de recepción y el costo acordado en cada orden. Las órdenes creadas usan su fecha de registro. Los compromisos pendientes corresponden a todas las órdenes abiertas actualmente, sin importar el periodo seleccionado.</p>
-    <div class="purchase-pending-summary">
+    <div class="purchase-pending-summary grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
             <span>Órdenes con unidades pendientes</span>
             <strong>{{ number_format($pendingPurchaseOrderCount, 0, ',', '.') }}</strong>
@@ -216,7 +216,7 @@
         </div>
     </div>
 
-    <div class="replenishment-summary">
+    <div class="replenishment-summary grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
             <span>Productos en alerta</span>
             <strong>{{ number_format($replenishmentProductCount, 0, ',', '.') }}</strong>
