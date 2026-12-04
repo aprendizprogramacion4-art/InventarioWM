@@ -349,3 +349,35 @@
         @apply outline-2 outline-offset-2 outline-wm-orange;
     }
 }
+
+
+@layer components {
+    /* Keep active navigation and accented sections readable above legacy selectors. */
+    body.app-shell .nav-link[aria-current="page"] {
+        @apply border-wm-border bg-wm-panel-hover text-wm-text;
+    }
+
+    body.app-shell .nav-link:hover {
+        @apply border-wm-border bg-wm-panel-soft text-wm-text;
+    }
+
+    body.app-shell .panel-create {
+        @apply border-t-2 border-t-wm-orange;
+    }
+
+    body.app-shell .panel-movement {
+        @apply border-t-2 border-t-wm-orange/70;
+    }
+
+    body.app-shell .stat-warning.has-alert {
+        @apply border-amber-500/30 bg-amber-950/20;
+    }
+
+    body.app-shell .stat-warning.has-alert .stat-content strong {
+        @apply text-amber-200;
+    }
+
+    body.app-shell .stat-value {
+        @apply border-t-wm-orange;
+    }
+}
