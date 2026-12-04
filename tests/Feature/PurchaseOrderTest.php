@@ -39,6 +39,112 @@ class PurchaseOrderTest extends TestCase
         $this->assertDatabaseCount('inventory_movements', 0);
     }
 
+    public function test_admin_can_filter_purchase_orders_by_supplier_status_reference_and_dates(): void
+    {
+        $selectedOrder = $this->order(quantity: 10);
+        $selectedOrder->update(['reference' => 'OC-FILTER-2026']);
+
+        $otherOrder = $this->order(quantity: 5);
+        $otherOrder->update(['reference' => 'OC-OTHER-2026']);
+
+        $item = $selectedOrder->items()->first();
+
+        $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
+            ->post(route('purchases.receive', $selectedOrder), [
+                'received' => [$item->id => 2],
+            ])
+            ->assertRedirect(route('purchases.show', $selectedOrder));
+
+        $response = $this->get(route('purchases.index', [
+            'supplier_id' => $selectedOrder->supplier_id,
+            'status' => 'partially_received',
+            'reference' => 'FILTER',
+            'from' => now()->toDateString(),
+            'to' => now()->toDateString(),
+        ]))
+            ->assertOk()
+            ->assertSee('OC-FILTER-2026')
+            ->assertDontSee('OC-OTHER-2026')
+            ->assertViewHas('orders', fn ($orders): bool => $orders->total() === 1)
+            ->assertViewHas('filters', fn ($filters): bool => $filters['status'] === 'partially_received'
+                && $filters['reference'] === 'FILTER');
+    }
+
+    public function test_admin_can_export_filtered_purchase_order_lines_as_excel_friendly_csv(): void
+    {
+        $supplier = Supplier::create([
+            'name' => '=HYPERLINK("https://example.com","Proveedor"); Central',
+        ]);
+        $product = $this->product();
+        $product->name = 'Café & azúcar';
+        $product->category = 'Bebidas';
+        $product->save();
+
+        $order = PurchaseOrder::create([
+            'supplier_id' => $supplier->id,
+            'status' => 'pending',
+            'reference' => 'OC-CSV-90',
+            'notes' => 'Entrega; revisar "empaque"',
+            'created_by' => 'admin',
+        ]);
+        $item = $order->items()->create([
+            'product_id' => $product->id,
+            'quantity' => 8,
+            'quantity_received' => 0,
+            'unit_cost' => 2400,
+        ]);
+
+        $otherOrder = $this->order(quantity: 3);
+        $otherOrder->update(['reference' => 'OC-NO-EXPORT']);
+
+        $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
+            ->post(route('purchases.receive', $order), [
+                'received' => [$item->id => 3],
+            ])
+            ->assertRedirect(route('purchases.show', $order));
+
+        $response = $this->get(route('purchases.export', [
+            'supplier_id' => $supplier->id,
+            'status' => 'partially_received',
+            'reference' => 'OC-CSV',
+            'from' => now()->toDateString(),
+            'to' => now()->toDateString(),
+        ]))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8')
+            ->assertHeader('content-disposition', 'attachment; filename=ordenes-compra-inventario-wm.csv');
+
+        $content = $response->streamedContent();
+
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
+        $this->assertStringNotContainsString('OC-NO-EXPORT', $content);
+
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, substr($content, 3));
+        rewind($stream);
+
+        $headers = fgetcsv($stream, null, ';', '"', '');
+        $row = fgetcsv($stream, null, ';', '"', '');
+
+        fclose($stream);
+
+        $this->assertSame('Orden', $headers[0]);
+        $this->assertSame('Proveedor', $headers[2]);
+        $this->assertSame('Unidades pendientes', $headers[11]);
+        $this->assertSame('Subtotal solicitado (COP)', $headers[13]);
+        $this->assertSame((string) $order->id, (string) $row[0]);
+        $this->assertSame('OC-CSV-90', $row[1]);
+        $this->assertSame("'=HYPERLINK(\"https://example.com\",\"Proveedor\"); Central", $row[2]);
+        $this->assertSame('Parcialmente recibida', $row[4]);
+        $this->assertSame('Café & azúcar', $row[7]);
+        $this->assertSame('8', (string) $row[9]);
+        $this->assertSame('3', (string) $row[10]);
+        $this->assertSame('5', (string) $row[11]);
+        $this->assertSame('2400.00', $row[12]);
+        $this->assertSame('19200.00', $row[13]);
+        $this->assertSame('Entrega; revisar "empaque"', $row[14]);
+    }
+
     public function test_admin_can_receive_a_partial_purchase_and_stock_is_updated(): void
     {
         $order = $this->order(quantity: 10);
@@ -120,6 +226,8 @@ class PurchaseOrderTest extends TestCase
             'inventory_user_id' => $employee->id,
             'inventory_auth_version' => $employee->auth_version,
         ])->get(route('purchases.index'))->assertForbidden();
+
+        $this->get(route('purchases.export'))->assertForbidden();
     }
 
     public function test_zero_quantity_receipt_is_rejected_without_changes(): void
