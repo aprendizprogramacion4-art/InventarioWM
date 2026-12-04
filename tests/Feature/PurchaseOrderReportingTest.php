@@ -7,8 +7,8 @@ use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class PurchaseOrderReportingTest extends TestCase
@@ -151,28 +151,28 @@ class PurchaseOrderReportingTest extends TestCase
             ])
             ->assertRedirect();
 
-        $receiptId = (int) \Illuminate\Support\Facades\DB::table('purchase_order_receipts')
+        $receiptId = (int) DB::table('purchase_order_receipts')
             ->where('purchase_order_id', $order->id)
             ->value('id');
-        $receiptItemId = (int) \Illuminate\Support\Facades\DB::table('purchase_order_receipt_items')
+        $receiptItemId = (int) DB::table('purchase_order_receipt_items')
             ->where('purchase_order_item_id', $item->id)
             ->value('id');
 
         try {
-            \Illuminate\Support\Facades\DB::table('purchase_order_receipt_items')
+            DB::table('purchase_order_receipt_items')
                 ->where('id', $receiptItemId)
                 ->update(['quantity' => 2]);
             $this->fail('La base de datos debe impedir modificar un detalle histórico.');
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             $this->assertStringContainsString('inalterables', $exception->getMessage());
         }
 
         try {
-            \Illuminate\Support\Facades\DB::table('purchase_order_receipts')
+            DB::table('purchase_order_receipts')
                 ->where('id', $receiptId)
                 ->delete();
             $this->fail('La base de datos debe impedir eliminar una recepción histórica.');
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             $this->assertStringContainsString('no se puede eliminar', $exception->getMessage());
         }
 
