@@ -11,11 +11,21 @@
         <div class="panel-heading mb-5 flex items-center gap-3"><div class="panel-heading-icon">＋</div><div><p class="eyebrow">Nuevo registro</p><h2>Registrar proveedor</h2></div></div>
         <form method="POST" action="{{ route('suppliers.store') }}" class="form-stack grid gap-4">
             @csrf
-            <label>Nombre del proveedor<input class="wm-control" name="name" value="{{ old('name') }}" maxlength="150" required></label>
-            <label>Persona de contacto<input class="wm-control" name="contact_name" value="{{ old('contact_name') }}" maxlength="120"></label>
-            <label>Teléfono<input class="wm-control" name="phone" value="{{ old('phone') }}" maxlength="40"></label>
-            <label>Correo electrónico<input class="wm-control" type="email" name="email" value="{{ old('email') }}" maxlength="150"></label>
-            <label>Dirección<input class="wm-control" name="address" value="{{ old('address') }}" maxlength="255"></label>
+            <x-wm.field label="Nombre del proveedor" for="supplier-name" :required="true" :error="$errors->first('name')">
+                <input class="wm-control" id="supplier-name" name="name" value="{{ old('name') }}" maxlength="150" required @if ($errors->has('name')) aria-invalid="true" aria-describedby="supplier-name-error" @endif>
+            </x-wm.field>
+            <x-wm.field label="Persona de contacto" for="supplier-contact" :error="$errors->first('contact_name')">
+                <input class="wm-control" id="supplier-contact" name="contact_name" value="{{ old('contact_name') }}" maxlength="120" @if ($errors->has('contact_name')) aria-invalid="true" aria-describedby="supplier-contact-error" @endif>
+            </x-wm.field>
+            <x-wm.field label="Teléfono" for="supplier-phone" :error="$errors->first('phone')">
+                <input class="wm-control" id="supplier-phone" name="phone" value="{{ old('phone') }}" maxlength="40" @if ($errors->has('phone')) aria-invalid="true" aria-describedby="supplier-phone-error" @endif>
+            </x-wm.field>
+            <x-wm.field label="Correo electrónico" for="supplier-email" :error="$errors->first('email')">
+                <input class="wm-control" id="supplier-email" type="email" name="email" value="{{ old('email') }}" maxlength="150" @if ($errors->has('email')) aria-invalid="true" aria-describedby="supplier-email-error" @endif>
+            </x-wm.field>
+            <x-wm.field label="Dirección" for="supplier-address" :error="$errors->first('address')">
+                <input class="wm-control" id="supplier-address" name="address" value="{{ old('address') }}" maxlength="255" @if ($errors->has('address')) aria-invalid="true" aria-describedby="supplier-address-error" @endif>
+            </x-wm.field>
             <x-wm.button type="submit" variant="dark">Guardar proveedor</x-wm.button>
         </form>
     </x-wm.panel>
