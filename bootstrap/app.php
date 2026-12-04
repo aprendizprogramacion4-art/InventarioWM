@@ -29,7 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         // Apply baseline security headers to every web and health response.
-        $middleware->append(App\\Http\\Middleware\\SecurityHeaders::class);
+        $middleware->append(App\Http\Middleware\SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Laravel registra el manejo estándar de excepciones.
