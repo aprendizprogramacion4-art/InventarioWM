@@ -21,26 +21,21 @@
     <form method="POST" action="{{ route('suppliers.update', $supplier) }}" class="form-grid edit-form grid grid-cols-1 gap-4 sm:grid-cols-2">
         @csrf
         @method('PUT')
-        <label>
-            Nombre del proveedor
-            <input class="wm-control" name="name" value="{{ old('name', $supplier->name) }}" maxlength="150" required>
-        </label>
-        <label>
-            Persona de contacto
-            <input class="wm-control" name="contact_name" value="{{ old('contact_name', $supplier->contact_name) }}" maxlength="120">
-        </label>
-        <label>
-            Teléfono
-            <input class="wm-control" name="phone" value="{{ old('phone', $supplier->phone) }}" maxlength="40">
-        </label>
-        <label>
-            Correo electrónico
-            <input class="wm-control" type="email" name="email" value="{{ old('email', $supplier->email) }}" maxlength="150">
-        </label>
-        <label>
-            Dirección
-            <input class="wm-control" name="address" value="{{ old('address', $supplier->address) }}" maxlength="255">
-        </label>
+        <x-wm.field label="Nombre del proveedor" for="edit-supplier-name" :required="true" :error="$errors->first('name')">
+            <input class="wm-control" id="edit-supplier-name" name="name" value="{{ old('name', $supplier->name) }}" maxlength="150" required @if ($errors->has('name')) aria-invalid="true" aria-describedby="edit-supplier-name-error" @endif>
+        </x-wm.field>
+        <x-wm.field label="Persona de contacto" for="edit-supplier-contact" :error="$errors->first('contact_name')">
+            <input class="wm-control" id="edit-supplier-contact" name="contact_name" value="{{ old('contact_name', $supplier->contact_name) }}" maxlength="120" @if ($errors->has('contact_name')) aria-invalid="true" aria-describedby="edit-supplier-contact-error" @endif>
+        </x-wm.field>
+        <x-wm.field label="Teléfono" for="edit-supplier-phone" :error="$errors->first('phone')">
+            <input class="wm-control" id="edit-supplier-phone" name="phone" value="{{ old('phone', $supplier->phone) }}" maxlength="40" @if ($errors->has('phone')) aria-invalid="true" aria-describedby="edit-supplier-phone-error" @endif>
+        </x-wm.field>
+        <x-wm.field label="Correo electrónico" for="edit-supplier-email" :error="$errors->first('email')">
+            <input class="wm-control" id="edit-supplier-email" type="email" name="email" value="{{ old('email', $supplier->email) }}" maxlength="150" @if ($errors->has('email')) aria-invalid="true" aria-describedby="edit-supplier-email-error" @endif>
+        </x-wm.field>
+        <x-wm.field label="Dirección" for="edit-supplier-address" :error="$errors->first('address')">
+            <input class="wm-control" id="edit-supplier-address" name="address" value="{{ old('address', $supplier->address) }}" maxlength="255" @if ($errors->has('address')) aria-invalid="true" aria-describedby="edit-supplier-address-error" @endif>
+        </x-wm.field>
         <div class="stock-note rounded-xl border border-wm-border bg-wm-panel-soft p-4">
             <span>Productos asociados</span>
             <strong>{{ $productsCount }} <small>productos</small></strong>
