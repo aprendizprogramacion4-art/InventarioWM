@@ -72,3 +72,17 @@ Los formularios utilizan controles compartidos, las cuadrículas se adaptan de u
 
 No se cambiaron rutas, nombres de campos, métodos HTTP, validaciones, controladores, modelos, consultas, permisos ni estructura de SQLite.
 main
+
+## Componentes Blade reutilizables — primera etapa
+
+Se incorpora el componente anónimo `<x-wm.button>` para unificar las acciones de la interfaz sin repetir clases ni perder atributos HTML.
+
+- Variantes disponibles: `dark`, `orange`, `outline` y `quiet`.
+- Tamaños disponibles: `sm`, `md` y `lg`.
+- Con `href` renderiza un enlace; sin `href` renderiza un botón.
+- El botón utiliza `type="button"` por defecto para evitar envíos accidentales. Los formularios indican explícitamente `type="submit"`.
+- Conserva atributos adicionales como `aria-label`, `title`, `disabled` y `data-*`, y permite combinar clases específicas.
+
+La primera migración se aplica a las acciones de categorías, proveedores y usuarios. Las pruebas `WmButtonComponentTest` verifican la semántica del elemento, variantes, atributos, clases adicionales y valores seguros por defecto.
+
+No se modificaron rutas, controladores, permisos, validaciones, campos enviados ni tablas de base de datos.
