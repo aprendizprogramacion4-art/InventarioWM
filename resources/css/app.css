@@ -381,3 +381,26 @@
         @apply border-t-wm-orange;
     }
 }
+
+/* Reusable field wrapper with accessible help and validation messages. */
+@layer components {
+    .app-shell .wm-field {
+        @apply min-w-0;
+    }
+
+    .app-shell .wm-field .field-label {
+        @apply block text-sm font-semibold leading-5 text-wm-text-soft;
+    }
+
+    .app-shell .wm-field .field-required {
+        @apply ml-1 text-wm-orange-strong;
+    }
+
+    .app-shell .wm-field .field-hint {
+        @apply text-xs leading-5 text-wm-muted;
+    }
+
+    .app-shell .wm-field .field-error {
+        @apply text-xs leading-5 text-rose-300;
+    }
+}
