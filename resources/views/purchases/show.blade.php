@@ -14,6 +14,41 @@
     </table></div>
     <div class="section-heading"><div><p class="eyebrow">Total solicitado</p><h2>&#36;{{ number_format($order->items->sum(fn ($item) => $item->quantity * (float) $item->unit_cost), 2, ',', '.') }} COP</h2></div></div>
 </section>
+
+<section class="panel panel-table purchase-history-panel">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Trazabilidad / Recepciones</p>
+            <h2>Historial de mercancía recibida</h2>
+            <p class="muted section-subtitle">Cada recepción conserva su fecha, responsable, cantidades y costo acordado.</p>
+        </div>
+    </div>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr><th>Fecha y hora</th><th>Responsable</th><th>Productos recibidos</th><th>Unidades</th><th>Valor recibido (COP)</th></tr>
+            </thead>
+            <tbody>
+                @forelse ($order->receipts as $receipt)
+                    <tr>
+                        <td>{{ $receipt->received_at?->format('d/m/Y H:i') }}</td>
+                        <td>{{ $receipt->received_by }}</td>
+                        <td>
+                            @foreach ($receipt->items as $receivedItem)
+                                <div>{{ $receivedItem->purchaseOrderItem->product->name }} · {{ number_format($receivedItem->quantity, 0, ',', '.') }}</div>
+                            @endforeach
+                        </td>
+                        <td>{{ number_format((int) $receipt->items->sum('quantity'), 0, ',', '.') }}</td>
+                        <td>&#36;{{ number_format((float) $receipt->items->sum(fn ($line) => $line->quantity * (float) $line->unit_cost), 0, ',', '.') }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="empty">Todavía no se han registrado recepciones para esta orden.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</section>
+
 @if ($order->status !== 'received')
 <section class="panel panel-form">
     <div class="panel-heading"><div class="panel-heading-icon icon-orange">＋</div><div><p class="eyebrow">Entrada de mercancía</p><h2>Registrar recepción</h2></div></div>

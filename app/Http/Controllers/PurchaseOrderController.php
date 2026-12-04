@@ -6,6 +6,7 @@ use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\ProductAudit;
 use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderReceipt;
 use App\Models\Supplier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -86,7 +87,7 @@ class PurchaseOrderController extends Controller
 
     public function show(PurchaseOrder $purchase): View
     {
-        $purchase->load(['supplier', 'items.product']);
+        $purchase->load(['supplier', 'items.product', 'receipts.items.purchaseOrderItem.product']);
 
         return view('purchases.show', ['order' => $purchase]);
     }
@@ -115,6 +116,24 @@ class PurchaseOrderController extends Controller
 
             $order->load('items');
             $actor = (string) session('inventory_username', config('inventory.admin_username', 'admin'));
+            $receiptAt = now();
+            $requestedItems = $order->items->filter(
+                fn ($item): bool => (int) ($data['received'][$item->id] ?? 0) > 0
+            );
+
+            if ($requestedItems->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'received' => 'Indica al menos una cantidad mayor que cero para registrar la recepción.',
+                ]);
+            }
+
+            // Store each receipt as a separate, immutable event. This makes
+            // date-based purchase reports accurate even for partial receipts.
+            $receipt = PurchaseOrderReceipt::create([
+                'purchase_order_id' => $order->id,
+                'received_by' => $actor,
+                'received_at' => $receiptAt,
+            ]);
             $receivedSomething = false;
 
             foreach ($order->items as $item) {
@@ -185,6 +204,8 @@ class PurchaseOrderController extends Controller
                     'notes' => 'Recepción de orden de compra #'.$order->id.($order->reference ? ' · '.$order->reference : ''),
                     'created_by' => $actor,
                 ]);
+                $movement->created_at = $receiptAt;
+                $movement->updated_at = $receiptAt;
 
                 if (! $movement->save()) {
                     throw new RuntimeException('No se pudo registrar el movimiento de recepción.');
@@ -207,6 +228,12 @@ class PurchaseOrderController extends Controller
                         'changed_by' => $actor,
                     ]);
                 }
+
+                $receipt->items()->create([
+                    'purchase_order_item_id' => $item->id,
+                    'quantity' => $quantity,
+                    'unit_cost' => $item->unit_cost,
+                ]);
 
                 $receivedSomething = true;
             }

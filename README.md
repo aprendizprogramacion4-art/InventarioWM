@@ -21,6 +21,8 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 - Reportes con valoración actual del inventario al costo y a precio potencial de venta, alertas de stock bajo, distribución por categoría y análisis de rotación por producto. El análisis de entradas y salidas usa por defecto los últimos 30 días y permite seleccionar otro periodo; incluye productos sin salidas para facilitar su revisión. La exportación Excel contiene la ficha completa del inventario actual en formato corporativo.
 - Órdenes de compra para administradores: registra proveedor, referencia, productos, cantidades y costo unitario acordado. Crear una orden no modifica las existencias.
 - Recepción parcial o total: cada recepción actualiza el stock de forma transaccional, crea el movimiento de entrada con usuario responsable y conserva el costo unitario. Los cambios del costo de compra quedan registrados en la bitácora de auditoría del producto.
+- Historial inalterable de recepciones: cada entrega parcial o total conserva fecha, responsable, cantidades y costo unitario en un registro independiente, para que los reportes no confundan la fecha de creación de la orden con la llegada real de la mercancía.
+- Analítica de abastecimiento: los reportes resumen costo y unidades recibidas por periodo, órdenes creadas, compromisos pendientes actuales y proveedores con mayor valor recibido. Los pendientes son una fotografía actual y no dependen del filtro de fechas.
 - Protección de órdenes de compra en SQLite: valida cantidades solicitadas y recibidas, impide saldos recibidos superiores al pedido, deriva el estado de la orden desde sus líneas y conserva el historial después de una recepción. No se pueden eliminar productos o proveedores vinculados a órdenes históricas.
 - Copias de seguridad manuales de SQLite con verificación de integridad y rotación configurable de archivos antiguos.
 - Cabeceras HTTP de seguridad en las respuestas: protección contra MIME sniffing, integración en marcos externos, control de referencias y restricción de permisos del navegador. HSTS se activa únicamente cuando la solicitud llega por HTTPS.
@@ -131,7 +133,7 @@ Con las dependencias y extensiones instaladas, ejecuta:
 composer validate --strict
 composer audit --locked
 php artisan test
-vendor/bin/pint --test app/Http/Middleware/SecurityHeaders.php tests/Feature/InventoryDatabaseIntegrityTest.php app/Http/Controllers/PurchaseOrderController.php database/migrations/2026_12_04_000001_create_purchase_orders_tables.php database/migrations/2026_12_04_000003_enforce_purchase_order_integrity.php tests/Feature/PurchaseOrderTest.php
+vendor/bin/pint --test app/Http/Middleware/SecurityHeaders.php tests/Feature/InventoryDatabaseIntegrityTest.php app/Http/Controllers/PurchaseOrderController.php app/Models/PurchaseOrder.php database/migrations/2026_12_04_000001_create_purchase_orders_tables.php database/migrations/2026_12_04_000003_enforce_purchase_order_integrity.php database/migrations/2026_12_04_000004_create_purchase_order_receipts.php app/Models/PurchaseOrderReceipt.php app/Models/PurchaseOrderReceiptItem.php tests/Feature/PurchaseOrderTest.php tests/Feature/PurchaseOrderReportingTest.php
 ```
 
 - `composer validate --strict` comprueba la configuración de dependencias.

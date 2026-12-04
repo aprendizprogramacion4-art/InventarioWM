@@ -1759,3 +1759,77 @@ body.app-shell .replenishment-summary strong {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+/* Analítica de compras: costos recibidos por fecha y compromisos abiertos. */
+body.app-shell .purchase-analytics-panel {
+    border-top: 3px solid var(--ui-accent);
+}
+
+body.app-shell .purchase-analytics-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0;
+}
+
+body.app-shell .purchase-analytics-summary article,
+body.app-shell .purchase-pending-summary > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid #39473d;
+    border-radius: 8px;
+    background: #1c231f;
+}
+
+body.app-shell .purchase-analytics-summary span,
+body.app-shell .purchase-pending-summary span {
+    color: var(--ui-muted);
+    font: 500 9px/1.4 "DM Mono", monospace;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+body.app-shell .purchase-analytics-summary strong,
+body.app-shell .purchase-pending-summary strong {
+    color: var(--ui-text);
+    font: 800 20px/1.2 Manrope, sans-serif;
+    overflow-wrap: anywhere;
+}
+
+body.app-shell .purchase-pending-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+}
+
+body.app-shell .purchase-pending-summary > div {
+    background: #28231d;
+    border-color: #5b4938;
+}
+
+body.app-shell .purchase-pending-summary strong {
+    color: #ffb184;
+}
+
+body.app-shell .purchase-history-panel {
+    border-top: 3px solid var(--ui-accent);
+}
+
+@media (max-width: 1020px) {
+    body.app-shell .purchase-analytics-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 620px) {
+    body.app-shell .purchase-analytics-summary,
+    body.app-shell .purchase-pending-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

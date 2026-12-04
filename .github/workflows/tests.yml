@@ -42,7 +42,7 @@ jobs:
         run: composer install --prefer-dist --no-progress --no-interaction
 
       - name: Check PHP code style
-        run: vendor/bin/pint --test app/Http/Middleware/SecurityHeaders.php tests/Feature/InventoryDatabaseIntegrityTest.php app/Http/Controllers/PurchaseOrderController.php database/migrations/2026_12_04_000001_create_purchase_orders_tables.php database/migrations/2026_12_04_000003_enforce_purchase_order_integrity.php tests/Feature/PurchaseOrderTest.php
+        run: vendor/bin/pint --test app/Http/Middleware/SecurityHeaders.php tests/Feature/InventoryDatabaseIntegrityTest.php app/Http/Controllers/PurchaseOrderController.php app/Models/PurchaseOrder.php database/migrations/2026_12_04_000001_create_purchase_orders_tables.php database/migrations/2026_12_04_000003_enforce_purchase_order_integrity.php database/migrations/2026_12_04_000004_create_purchase_order_receipts.php app/Models/PurchaseOrderReceipt.php app/Models/PurchaseOrderReceiptItem.php tests/Feature/PurchaseOrderTest.php tests/Feature/PurchaseOrderReportingTest.php
 
       - name: Prepare test environment
         run: cp .env.example .env
