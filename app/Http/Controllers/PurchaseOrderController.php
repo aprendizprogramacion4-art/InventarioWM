@@ -8,24 +8,178 @@ use App\Models\ProductAudit;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderReceipt;
 use App\Models\Supplier;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PurchaseOrderController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $orders = PurchaseOrder::query()
+        $filters = $this->validatedFilters($request);
+
+        $orders = $this->applyOrderFilters(PurchaseOrder::query(), $filters)
             ->with('supplier:id,name')
             ->withCount('items')
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('purchases.index', ['orders' => $orders]);
+        return view('purchases.index', [
+            'orders' => $orders,
+            'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name']),
+            'filters' => $filters,
+        ]);
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $filters = $this->validatedFilters($request);
+
+        $lines = $this->applyOrderFilters(
+            DB::table('purchase_orders')
+                ->join('suppliers', 'suppliers.id', '=', 'purchase_orders.supplier_id')
+                ->join('purchase_order_items as items', 'items.purchase_order_id', '=', 'purchase_orders.id')
+                ->join('products', 'products.id', '=', 'items.product_id'),
+            $filters
+        )
+            ->select([
+                'purchase_orders.id as order_id',
+                'purchase_orders.reference',
+                'suppliers.name as supplier_name',
+                'purchase_orders.created_at',
+                'purchase_orders.status',
+                'purchase_orders.created_by',
+                'purchase_orders.notes',
+                'products.sku',
+                'products.name as product_name',
+                'products.category',
+                'items.quantity',
+                'items.quantity_received',
+                'items.unit_cost',
+            ])
+            ->orderByDesc('purchase_orders.created_at')
+            ->orderByDesc('purchase_orders.id')
+            ->orderBy('products.name');
+
+        return response()->streamDownload(function () use ($lines): void {
+            $stream = fopen('php://output', 'wb');
+
+            if ($stream === false) {
+                return;
+            }
+
+            // UTF-8 BOM and semicolon delimiter improve compatibility with Excel in Spanish locales.
+            fwrite($stream, "\xEF\xBB\xBF");
+
+            fputcsv($stream, [
+                'Orden',
+                'Referencia',
+                'Proveedor',
+                'Fecha de creación',
+                'Estado',
+                'Responsable',
+                'SKU',
+                'Producto',
+                'Categoría',
+                'Unidades solicitadas',
+                'Unidades recibidas',
+                'Unidades pendientes',
+                'Costo unitario (COP)',
+                'Subtotal solicitado (COP)',
+                'Observaciones',
+            ], ';', '"', '');
+
+            foreach ($lines->cursor() as $line) {
+                $quantity = (int) $line->quantity;
+                $received = (int) $line->quantity_received;
+                $unitCost = (float) $line->unit_cost;
+
+                fputcsv($stream, [
+                    (int) $line->order_id,
+                    $this->safeCsvText($line->reference),
+                    $this->safeCsvText($line->supplier_name),
+                    Carbon::parse($line->created_at)->format('d/m/Y H:i'),
+                    $this->statusLabel($line->status),
+                    $this->safeCsvText($line->created_by),
+                    $this->safeCsvText($line->sku),
+                    $this->safeCsvText($line->product_name),
+                    $this->safeCsvText($line->category),
+                    $quantity,
+                    $received,
+                    $quantity - $received,
+                    number_format($unitCost, 2, '.', ''),
+                    number_format($quantity * $unitCost, 2, '.', ''),
+                    $this->safeCsvText($line->notes),
+                ], ';', '"', '');
+            }
+
+            fclose($stream);
+        }, 'ordenes-compra-inventario-wm.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function validatedFilters(Request $request): array
+    {
+        $filters = $request->validate([
+            'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
+            'status' => ['nullable', 'in:pending,partially_received,received'],
+            'reference' => ['nullable', 'string', 'max:80'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+
+        $filters['reference'] = trim((string) ($filters['reference'] ?? ''));
+
+        return $filters;
+    }
+
+    private function applyOrderFilters($query, array $filters)
+    {
+        return $query
+            ->when($filters['supplier_id'] ?? null, fn ($builder, $supplierId) => $builder->where('purchase_orders.supplier_id', $supplierId))
+            ->when($filters['status'] ?? null, fn ($builder, $status) => $builder->where('purchase_orders.status', $status))
+            ->when(($filters['reference'] ?? '') !== '', fn ($builder) => $builder->where('purchase_orders.reference', 'like', '%'.$filters['reference'].'%'))
+            ->when($filters['from'] ?? null, fn ($builder, $date) => $builder->where(
+                'purchase_orders.created_at',
+                '>=',
+                Carbon::parse($date)->startOfDay()
+            ))
+            ->when($filters['to'] ?? null, fn ($builder, $date) => $builder->where(
+                'purchase_orders.created_at',
+                '<=',
+                Carbon::parse($date)->endOfDay()
+            ));
+    }
+
+    private function statusLabel(string $status): string
+    {
+        return match ($status) {
+            'pending' => 'Pendiente',
+            'partially_received' => 'Parcialmente recibida',
+            'received' => 'Recibida',
+            default => $status,
+        };
+    }
+
+    private function safeCsvText(?string $value): string
+    {
+        $value = (string) ($value ?? '');
+
+        // Do not allow imported text to be interpreted as a spreadsheet formula.
+        if (preg_match('/^[\\x00-\\x20]*[=+@-]/', $value) === 1) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 
     public function create(): View
