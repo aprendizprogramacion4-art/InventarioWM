@@ -27,6 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
                 Request::HEADER_X_FORWARDED_PORT |
                 Request::HEADER_X_FORWARDED_PROTO
         );
+
+        // Apply baseline security headers to every web and health response.
+        $middleware->append(App\\Http\\Middleware\\SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Laravel registra el manejo estándar de excepciones.
