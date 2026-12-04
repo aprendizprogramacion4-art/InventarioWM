@@ -3,7 +3,7 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div><p class="eyebrow font-mono tracking-[0.12em]">Administración / Catálogo</p><h1>Categorías</h1><p class="muted text-wm-muted">Organiza los productos con categorías consistentes.</p></div>
-    <a class="button button-outline wm-action" href="{{ route('dashboard') }}">Volver al inventario</a>
+    <x-wm.button href="{{ route('dashboard') }}" variant="outline">Volver al inventario</x-wm.button>
 </section>
 
 <div class="columns operation-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
@@ -13,7 +13,7 @@
             @csrf
             <label>Nombre<input class="wm-control" name="name" value="{{ old('name') }}" maxlength="100" required placeholder="Ej. Abarrotes"></label>
             <label>Descripción <span class="muted text-wm-muted">(opcional)</span><input class="wm-control" name="description" value="{{ old('description') }}" maxlength="255"></label>
-            <button class="button button-dark wm-action" type="submit">Guardar categoría</button>
+            <x-wm.button type="submit" variant="dark">Guardar categoría</x-wm.button>
         </form>
     </section>
 
