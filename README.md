@@ -35,6 +35,28 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 - Extensiones PHP: `pdo_sqlite`, `sqlite3`, `openssl`, `mbstring`, `tokenizer`, `xml`, `dom`, `xmlwriter`, `ctype`, `fileinfo` y `json`.
 - SQLite (incluido como extensión de PHP; no necesitas instalar un servidor de base de datos).
 - Composer 2 es necesario para instalar las dependencias después de clonar el repositorio. La carpeta `vendor/` no se versiona.
+- Node.js **20.19 o superior, o 22.12 o superior**, y npm para compilar los estilos de Tailwind CSS con Vite. Las dependencias del frontend se mantienen en `package.json`; `node_modules/` y los archivos compilados no se versionan.
+
+## Frontend: Tailwind CSS 4 y Vite
+
+La interfaz utiliza Tailwind CSS 4 como sistema de utilidades y Vite para generar los recursos estáticos. Se conserva la hoja de estilos existente como capa de componentes durante la adopción gradual, por lo que el diseño industrial oscuro de WM se mantiene y las pantallas actuales siguen siendo compatibles.
+
+Desde la carpeta raíz del proyecto, instala y compila los recursos:
+
+```bash
+npm install
+npm run build
+```
+
+Para trabajar con recarga automática de estilos, puedes iniciar Vite en otra terminal:
+
+```bash
+npm run dev
+```
+
+En GitHub Codespaces, el puerto 5173 debe estar disponible para el servidor de desarrollo. Si no necesitas recarga en caliente, utiliza `npm run build` y deja que Laravel sirva los recursos compilados. Para producción basta con ejecutar la compilación durante el despliegue; Node.js no necesita permanecer ejecutándose mientras se usa la aplicación.
+
+El layout usa los recursos de Vite cuando existe el manifiesto de compilación o el archivo de desarrollo. Si todavía no has instalado las dependencias, conserva como respaldo la hoja de estilos estática existente en `public/css/app.css`.
 
 ## Instalación en Windows con XAMPP
 
@@ -140,7 +162,7 @@ vendor/bin/pint --test app/Http/Middleware/SecurityHeaders.php tests/Feature/Inv
 - `php artisan test` ejecuta las pruebas Feature sobre SQLite en memoria; no modifica la base de datos local del proyecto.
 - `vendor/bin/pint --test` revisa el estilo del código PHP sin modificar archivos. Para aplicar correcciones de formato, ejecuta `vendor/bin/pint` y revisa después los cambios con Git.
 
-La integración continua valida la configuración de Composer, comprueba el estilo del código PHP, ejecuta las pruebas Feature y audita las dependencias bloqueadas. Estas comprobaciones se ejecutan en PHP 8.4 y 8.5.
+La integración continua compila el frontend con Node.js, Tailwind CSS y Vite, ejecuta la auditoría de dependencias npm y valida la configuración de Composer, comprueba el estilo del código PHP, ejecuta las pruebas Feature y audita las dependencias PHP. Estas comprobaciones se ejecutan en PHP 8.4 y 8.5.
 
 ## Estructura principal
 
@@ -158,12 +180,15 @@ InventarioWM/
 │   └── database.sqlite         # Base de datos local
 ├── docs/                       # Documentación del proyecto
 ├── legacy/flask/               # Prototipo anterior, conservado como referencia
-├── public/css/                 # Estilos de la interfaz
+├── public/css/                 # Estilos de compatibilidad de la interfaz
+├── resources/css/               # Entrada Tailwind CSS 4 y tema WM
 ├── resources/views/            # Vistas Blade
 ├── routes/                     # Rutas web y de consola
 ├── storage/                    # Archivos temporales y registros de Laravel
 ├── tests/                      # Pruebas automatizadas
 ├── .env.example                # Plantilla de configuración
+├── package.json                 # Dependencias y comandos del frontend
+├── vite.config.js               # Configuración de Vite y Tailwind
 ├── artisan
 └── composer.json
 ```
