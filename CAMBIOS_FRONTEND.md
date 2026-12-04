@@ -29,3 +29,12 @@ Se conservaron los nombres de rutas y los campos enviados por cada formulario. N
 ## Nota sobre la configuración local
 
 El archivo `.env` no se distribuye en este paquete porque contiene claves y datos privados. Conserva tu `.env` actual al copiar estos cambios sobre tu proyecto.
+
+
+## Incorporación de Tailwind CSS 4 y Vite
+
+La hoja de entrada del frontend ahora está en `resources/css/app.css`. Tailwind aporta utilidades, tokens de color y tipografía de la identidad WM y recetas reutilizables para superficies, controles y acciones.
+
+La hoja previa de `public/css/app.css` se importa temporalmente en la capa de componentes de Tailwind. Esto permite que las utilidades nuevas tengan prioridad cuando una vista se vaya modernizando, sin reemplazar de golpe los estilos que ya usa la aplicación.
+
+El layout carga el CSS compilado con `@vite` cuando está disponible y conserva una ruta alternativa al CSS estático. La lógica Blade, formularios, rutas, controladores, permisos y base SQLite no cambian con esta integración.

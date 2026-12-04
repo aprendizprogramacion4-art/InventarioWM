@@ -6,9 +6,13 @@
     <meta name="theme-color" content="#101312">
     <meta name="description" content="Inventario WM: una forma clara y sencilla de llevar el control de tu tienda.">
     <title>@yield('title', 'Inventario WM')</title>
-    <link rel="stylesheet" href="/css/app.css?v=purchase-order-filters-20261204-1">
+    @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
+        @vite('resources/css/app.css')
+    @else
+        <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=tailwind-vite-20261204-1">
+    @endif
 </head>
-<body class="@if (session('inventory_authenticated') || session('admin_authenticated')) app-shell @else auth-shell @endif">
+<body class="min-h-screen antialiased bg-wm-page text-wm-text @if (session('inventory_authenticated') || session('admin_authenticated')) app-shell @else auth-shell @endif">
     @if (session('inventory_authenticated') || session('admin_authenticated'))
         <header class="topbar">
             <div class="topbar-head">
@@ -79,7 +83,7 @@
         </header>
     @endif
 
-    <main class="container">
+    <main class="container mx-auto">
         @if (session('status'))
             <div class="notice" role="status"><span class="notice-mark" aria-hidden="true">✓</span><span>{{ session('status') }}</span></div>
         @endif
