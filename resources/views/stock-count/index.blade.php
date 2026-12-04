@@ -22,7 +22,7 @@
 
     <form method="POST" action="{{ route('stock-count.store') }}" class="form-grid stock-count-form grid grid-cols-1 gap-4 sm:grid-cols-2">
         @csrf
-        <label class="field-wide" for="stock-count-product-search">Producto
+        <x-wm.field class="field-wide" label="Producto" for="stock-count-product-search" :required="true" hint="Escribe al menos 2 caracteres y selecciona una sugerencia." :error="$errors->first('product_id')">
             <input class="wm-control"
                 id="stock-count-product-search"
                 name="product_search"
@@ -32,17 +32,17 @@
                 data-endpoint="{{ route('products.lookup') }}"
                 data-target="#stock-count-product-id"
                 data-list="#stock-count-product-options"
-                data-hint="#stock-count-product-hint"
+                data-hint="#stock-count-product-search-hint"
                 data-require-selection="true"
                 value="{{ $selectedProduct ? $selectedProduct->name.' · '.($selectedProduct->sku ?: 'Sin SKU').' ('.$selectedProduct->stock.' disponibles)' : old('product_search') }}"
                 placeholder="Busca por nombre o SKU…"
                 autocomplete="off"
                 required
+                @if ($errors->has('product_id')) aria-invalid="true" aria-describedby="stock-count-product-search-hint stock-count-product-search-error" @else aria-describedby="stock-count-product-search-hint" @endif
             >
             <input type="hidden" id="stock-count-product-id" name="product_id" value="{{ $selectedProduct?->id ?? old('product_id') }}">
             <datalist id="stock-count-product-options"></datalist>
-            <small class="muted text-wm-muted" id="stock-count-product-hint" aria-live="polite">Escribe al menos 2 caracteres y selecciona una sugerencia.</small>
-        </label>
+        </x-wm.field>
 
         @if ($selectedProduct)
             <div class="stock-count-current field-wide rounded-xl border border-wm-border bg-wm-panel-soft p-4">
@@ -52,13 +52,13 @@
             </div>
         @endif
 
-        <label for="stock-count-quantity">Cantidad física contada
-            <input class="wm-control" id="stock-count-quantity" type="number" name="stock_counted" value="{{ old('stock_counted') }}" min="0" max="1000000" step="1" required placeholder="Ej. 18">
-        </label>
+        <x-wm.field label="Cantidad física contada" for="stock-count-quantity" :required="true" :error="$errors->first('stock_counted')">
+            <input class="wm-control" id="stock-count-quantity" type="number" name="stock_counted" value="{{ old('stock_counted') }}" min="0" max="1000000" step="1" required placeholder="Ej. 18" @if ($errors->has('stock_counted')) aria-invalid="true" aria-describedby="stock-count-quantity-error" @endif>
+        </x-wm.field>
 
-        <label for="stock-count-notes">Observación (opcional)
-            <input class="wm-control" id="stock-count-notes" name="notes" value="{{ old('notes') }}" maxlength="450" placeholder="Ej. Conteo realizado en estantería">
-        </label>
+        <x-wm.field label="Observación (opcional)" for="stock-count-notes" :error="$errors->first('notes')">
+            <input class="wm-control" id="stock-count-notes" name="notes" value="{{ old('notes') }}" maxlength="450" placeholder="Ej. Conteo realizado en estantería" @if ($errors->has('notes')) aria-invalid="true" aria-describedby="stock-count-notes-error" @endif>
+        </x-wm.field>
 
         <button class="button button-orange wm-action" type="submit">Registrar conteo físico <span aria-hidden="true">↗</span></button>
     </form>
