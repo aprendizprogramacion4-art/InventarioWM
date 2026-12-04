@@ -58,6 +58,82 @@ class MovementHistoryTest extends TestCase
         $this->assertStringNotContainsString('Venta', $tableBody[1]);
     }
 
+    public function test_admin_can_export_filtered_movements_as_excel_friendly_csv(): void
+    {
+        $rice = $this->createProduct('Arroz');
+        $rice->sku = 'RICE-001';
+        $rice->save();
+
+        $milk = $this->createProduct('Leche');
+
+        InventoryMovement::create([
+            'product_id' => $rice->id,
+            'type' => 'entry',
+            'quantity' => 12,
+            'notes' => '=HYPERLINK("https://example.com","Abrir"); compra',
+            'created_by' => 'admin',
+            'stock_before' => 3,
+            'stock_after' => 15,
+        ]);
+        InventoryMovement::create([
+            'product_id' => $rice->id,
+            'type' => 'exit',
+            'quantity' => 2,
+            'notes' => 'Venta',
+            'created_by' => 'admin',
+            'stock_before' => 15,
+            'stock_after' => 13,
+        ]);
+        InventoryMovement::create([
+            'product_id' => $milk->id,
+            'type' => 'entry',
+            'quantity' => 8,
+            'notes' => 'Compra leche',
+            'created_by' => 'admin',
+        ]);
+
+        $response = $this->withSession(['admin_authenticated' => true])
+            ->get(route('movements.export', [
+                'product_id' => $rice->id,
+                'type' => 'entry',
+                'from' => now()->toDateString(),
+                'to' => now()->toDateString(),
+            ]))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8')
+            ->assertHeader('content-disposition', 'attachment; filename=movimientos-inventario-wm.csv');
+
+        $content = $response->getContent();
+
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
+        $this->assertStringContainsString('Fecha y hora;SKU;Producto;Categoría;Tipo de movimiento', $content);
+        $this->assertStringContainsString('RICE-001', $content);
+        $this->assertStringNotContainsString('Leche', $content);
+        $this->assertStringNotContainsString('Venta', $content);
+
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, substr($content, 3));
+        rewind($stream);
+
+        $headers = fgetcsv($stream, null, ';', '"', '');
+        $row = fgetcsv($stream, null, ';', '"', '');
+
+        fclose($stream);
+
+        $this->assertSame('Motivo / observación', $headers[8]);
+        $this->assertSame("'=HYPERLINK(\"https://example.com\",\"Abrir\"); compra", $row[8]);
+        $this->assertSame('Entrada', $row[4]);
+        $this->assertSame('12', (string) $row[5]);
+        $this->assertSame('3', (string) $row[6]);
+        $this->assertSame('15', (string) $row[7]);
+    }
+
+    public function test_guest_cannot_export_movement_history(): void
+    {
+        $this->get(route('movements.export'))
+            ->assertRedirect(route('login'));
+    }
+
     public function test_legacy_movements_without_balance_snapshots_remain_readable(): void
     {
         $product = $this->createProduct('Producto histórico');
