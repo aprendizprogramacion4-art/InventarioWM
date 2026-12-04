@@ -3,7 +3,7 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div><p class="eyebrow">Administración / Catálogo</p><h1>Proveedores</h1><p class="muted text-wm-muted">Centraliza los datos de contacto de quienes abastecen tu tienda.</p></div>
-    <a class="button button-outline wm-action" href="{{ route('dashboard') }}">Volver al inventario</a>
+    <x-wm.button href="{{ route('dashboard') }}" variant="outline">Volver al inventario</x-wm.button>
 </section>
 
 <div class="columns operation-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
@@ -16,7 +16,7 @@
             <label>Teléfono<input class="wm-control" name="phone" value="{{ old('phone') }}" maxlength="40"></label>
             <label>Correo electrónico<input class="wm-control" type="email" name="email" value="{{ old('email') }}" maxlength="150"></label>
             <label>Dirección<input class="wm-control" name="address" value="{{ old('address') }}" maxlength="255"></label>
-            <button class="button button-dark wm-action" type="submit">Guardar proveedor</button>
+            <x-wm.button type="submit" variant="dark">Guardar proveedor</x-wm.button>
         </form>
     </section>
 
