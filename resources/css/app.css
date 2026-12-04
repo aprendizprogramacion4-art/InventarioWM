@@ -1,0 +1,56 @@
+/*
+ * Inventario WM — Tailwind CSS 4
+ *
+ * The existing stylesheet is imported in the components layer while the
+ * interface is migrated incrementally. Tailwind utilities therefore remain
+ * able to override component styles without changing the current appearance.
+ */
+@import "tailwindcss";
+@import "../../public/css/app.css" layer(components);
+
+/* Source files containing Tailwind utility classes. */
+@source "../views/**/*.blade.php";
+@source "../js/**/*.js";
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
+@source "../../storage/framework/views/*.php";
+
+/* WM design tokens: charcoal surfaces, clear text and industrial orange. */
+@theme {
+    --font-sans: "DM Sans", "Segoe UI", sans-serif;
+    --font-display: Manrope, "Segoe UI", sans-serif;
+    --font-mono: "DM Mono", ui-monospace, monospace;
+
+    --color-wm-page: #101312;
+    --color-wm-panel: #191e1c;
+    --color-wm-panel-soft: #202724;
+    --color-wm-panel-hover: #28312b;
+    --color-wm-border: #354039;
+    --color-wm-border-strong: #48534b;
+    --color-wm-text: #eef1ed;
+    --color-wm-text-soft: #c3cbc4;
+    --color-wm-muted: #929c94;
+    --color-wm-orange: #ff783e;
+    --color-wm-orange-strong: #ff986b;
+    --color-wm-orange-soft: #39261f;
+    --color-wm-success: #91d7ad;
+    --color-wm-warning: #ffb27f;
+    --color-wm-danger: #ff9a8e;
+}
+
+/*
+ * Reusable Tailwind component recipes. Existing Blade classes continue to
+ * work; new and refactored screens can use these shared WM building blocks.
+ */
+@layer components {
+    .wm-surface {
+        @apply rounded-xl border border-wm-border bg-wm-panel shadow-sm;
+    }
+
+    .wm-control {
+        @apply min-h-11 w-full rounded-lg border border-wm-border bg-wm-panel-soft px-3 py-2 text-sm text-wm-text placeholder:text-wm-muted transition-colors focus:border-wm-orange focus:outline-none focus:ring-2 focus:ring-wm-orange/20;
+    }
+
+    .wm-action {
+        @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wm-orange;
+    }
+}
