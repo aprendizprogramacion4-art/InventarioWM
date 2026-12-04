@@ -4,9 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\InventoryMovement;
 use App\Models\Product;
+use App\Models\ProductAudit;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Tests\TestCase;
 
 class PurchaseOrderTest extends TestCase
