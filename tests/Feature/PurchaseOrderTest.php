@@ -1,0 +1,321 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\InventoryMovement;
+use App\Models\Product;
+use App\Models\ProductAudit;
+use App\Models\PurchaseOrder;
+use App\Models\Supplier;
+use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use RuntimeException;
+use Tests\TestCase;
+
+class PurchaseOrderTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_admin_can_create_a_purchase_order_without_changing_stock(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Uno']);
+        $product = $this->product();
+
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('purchases.store'), [
+                'supplier_id' => $supplier->id,
+                'reference' => 'OC-100',
+                'items' => [
+                    ['product_id' => $product->id, 'quantity' => 10, 'unit_cost' => 2400],
+                ],
+            ])->assertRedirect();
+
+        $this->assertDatabaseHas('purchase_orders', ['supplier_id' => $supplier->id, 'status' => 'pending', 'reference' => 'OC-100']);
+        $this->assertDatabaseHas('purchase_order_items', ['product_id' => $product->id, 'quantity' => 10, 'quantity_received' => 0, 'unit_cost' => 2400]);
+        $this->assertSame(4, $product->fresh()->stock);
+        $this->assertDatabaseCount('inventory_movements', 0);
+    }
+
+    public function test_admin_can_receive_a_partial_purchase_and_stock_is_updated(): void
+    {
+        $order = $this->order(quantity: 10);
+        $item = $order->items()->first();
+        $product = $item->product;
+
+        $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
+            ->post(route('purchases.receive', $order), ['received' => [$item->id => 4]])
+            ->assertRedirect(route('purchases.show', $order));
+
+        $this->assertSame(8, $product->fresh()->stock);
+        $this->assertSame(4, $item->fresh()->quantity_received);
+        $this->assertSame('partially_received', $order->fresh()->status);
+        $this->assertDatabaseHas('inventory_movements', [
+            'product_id' => $product->id,
+            'type' => 'entry',
+            'quantity' => 4,
+            'stock_before' => 4,
+            'stock_after' => 8,
+            'created_by' => 'admin',
+        ]);
+        $this->assertSame('2400.00', $product->fresh()->buy_price);
+
+        $audit = ProductAudit::query()
+            ->where('product_id', $product->id)
+            ->where('action', 'updated')
+            ->latest('id')
+            ->firstOrFail();
+
+        $this->assertSame('2000.00', $audit->changes['buy_price']['old']);
+        $this->assertSame('2400.00', $audit->changes['buy_price']['new']);
+    }
+
+    public function test_admin_can_finish_a_purchase_in_multiple_receipts(): void
+    {
+        $order = $this->order(quantity: 5);
+        $item = $order->items()->first();
+
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('purchases.receive', $order), ['received' => [$item->id => 2]])
+            ->assertRedirect();
+        $this->post(route('purchases.receive', $order), ['received' => [$item->id => 3]])
+            ->assertRedirect();
+
+        $this->assertSame('received', $order->fresh()->status);
+        $this->assertSame(5, $item->fresh()->quantity_received);
+        $this->assertSame(9, $item->product->fresh()->stock);
+        $this->assertDatabaseCount('inventory_movements', 2);
+    }
+
+    public function test_purchase_receipt_cannot_exceed_pending_quantity(): void
+    {
+        $order = $this->order(quantity: 3);
+        $item = $order->items()->first();
+
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('purchases.receive', $order), ['received' => [$item->id => 4]])
+            ->assertSessionHasErrors();
+
+        $this->assertSame(4, $item->product->fresh()->stock);
+        $this->assertSame(0, $item->fresh()->quantity_received);
+        $this->assertDatabaseCount('inventory_movements', 0);
+    }
+
+    public function test_employee_cannot_manage_purchase_orders(): void
+    {
+        $employee = User::create([
+            'name' => 'Empleado de compras',
+            'username' => 'employee.purchase',
+            'password' => Hash::make('ClaveSegura123'),
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+
+        $this->withSession([
+            'inventory_authenticated' => true,
+            'inventory_role' => 'employee',
+            'inventory_username' => $employee->username,
+            'inventory_user_id' => $employee->id,
+            'inventory_auth_version' => $employee->auth_version,
+        ])->get(route('purchases.index'))->assertForbidden();
+    }
+
+    public function test_zero_quantity_receipt_is_rejected_without_changes(): void
+    {
+        $order = $this->order(quantity: 5);
+        $item = $order->items()->first();
+
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('purchases.receive', $order), ['received' => [$item->id => 0]])
+            ->assertSessionHasErrors('received');
+
+        $this->assertSame(4, $item->product->fresh()->stock);
+        $this->assertSame(0, $item->fresh()->quantity_received);
+        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertDatabaseCount('inventory_movements', 0);
+    }
+
+    public function test_receipt_cannot_exceed_the_inventory_stock_limit(): void
+    {
+        $order = $this->order(quantity: 2, stock: 999999);
+        $item = $order->items()->first();
+
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('purchases.receive', $order), ['received' => [$item->id => 2]])
+            ->assertSessionHasErrors('received.'.$item->id);
+
+        $this->assertSame(999999, $item->product->fresh()->stock);
+        $this->assertSame(0, $item->fresh()->quantity_received);
+        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertDatabaseCount('inventory_movements', 0);
+    }
+
+    public function test_failed_movement_rolls_back_stock_and_received_quantity(): void
+    {
+        $order = $this->order(quantity: 5);
+        $item = $order->items()->first();
+
+        InventoryMovement::creating(static function (InventoryMovement $movement): bool {
+            return false;
+        });
+
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->withSession(['admin_authenticated' => true])
+                ->post(route('purchases.receive', $order), ['received' => [$item->id => 2]]);
+
+            $this->fail('La recepción debe revertirse cuando no se puede guardar su movimiento.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('No se pudo registrar el movimiento de recepción.', $exception->getMessage());
+        }
+
+        $this->assertSame(4, $item->product->fresh()->stock);
+        $this->assertSame(0, $item->fresh()->quantity_received);
+        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertDatabaseCount('inventory_movements', 0);
+        $this->assertDatabaseCount('product_audits', 0);
+    }
+
+    public function test_database_rejects_received_quantity_above_the_ordered_quantity(): void
+    {
+        $order = $this->order(quantity: 3);
+        $item = $order->items()->first();
+
+        try {
+            DB::table('purchase_order_items')
+                ->where('id', $item->id)
+                ->update(['quantity_received' => 4]);
+
+            $this->fail('La base de datos debe impedir recibir más unidades de las solicitadas.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('cantidades solicitadas', $exception->getMessage());
+        }
+
+        $this->assertSame(0, $item->fresh()->quantity_received);
+        $this->assertSame('pending', $order->fresh()->status);
+    }
+
+    public function test_received_purchase_history_cannot_be_deleted_from_the_database(): void
+    {
+        $order = $this->order(quantity: 2);
+        $item = $order->items()->first();
+
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('purchases.receive', $order), ['received' => [$item->id => 1]])
+            ->assertRedirect();
+
+        try {
+            DB::table('purchase_orders')->where('id', $order->id)->delete();
+
+            $this->fail('La base de datos debe preservar las órdenes con mercancía recibida.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('no se puede eliminar una orden con recepciones registradas', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('purchase_orders', ['id' => $order->id]);
+        $this->assertDatabaseHas('purchase_order_items', ['id' => $item->id, 'quantity_received' => 1]);
+    }
+
+    public function test_multi_line_order_status_tracks_all_pending_items(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Multilínea']);
+        $firstProduct = $this->product();
+        $secondProduct = $this->product();
+
+        $order = PurchaseOrder::create([
+            'supplier_id' => $supplier->id,
+            'status' => 'pending',
+            'created_by' => 'admin',
+        ]);
+
+        $firstItem = $order->items()->create([
+            'product_id' => $firstProduct->id,
+            'quantity' => 3,
+            'quantity_received' => 0,
+            'unit_cost' => 2400,
+        ]);
+        $secondItem = $order->items()->create([
+            'product_id' => $secondProduct->id,
+            'quantity' => 2,
+            'quantity_received' => 0,
+            'unit_cost' => 2500,
+        ]);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('purchases.receive', $order), ['received' => [$firstItem->id => 2]])
+            ->assertRedirect();
+        $this->assertSame('partially_received', $order->fresh()->status);
+
+        $this->post(route('purchases.receive', $order), ['received' => [$secondItem->id => 2]])
+            ->assertRedirect();
+        $this->assertSame('partially_received', $order->fresh()->status);
+
+        $this->post(route('purchases.receive', $order), ['received' => [$firstItem->id => 1]])
+            ->assertRedirect();
+        $this->assertSame('received', $order->fresh()->status);
+        $this->assertSame(3, $firstItem->fresh()->quantity_received);
+        $this->assertSame(2, $secondItem->fresh()->quantity_received);
+        $this->assertDatabaseCount('inventory_movements', 3);
+    }
+
+    public function test_product_linked_to_a_purchase_order_cannot_be_deleted(): void
+    {
+        $order = $this->order(quantity: 2);
+        $product = $order->items()->first()->product;
+
+        $this->from(route('dashboard'))
+            ->withSession(['admin_authenticated' => true])
+            ->delete(route('products.destroy', $product))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasErrors('product');
+
+        $this->assertDatabaseHas('products', ['id' => $product->id]);
+        $this->assertDatabaseHas('purchase_order_items', ['product_id' => $product->id]);
+    }
+
+    public function test_supplier_with_purchase_history_cannot_be_deleted(): void
+    {
+        $order = $this->order(quantity: 2);
+        $supplier = $order->supplier;
+
+        $this->from(route('suppliers.index'))
+            ->withSession(['admin_authenticated' => true])
+            ->delete(route('suppliers.destroy', $supplier))
+            ->assertRedirect(route('suppliers.index'))
+            ->assertSessionHasErrors('supplier');
+
+        $this->assertDatabaseHas('suppliers', ['id' => $supplier->id]);
+        $this->assertDatabaseHas('purchase_orders', ['id' => $order->id]);
+    }
+
+    private function order(int $quantity, int $stock = 4): PurchaseOrder
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Compra']);
+        $product = $this->product(stock: $stock);
+
+        $order = PurchaseOrder::create([
+            'supplier_id' => $supplier->id,
+            'status' => 'pending',
+            'created_by' => 'admin',
+        ]);
+        $order->items()->create(['product_id' => $product->id, 'quantity' => $quantity, 'quantity_received' => 0, 'unit_cost' => 2400]);
+
+        return $order;
+    }
+
+    private function product(int $stock = 4): Product
+    {
+        return Product::create([
+            'sku' => 'WM-TEST-'.uniqid(),
+            'name' => 'Producto de prueba',
+            'category' => 'General',
+            'stock' => $stock,
+            'minimum_stock' => 2,
+            'buy_price' => 2000,
+            'sale_price' => 3000,
+        ]);
+    }
+}

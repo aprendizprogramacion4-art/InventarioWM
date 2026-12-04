@@ -202,7 +202,7 @@ class ProductController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($lockedProduct->movements()->exists()) {
+            if ($lockedProduct->movements()->exists() || $lockedProduct->purchaseOrderItems()->exists()) {
                 return false;
             }
 
@@ -221,7 +221,7 @@ class ProductController extends Controller
         });
 
         if (!$deleted) {
-            return back()->withErrors(['product' => 'No se puede eliminar un producto con movimientos registrados.']);
+            return back()->withErrors(['product' => 'No se puede eliminar un producto con movimientos u órdenes de compra registradas.']);
         }
 
         return redirect()->route('dashboard')->with('status', 'Producto eliminado.');

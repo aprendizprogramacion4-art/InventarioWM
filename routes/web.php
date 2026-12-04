@@ -6,6 +6,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\InventoryMovementController;
 use App\Http\Controllers\InventoryCountController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\ProductAuditController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SupplierController;
@@ -28,6 +29,11 @@ Route::middleware('admin')->group(function () {
     Route::get('/reports/products.xlsx', [ReportController::class, 'excel'])->middleware('throttle:5,1')->name('reports.excel');
 
     Route::middleware('inventory.role:admin')->group(function () {
+        Route::get('/purchases', [PurchaseOrderController::class, 'index'])->name('purchases.index');
+        Route::get('/purchases/create', [PurchaseOrderController::class, 'create'])->name('purchases.create');
+        Route::post('/purchases', [PurchaseOrderController::class, 'store'])->middleware('throttle:20,1')->name('purchases.store');
+        Route::get('/purchases/{purchase}', [PurchaseOrderController::class, 'show'])->name('purchases.show');
+        Route::post('/purchases/{purchase}/receive', [PurchaseOrderController::class, 'receive'])->middleware('throttle:30,1')->name('purchases.receive');
         Route::get('/product-audits', [ProductAuditController::class, 'index'])->name('product-audits.index');
 
         Route::post('/products', [ProductController::class, 'store'])->middleware('throttle:20,1')->name('products.store');

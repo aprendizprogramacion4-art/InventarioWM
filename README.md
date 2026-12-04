@@ -19,6 +19,9 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 - Historial completo con filtros por producto, tipo y fecha; cada movimiento nuevo conserva el usuario responsable, el saldo anterior y el saldo posterior.
 - La existencia inicial también queda trazada como un movimiento de saldo cero al stock inicial. Los movimientos históricos anteriores a esta mejora muestran sus saldos como no disponibles, sin inventar valores retrospectivos.
 - Reportes con valoración actual del inventario al costo y a precio potencial de venta, alertas de stock bajo, distribución por categoría y análisis de rotación por producto. El análisis de entradas y salidas usa por defecto los últimos 30 días y permite seleccionar otro periodo; incluye productos sin salidas para facilitar su revisión. La exportación Excel contiene la ficha completa del inventario actual en formato corporativo.
+- Órdenes de compra para administradores: registra proveedor, referencia, productos, cantidades y costo unitario acordado. Crear una orden no modifica las existencias.
+- Recepción parcial o total: cada recepción actualiza el stock de forma transaccional, crea el movimiento de entrada con usuario responsable y conserva el costo unitario. Los cambios del costo de compra quedan registrados en la bitácora de auditoría del producto.
+- Protección de órdenes de compra en SQLite: valida cantidades solicitadas y recibidas, impide saldos recibidos superiores al pedido, deriva el estado de la orden desde sus líneas y conserva el historial después de una recepción. No se pueden eliminar productos o proveedores vinculados a órdenes históricas.
 - Copias de seguridad manuales de SQLite con verificación de integridad y rotación configurable de archivos antiguos.
 - Cabeceras HTTP de seguridad en las respuestas: protección contra MIME sniffing, integración en marcos externos, control de referencias y restricción de permisos del navegador. HSTS se activa únicamente cuando la solicitud llega por HTTPS.
 - Reglas de integridad en SQLite para impedir existencias y precios fuera de rango, movimientos con cantidades o saldos incoherentes y conteos físicos con diferencias incorrectas. Los movimientos históricos sin saldos reconstruibles continúan siendo compatibles.
@@ -128,7 +131,7 @@ Con las dependencias y extensiones instaladas, ejecuta:
 composer validate --strict
 composer audit --locked
 php artisan test
-vendor/bin/pint --test app/Http/Middleware/SecurityHeaders.php tests/Feature/InventoryDatabaseIntegrityTest.php
+vendor/bin/pint --test app/Http/Middleware/SecurityHeaders.php tests/Feature/InventoryDatabaseIntegrityTest.php app/Http/Controllers/PurchaseOrderController.php database/migrations/2026_12_04_000001_create_purchase_orders_tables.php database/migrations/2026_12_04_000003_enforce_purchase_order_integrity.php tests/Feature/PurchaseOrderTest.php
 ```
 
 - `composer validate --strict` comprueba la configuración de dependencias.

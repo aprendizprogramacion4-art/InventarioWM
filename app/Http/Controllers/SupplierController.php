@@ -61,9 +61,9 @@ class SupplierController extends Controller
 
     public function destroy(Supplier $supplier): RedirectResponse
     {
-        if ($supplier->products()->exists()) {
+        if ($supplier->products()->exists() || $supplier->purchaseOrders()->exists()) {
             return back()->withErrors([
-                'supplier' => 'No puedes eliminar un proveedor que tiene productos asociados.',
+                'supplier' => 'No puedes eliminar un proveedor que tiene productos u órdenes de compra asociadas.',
             ]);
         }
 
