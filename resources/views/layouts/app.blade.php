@@ -14,23 +14,23 @@
 </head>
 <body class="min-h-screen antialiased bg-wm-page text-wm-text @if (session('inventory_authenticated') || session('admin_authenticated')) app-shell @else auth-shell @endif">
     @if (session('inventory_authenticated') || session('admin_authenticated'))
-        <header class="topbar">
-            <div class="topbar-head">
-                <a class="brand" href="{{ route('dashboard') }}" aria-label="Inventario WM, inicio">
-                    <span class="brand-mark" aria-hidden="true"><span>W</span><i></i></span>
-                    <span class="brand-copy">
-                        <span class="brand-name">Inventario <strong>WM</strong></span>
-                        <span class="brand-caption">SISTEMA DE INVENTARIO</span>
+        <header class="topbar relative z-30 border-b border-wm-border bg-wm-panel shadow-lg shadow-black/10">
+            <div class="topbar-head mx-auto flex w-full max-w-[1320px] items-center justify-between gap-4">
+                <a class="brand inline-flex items-center gap-3 no-underline" href="{{ route('dashboard') }}" aria-label="Inventario WM, inicio">
+                    <span class="brand-mark grid size-10 place-items-center rounded-lg border border-wm-orange/30 bg-wm-orange text-[#171b18] shadow-none" aria-hidden="true"><span>W</span><i></i></span>
+                    <span class="brand-copy grid gap-0.5">
+                        <span class="brand-name text-base font-extrabold tracking-tight text-wm-text">Inventario <strong class="text-wm-orange">WM</strong></span>
+                        <span class="brand-caption text-[9px] tracking-[0.14em] text-wm-muted">SISTEMA DE INVENTARIO</span>
                     </span>
                 </a>
-                <div class="topbar-account">
-                    <div class="account-info">
-                        <span class="account-label">USUARIO ACTIVO</span>
-                        <strong>{{ session('inventory_username', 'Administrador') }}</strong>
+                <div class="topbar-account flex items-center gap-3 sm:gap-5">
+                    <div class="account-info grid gap-0.5 text-right">
+                        <span class="account-label text-[9px] font-medium tracking-[0.14em] text-wm-muted">USUARIO ACTIVO</span>
+                        <strong class="text-xs font-semibold text-wm-text">{{ session('inventory_username', 'Administrador') }}</strong>
                     </div>
-                    <form class="logout-form" method="POST" action="{{ route('logout') }}">
+                    <form class="logout-form ml-1 border-l border-wm-border pl-3 sm:pl-4" method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <button class="link-button" type="submit">
+                        <button class="link-button inline-flex min-h-9 items-center gap-2 rounded-lg border border-wm-border bg-wm-panel-soft px-3 py-2 text-xs font-semibold text-wm-text-soft transition hover:bg-wm-panel-hover hover:text-wm-text" type="submit">
                             <span class="logout-symbol" aria-hidden="true">↪</span>
                             <span>Cerrar sesión</span>
                         </button>
@@ -38,11 +38,11 @@
                 </div>
             </div>
 
-            <nav class="main-nav" aria-label="Navegación principal">
-                <div class="nav-group">
-                    <span class="nav-group-label">OPERACIÓN</span>
-                    <div class="nav-items">
-                        <a class="nav-link" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard', 'products.*')) aria-current="page" @endif>
+            <nav class="main-nav mx-auto flex max-w-[1320px] flex-wrap items-center gap-3 overflow-x-auto py-3" aria-label="Navegación principal">
+                <div class="nav-group grid gap-2">
+                    <span class="nav-group-label text-[9px] font-semibold uppercase tracking-[0.16em] text-wm-muted">OPERACIÓN</span>
+                    <div class="nav-items flex flex-wrap gap-1.5">
+                        <a class="nav-link inline-flex min-h-10 items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-xs font-semibold text-wm-text-soft transition-colors hover:border-wm-border hover:bg-wm-panel-soft hover:text-wm-text" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard', 'products.*')) aria-current="page" @endif>
                             <span class="nav-icon" aria-hidden="true">▦</span><span>Inventario</span>
                         </a>
                         <a class="nav-link" href="{{ route('movements.index') }}" @if (request()->routeIs('movements.*')) aria-current="page" @endif>
@@ -57,9 +57,9 @@
                     </div>
                 </div>
                 @if (session('inventory_role') === 'admin' || session('admin_authenticated'))
-                    <span class="nav-separator" aria-hidden="true"></span>
+                    <span class="nav-separator h-8 border-l border-wm-border" aria-hidden="true"></span>
                     <div class="nav-group">
-                        <span class="nav-group-label">ADMINISTRACIÓN</span>
+                        <span class="nav-group-label text-[9px] font-semibold uppercase tracking-[0.16em] text-wm-muted">ADMINISTRACIÓN</span>
                         <div class="nav-items">
                             <a class="nav-link" href="{{ route('users.index') }}" @if (request()->routeIs('users.*')) aria-current="page" @endif>
                                 <span class="nav-icon" aria-hidden="true">♙</span><span>Usuarios</span>
@@ -83,12 +83,12 @@
         </header>
     @endif
 
-    <main class="container mx-auto">
+    <main class="container mx-auto w-full max-w-[1376px] px-4 pb-14 pt-7 sm:px-6 lg:px-7">
         @if (session('status'))
-            <div class="notice" role="status"><span class="notice-mark" aria-hidden="true">✓</span><span>{{ session('status') }}</span></div>
+            <div class="notice mb-5 flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-200" role="status"><span class="notice-mark" aria-hidden="true">✓</span><span>{{ session('status') }}</span></div>
         @endif
         @if ($errors->any())
-            <div class="error-box" role="alert">
+            <div class="error-box mb-5 rounded-xl border border-rose-500/25 bg-rose-950/40 p-4 text-sm text-rose-200" role="alert">
                 <strong>Hay algo que revisar</strong>
                 <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
             </div>
@@ -97,7 +97,7 @@
     </main>
 
     @if (session('inventory_authenticated') || session('admin_authenticated'))
-        <footer class="app-footer"><span>INVENTARIO WM</span><span>Hecho para trabajar con más orden <b>✳</b></span></footer>
+        <footer class="app-footer flex flex-wrap items-center justify-between gap-3 border-t border-wm-border bg-wm-panel px-4 py-5 text-xs text-wm-muted sm:px-8"><span>INVENTARIO WM</span><span>Hecho para trabajar con más orden <b>✳</b></span></footer>
         <script src="/js/product-autocomplete.js?v=inventory-product-lookup-20261203-1" defer></script>
     @endif
 </body>

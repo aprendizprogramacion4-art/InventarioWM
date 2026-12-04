@@ -1,23 +1,23 @@
 @extends('layouts.app')
 @section('title', 'Ingreso | Inventario WM')
 @section('content')
-<div class="login-layout">
-    <section class="login-story">
+<div class="login-layout grid overflow-hidden rounded-2xl border border-wm-border bg-wm-panel shadow-2xl shadow-black/20">
+    <section class="login-story relative isolate flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#1d2a22] via-[#18211c] to-[#101512] p-7 text-wm-text sm:p-10">
         <div class="login-brand-lockup"><span class="brand-mark login-symbol" aria-hidden="true"><span>W</span><i></i></span><span>INVENTARIO <b>WM</b></span></div>
-        <div class="login-story-copy"><p class="eyebrow eyebrow-light"><span class="eyebrow-dot"></span> Gestión simple, todos los días</p><h1>Menos vueltas.<br><em>Más claridad.</em></h1><p>Tu tienda tiene mucho que mover. Aquí tienes una forma sencilla de mantenerlo todo en su sitio.</p></div>
+        <div class="login-story-copy"><p class="eyebrow eyebrow-light"><span class="eyebrow-dot"></span> Gestión simple, todos los días</p><h1 class="text-4xl font-extrabold leading-none tracking-tight text-wm-text sm:text-5xl">Menos vueltas.<br><em class="text-wm-orange-strong not-italic">Más claridad.</em></h1><p>Tu tienda tiene mucho que mover. Aquí tienes una forma sencilla de mantenerlo todo en su sitio.</p></div>
         <div class="login-story-foot"><span>CONTROL DE EXISTENCIAS</span><span>01 — 03</span></div>
         <div class="login-art" aria-hidden="true"><div class="login-art-ring"></div><div class="login-art-box"></div><div class="login-art-box small-box"></div><span>WM</span></div>
     </section>
-    <section class="login-side">
-        <div class="login-panel">
+    <section class="login-side flex flex-col justify-between bg-wm-panel p-6 sm:p-10">
+        <div class="login-panel mx-auto grid w-full max-w-md content-center gap-3">
             <p class="eyebrow">Qué bueno tenerte de vuelta</p>
-            <h2>Inicia sesión</h2>
+            <h2 class="text-3xl font-extrabold tracking-tight text-wm-text">Inicia sesión</h2>
             <p class="muted">Ingresa tus datos para continuar con el inventario.</p>
-            <form method="POST" action="{{ route('login.store') }}" class="form-stack">
+            <form method="POST" action="{{ route('login.store') }}" class="form-stack mt-5 gap-4">
                 @csrf
-                <label>Usuario<input name="username" value="{{ old('username') }}" required maxlength="100" autocomplete="username" autofocus placeholder="Tu usuario"></label>
-                <label>Contraseña<input type="password" name="password" required autocomplete="current-password" placeholder="Tu contraseña"></label>
-                <button class="button button-dark" type="submit">Entrar al inventario <span aria-hidden="true">↗</span></button>
+                <label>Usuario<input class="wm-control" name="username" value="{{ old('username') }}" required maxlength="100" autocomplete="username" autofocus placeholder="Tu usuario"></label>
+                <label>Contraseña<input class="wm-control" type="password" name="password" required autocomplete="current-password" placeholder="Tu contraseña"></label>
+                <button class="button button-dark wm-action mt-2 w-full" type="submit">Entrar al inventario <span aria-hidden="true">↗</span></button>
             </form>
             <p class="small muted">El acceso está protegido. Las credenciales se configuran localmente.</p>
         </div>
