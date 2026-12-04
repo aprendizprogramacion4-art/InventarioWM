@@ -42,6 +42,7 @@ class PurchaseOrderTest extends TestCase
     public function test_admin_can_filter_purchase_orders_by_supplier_status_reference_and_dates(): void
     {
         $selectedOrder = $this->order(quantity: 10);
+        $selectedOrder->supplier->update(['name' => 'Proveedor Seleccionado']);
         $selectedOrder->update(['reference' => 'OC-FILTER-2026']);
 
         $otherOrder = $this->order(quantity: 5);
