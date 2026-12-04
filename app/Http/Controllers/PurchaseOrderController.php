@@ -1,17 +1,17 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\InventoryMovement;
-use App\\Models\\Product;
-use App\\Models\\ProductAudit;
-use App\\Models\\PurchaseOrder;
-use App\\Models\\Supplier;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\ValidationException;
-use Illuminate\\View\\View;
+use App\Models\InventoryMovement;
+use App\Models\Product;
+use App\Models\ProductAudit;
+use App\Models\PurchaseOrder;
+use App\Models\Supplier;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use RuntimeException;
 
 class PurchaseOrderController extends Controller
