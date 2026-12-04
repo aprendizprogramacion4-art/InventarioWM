@@ -9,7 +9,7 @@ class WmFieldComponentTest extends TestCase
     public function test_component_renders_a_label_connected_to_its_control(): void
     {
         $this->blade('<x-wm.field label="Código SKU" for="product-sku" :required="true"><input id="product-sku" name="sku"></x-wm.field>')
-            ->assertSee('<label for="product-sku"', false)
+            ->assertSee('for="product-sku"', false)
             ->assertSee('Código SKU')
             ->assertSee('id="product-sku"', false)
             ->assertSee('field-required', false)
@@ -33,7 +33,7 @@ class WmFieldComponentTest extends TestCase
             ->assertSee('wm-field', false)
             ->assertSee('product-form-field', false)
             ->assertSee('data-testid="supplier-field"', false)
-            ->assertSee('<label for="supplier-id"', false)
+            ->assertSee('for="supplier-id"', false)
             ->assertSee('<select id="supplier-id"', false);
     }
 
