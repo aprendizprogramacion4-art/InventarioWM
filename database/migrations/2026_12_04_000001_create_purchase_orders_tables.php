@@ -23,7 +23,7 @@ return new class extends Migration {
             $table->foreignId('product_id')->constrained()->restrictOnDelete();
             $table->unsignedInteger('quantity');
             $table->unsignedInteger('quantity_received')->default(0);
-            $table->decimal('unit_cost', 12, 2);
+            $table->decimal('unit_cost', 10, 2);
             $table->timestamps();
             $table->unique(['purchase_order_id', 'product_id']);
         });
