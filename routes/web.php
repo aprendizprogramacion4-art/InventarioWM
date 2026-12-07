@@ -10,6 +10,7 @@ use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\ProductAuditController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\SupplierDeliveryController;
 use App\Http\Controllers\UserController;
 
 Route::get('/login', [AuthController::class, 'create'])->name('login');
@@ -49,8 +50,17 @@ Route::middleware('admin')->group(function () {
         Route::put('/categories/{category}', [CategoryController::class, 'update'])->middleware('throttle:20,1')->name('categories.update');
         Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->middleware('throttle:10,1')->name('categories.destroy');
 
+        Route::get('/supplier-deliveries', [SupplierDeliveryController::class, 'adminIndex'])->name('supplier-deliveries.index');
+        Route::get('/supplier-deliveries/{delivery}', [SupplierDeliveryController::class, 'adminShow'])->name('supplier-deliveries.show');
+        Route::post('/supplier-deliveries/{delivery}/items/{item}/approve-product', [SupplierDeliveryController::class, 'approveProductProposal'])->middleware('throttle:20,1')->name('supplier-deliveries.items.approve-product');
+        Route::post('/supplier-deliveries/{delivery}/items/{item}/approve', [SupplierDeliveryController::class, 'approveQuantity'])->middleware('throttle:30,1')->name('supplier-deliveries.items.approve');
+        Route::post('/supplier-deliveries/{delivery}/items/{item}/return', [SupplierDeliveryController::class, 'returnItem'])->middleware('throttle:20,1')->name('supplier-deliveries.items.return');
+        Route::post('/supplier-deliveries/{delivery}/items/{item}/close-missing', [SupplierDeliveryController::class, 'closeMissing'])->middleware('throttle:20,1')->name('supplier-deliveries.items.close-missing');
+
         Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
         Route::post('/suppliers', [SupplierController::class, 'store'])->middleware('throttle:20,1')->name('suppliers.store');
+        Route::post('/suppliers/{supplier}/portal-access', [SupplierController::class, 'portalAccess'])->middleware('throttle:10,1')->name('suppliers.portal-access');
+        Route::patch('/suppliers/{supplier}/portal-access/status', [SupplierController::class, 'togglePortalAccess'])->middleware('throttle:10,1')->name('suppliers.portal-access.status');
         Route::get('/suppliers/{supplier}/edit', [SupplierController::class, 'edit'])->name('suppliers.edit');
         Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->middleware('throttle:20,1')->name('suppliers.update');
         Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->middleware('throttle:10,1')->name('suppliers.destroy');
@@ -63,3 +73,22 @@ Route::middleware('admin')->group(function () {
         Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('throttle:10,1')->name('users.destroy');
     });
 });
+
+
+Route::middleware(['admin', 'inventory.role:supplier'])
+    ->prefix('supplier')
+    ->name('supplier.')
+    ->group(function (): void {
+        Route::get('/', [SupplierDeliveryController::class, 'index'])->name('dashboard');
+        Route::get('/products/lookup', [SupplierDeliveryController::class, 'productLookup'])
+            ->middleware('throttle:60,1')
+            ->name('products.lookup');
+        Route::get('/deliveries/create', [SupplierDeliveryController::class, 'create'])->name('deliveries.create');
+        Route::post('/deliveries', [SupplierDeliveryController::class, 'store'])
+            ->middleware('throttle:20,1')
+            ->name('deliveries.store');
+        Route::get('/deliveries/{delivery}', [SupplierDeliveryController::class, 'show'])->name('deliveries.show');
+        Route::post('/deliveries/{delivery}/items/{item}/resubmit', [SupplierDeliveryController::class, 'resubmit'])
+            ->middleware('throttle:20,1')
+            ->name('deliveries.items.resubmit');
+    });

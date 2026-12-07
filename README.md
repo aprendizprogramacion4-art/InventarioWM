@@ -24,6 +24,13 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 - Historial inalterable de recepciones: cada entrega parcial o total conserva fecha, responsable, cantidades y costo unitario en un registro independiente, para que los reportes no confundan la fecha de creación de la orden con la llegada real de la mercancía.
 - Analítica de abastecimiento: los reportes resumen costo y unidades recibidas por periodo, órdenes creadas, compromisos pendientes actuales y proveedores con mayor valor recibido. Los pendientes son una fotografía actual y no dependen del filtro de fechas.
 - Protección de órdenes de compra en SQLite: valida cantidades solicitadas y recibidas, impide saldos recibidos superiores al pedido, deriva el estado de la orden desde sus líneas y conserva el historial después de una recepción. No se pueden eliminar productos o proveedores vinculados a órdenes históricas.
+- Portal independiente para proveedores: el administrador puede crear, restablecer o desactivar el acceso de cada proveedor; las cuentas solo consultan sus propias entregas y no pueden entrar al inventario interno.
+- Registro de entregas conjuntas con varias líneas, búsqueda de productos existentes y propuestas de artículos nuevos que quedan pendientes de revisión administrativa.
+- Aprobación independiente por línea y por cantidad: el stock aumenta únicamente por las unidades aprobadas, mediante movimientos transaccionales con responsable y saldos anterior/posterior.
+- Aprobación de productos propuestos sin asignarles stock inicial; el producto entra al catálogo con existencia cero y sus unidades entregadas requieren una aprobación adicional.
+- Entregas complementarias vinculadas a faltantes anteriores, con protección para impedir que una misma cantidad se apruebe dos veces.
+- Devolución de líneas para corrección y reenvío por el proveedor; el envío original se mantiene bloqueado y cada versión queda en la bitácora.
+- Cierre administrativo de faltantes no entregados con motivo obligatorio e historial inalterable de aprobaciones, devoluciones y cierres.
 - Copias de seguridad manuales de SQLite con verificación de integridad y rotación configurable de archivos antiguos.
 - Cabeceras HTTP de seguridad en las respuestas: protección contra MIME sniffing, integración en marcos externos, control de referencias y restricción de permisos del navegador. HSTS se activa únicamente cuando la solicitud llega por HTTPS.
 - Reglas de integridad en SQLite para impedir existencias y precios fuera de rango, movimientos con cantidades o saldos incoherentes y conteos físicos con diferencias incorrectas. Los movimientos históricos sin saldos reconstruibles continúan siendo compatibles.
@@ -117,6 +124,7 @@ El layout usa los recursos de Vite cuando existe el manifiesto de compilación o
 
 9. Abre [http://127.0.0.1:8000](http://127.0.0.1:8000) en tu navegador e inicia sesión con las credenciales configuradas.
 10. Para crear empleados, ingresa como administrador, abre la opción **Usuarios**, registra el nombre, el usuario y una contraseña de al menos 8 caracteres. La cuenta tendrá permisos de empleado automáticamente.
+11. Para habilitar el portal de un proveedor, abre **Proveedores**, edita su ficha y crea el acceso en la sección **Portal del proveedor**. Comparte las credenciales de forma segura. Desde esa pantalla también puedes restablecer su contraseña o desactivar el acceso.
 
 ### Si usas XAMPP y el comando `php` no funciona
 
@@ -226,6 +234,7 @@ Para recuperar información, detén el servidor, conserva primero una copia del 
 
 - **Administrador:** conserva el acceso configurado mediante `INVENTORY_ADMIN_USERNAME` e `INVENTORY_ADMIN_PASSWORD_HASH` en `.env`. Puede gestionar productos, movimientos, reportes y cuentas de empleados.
 - **Empleado:** se crea desde el módulo **Usuarios**. Puede consultar el inventario, registrar entradas y salidas, realizar conteos físicos, consultar historiales y ver reportes. No puede crear, editar ni eliminar productos, ni administrar cuentas.
+- **Proveedor:** el administrador crea su cuenta desde la ficha del proveedor. Puede ingresar al portal externo para registrar entregas, consultar sus estados, corregir únicamente las líneas que el administrador haya devuelto y registrar entregas complementarias. No puede consultar el inventario general, otros proveedores ni aprobar sus propias entregas. Las cantidades solo afectan el stock después de la aprobación administrativa.
 - Las cuentas de empleados se guardan en la tabla `users`. Si ya tienes una instalación, ejecuta `php artisan migrate` para crearla; las migraciones nuevas conservan productos y movimientos y agregan catálogos relacionados.
 
 ## Mejoras que quedan para una siguiente etapa

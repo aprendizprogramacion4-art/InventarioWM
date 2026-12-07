@@ -18,7 +18,7 @@ class AuthController extends Controller
     public function create(): View|RedirectResponse
     {
         if (session('inventory_authenticated') || session('admin_authenticated')) {
-            return redirect()->route('dashboard');
+            return redirect()->route(session('inventory_role') === 'supplier' ? 'supplier.dashboard' : 'dashboard');
         }
 
         return view('auth.login');
@@ -51,9 +51,12 @@ class AuthController extends Controller
             && (string) config('inventory.admin_password_hash') !== ''
             && Hash::check($credentials['password'], (string) config('inventory.admin_password_hash'));
         $user = User::query()->where('username', $credentials['username'])->where('is_active', true)->first();
-        $validEmployee = $user !== null && $user->role === 'employee' && Hash::check($credentials['password'], $user->password);
+        $validAccount = $user !== null
+            && in_array($user->role, ['employee', 'supplier'], true)
+            && ($user->role !== 'supplier' || $user->supplier_id !== null)
+            && Hash::check($credentials['password'], $user->password);
 
-        if (!$configuredAdmin && !$validEmployee) {
+        if (!$configuredAdmin && !$validAccount) {
             $limiter->hit($throttleKey, self::LOGIN_DECAY_SECONDS);
 
             return back()
@@ -65,10 +68,11 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $request->session()->put([
             'inventory_authenticated' => true,
-            'inventory_role' => $configuredAdmin ? 'admin' : 'employee',
+            'inventory_role' => $configuredAdmin ? 'admin' : $user->role,
             'inventory_username' => $configuredAdmin ? (string) config('inventory.admin_username') : $user->username,
             'inventory_user_id' => $configuredAdmin ? null : $user->id,
             'inventory_auth_version' => $configuredAdmin ? null : $user->auth_version,
+            'inventory_supplier_id' => !$configuredAdmin && $user->role === 'supplier' ? $user->supplier_id : null,
         ]);
 
         if ($configuredAdmin) {
@@ -77,7 +81,7 @@ class AuthController extends Controller
             $request->session()->forget('admin_authenticated');
         }
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->intended(route($configuredAdmin || $user->role !== 'supplier' ? 'dashboard' : 'supplier.dashboard'));
     }
 
     public function destroy(Request $request): RedirectResponse

@@ -46,5 +46,13 @@
             <a class="button quiet wm-action" href="{{ route('suppliers.index') }}">Cancelar</a>
         </div>
     </form>
+    @if ($portalUser)
+        <form method="POST" action="{{ route('suppliers.portal-access.status', $supplier) }}" class="mt-5 border-t border-wm-border pt-4">
+            @csrf
+            @method('PATCH')
+            <p class="mb-3 text-sm text-wm-muted">Estado del portal: <strong>{{ $portalUser->is_active ? 'Activo' : 'Inactivo' }}</strong>. Desactivar el acceso impide iniciar sesión e invalida las sesiones abiertas.</p>
+            <button class="button {{ $portalUser->is_active ? 'button-outline' : 'button-dark' }} wm-action" type="submit">{{ $portalUser->is_active ? 'Desactivar acceso del proveedor' : 'Activar acceso del proveedor' }}</button>
+        </form>
+    @endif
 </section>
 @endsection

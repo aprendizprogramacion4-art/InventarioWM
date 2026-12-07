@@ -82,7 +82,8 @@
                     products.forEach((product) => {
                         const option = document.createElement('option');
                         const sku = product.sku ? product.sku : 'Sin SKU';
-                        option.value = `${product.name} · ${sku} (${product.stock} disponibles)`;
+                        const availability = product.stock === undefined || product.stock === null ? '' : ` (${product.stock} disponibles)`;
+                        option.value = `${product.name} · ${sku}${availability}`;
                         option.dataset.productId = String(product.id);
                         list.append(option);
                     });

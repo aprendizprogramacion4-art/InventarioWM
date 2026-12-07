@@ -39,6 +39,16 @@
             </div>
 
             <nav class="main-nav mx-auto flex max-w-[1320px] flex-wrap items-center gap-3 overflow-x-auto py-3" aria-label="Navegación principal">
+                @if (session('inventory_role') === 'supplier')
+                    <div class="nav-group grid gap-2">
+                        <span class="nav-group-label text-[9px] font-semibold uppercase tracking-[0.16em] text-wm-muted">PORTAL DE PROVEEDOR</span>
+                        <div class="nav-items flex flex-wrap gap-1.5">
+                            <a class="nav-link" href="{{ route('supplier.dashboard') }}" @if (request()->routeIs('supplier.*')) aria-current="page" @endif>
+                                <span class="nav-icon" aria-hidden="true">▣</span><span>Mis entregas</span>
+                            </a>
+                        </div>
+                    </div>
+                @else
                 <div class="nav-group grid gap-2">
                     <span class="nav-group-label text-[9px] font-semibold uppercase tracking-[0.16em] text-wm-muted">OPERACIÓN</span>
                     <div class="nav-items flex flex-wrap gap-1.5">
@@ -70,6 +80,9 @@
                             <a class="nav-link" href="{{ route('purchases.index') }}" @if (request()->routeIs('purchases.*')) aria-current="page" @endif>
                                 <span class="nav-icon" aria-hidden="true">↗</span><span>Compras</span>
                             </a>
+                            <a class="nav-link" href="{{ route('supplier-deliveries.index') }}" @if (request()->routeIs('supplier-deliveries.*')) aria-current="page" @endif>
+                                <span class="nav-icon" aria-hidden="true">▤</span><span>Entregas por aprobar</span>
+                            </a>
                             <a class="nav-link" href="{{ route('suppliers.index') }}" @if (request()->routeIs('suppliers.*')) aria-current="page" @endif>
                                 <span class="nav-icon" aria-hidden="true">▣</span><span>Proveedores</span>
                             </a>
@@ -78,6 +91,7 @@
                             </a>
                         </div>
                     </div>
+                @endif
                 @endif
             </nav>
         </header>

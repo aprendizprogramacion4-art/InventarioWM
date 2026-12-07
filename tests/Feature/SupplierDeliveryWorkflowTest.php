@@ -1,0 +1,558 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\InventoryMovement;
+use App\Models\Product;
+use App\Models\Supplier;
+use App\Models\SupplierDelivery;
+use App\Models\SupplierDeliveryEvent;
+use App\Models\SupplierDeliveryItem;
+use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class SupplierDeliveryWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_admin_can_create_a_separate_supplier_portal_account(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Portal']);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('suppliers.portal-access', $supplier), [
+                'name' => 'Contacto proveedor',
+                'username' => 'portal.proveedor',
+                'password' => 'supplier-secret-2026',
+                'password_confirmation' => 'supplier-secret-2026',
+            ])
+            ->assertRedirect(route('suppliers.edit', $supplier));
+
+        $user = User::query()->where('username', 'portal.proveedor')->firstOrFail();
+
+        $this->assertSame('supplier', $user->role);
+        $this->assertSame($supplier->id, $user->supplier_id);
+        $this->assertTrue($user->is_active);
+        $this->assertTrue(Hash::check('supplier-secret-2026', $user->password));
+    }
+
+    public function test_admin_can_disable_a_supplier_portal_and_invalidate_its_sessions(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Estado']);
+        $user = $this->supplierUser($supplier);
+
+        $this->asAdmin()
+            ->patch(route('suppliers.portal-access.status', $supplier))
+            ->assertRedirect(route('suppliers.edit', $supplier));
+
+        $this->assertFalse($user->fresh()->is_active);
+        $this->assertSame(2, $user->fresh()->auth_version);
+
+        $this->post(route('login.store'), [
+            'username' => $user->username,
+            'password' => 'supplier-password',
+        ])->assertSessionHasErrors('username');
+
+        $this->asSupplier($user, $supplier)
+            ->get(route('supplier.dashboard'))
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_supplier_login_is_confined_to_its_own_portal(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Uno']);
+        $user = $this->supplierUser($supplier);
+
+        $this->post(route('login.store'), [
+            'username' => $user->username,
+            'password' => 'supplier-password',
+        ])
+            ->assertRedirect(route('supplier.dashboard'))
+            ->assertSessionHas('inventory_role', 'supplier')
+            ->assertSessionHas('inventory_supplier_id', $supplier->id);
+
+        $this->get(route('supplier.dashboard'))->assertOk();
+        $this->get(route('purchases.index'))->assertRedirect(route('supplier.dashboard'));
+        $this->get(route('dashboard'))->assertRedirect(route('supplier.dashboard'));
+    }
+
+    public function test_supplier_can_submit_multiple_lines_and_propose_a_new_product_without_changing_stock(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Entregas']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier, stock: 5);
+
+        $this->asSupplier($user, $supplier)
+            ->post(route('supplier.deliveries.store'), [
+                'reference' => 'REM-2026-100',
+                'notes' => 'Entrega de la mañana',
+                'items' => [
+                    [
+                        'product_id' => $product->id,
+                        'quantity_delivered' => 20,
+                        'unit_cost' => 2400,
+                    ],
+                    [
+                        'proposed_name' => 'Producto nuevo propuesto',
+                        'proposed_sku' => 'NEW-WM-100',
+                        'proposed_category' => 'Aseo',
+                        'quantity_delivered' => 4,
+                        'unit_cost' => 1100,
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $delivery = SupplierDelivery::query()->where('reference', 'REM-2026-100')->firstOrFail();
+        $items = $delivery->items()->orderBy('id')->get();
+
+        $this->assertSame('pending', $delivery->status);
+        $this->assertCount(2, $items);
+        $this->assertSame($product->id, $items[0]->product_id);
+        $this->assertSame(20, $items[0]->quantity_delivered);
+        $this->assertSame('pending', $items[0]->status);
+        $this->assertNull($items[1]->product_id);
+        $this->assertSame('pending', $items[1]->proposal_status);
+        $this->assertSame(5, $product->fresh()->stock);
+        $this->assertDatabaseCount('inventory_movements', 0);
+        $this->assertDatabaseCount('supplier_delivery_events', 2);
+    }
+
+    public function test_employee_cannot_use_supplier_portal_and_supplier_cannot_read_another_supplier_delivery(): void
+    {
+        $firstSupplier = Supplier::create(['name' => 'Proveedor A']);
+        $secondSupplier = Supplier::create(['name' => 'Proveedor B']);
+        $employee = User::create([
+            'name' => 'Empleado interno',
+            'username' => 'employee.internal',
+            'password' => 'employee-password',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+        $supplierUser = $this->supplierUser($firstSupplier);
+        $otherDelivery = SupplierDelivery::create([
+            'supplier_id' => $secondSupplier->id,
+            'submitted_by_user_id' => $this->supplierUser($secondSupplier)->id,
+            'status' => 'pending',
+            'submitted_at' => now(),
+        ]);
+
+        $this->withSession([
+            'inventory_authenticated' => true,
+            'inventory_role' => 'employee',
+            'inventory_username' => $employee->username,
+            'inventory_user_id' => $employee->id,
+            'inventory_auth_version' => $employee->auth_version,
+        ])->get(route('supplier.dashboard'))->assertForbidden();
+
+        $this->asSupplier($supplierUser, $firstSupplier)
+            ->get(route('supplier.deliveries.show', $otherDelivery))
+            ->assertNotFound();
+    }
+
+    public function test_admin_can_approve_part_of_a_delivery_and_close_the_missing_balance_with_a_reason(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Parcial']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier, stock: 5);
+        [$delivery, $item] = $this->deliveryLine($supplier, $user, $product, 20);
+
+        $this->asAdmin()
+            ->post(route('supplier-deliveries.items.approve', [$delivery, $item]), [
+                'quantity' => 18,
+                'notes' => 'Se recibieron 18 unidades en buen estado.',
+            ])
+            ->assertRedirect();
+
+        $approved = $item->fresh();
+        $this->assertSame(18, $approved->quantity_approved);
+        $this->assertSame(2, $approved->quantityPending());
+        $this->assertSame('partially_approved', $approved->status);
+        $this->assertSame(23, $product->fresh()->stock);
+        $this->assertDatabaseHas('inventory_movements', [
+            'product_id' => $product->id,
+            'type' => 'entry',
+            'quantity' => 18,
+            'stock_before' => 5,
+            'stock_after' => 23,
+        ]);
+
+        $this->post(route('supplier-deliveries.items.close-missing', [$delivery, $item]), [
+            'notes' => 'Las dos unidades restantes no fueron entregadas por el proveedor.',
+        ])->assertRedirect();
+
+        $closed = $item->fresh();
+        $this->assertSame(2, $closed->quantity_closed_missing);
+        $this->assertSame(0, $closed->quantityPending());
+        $this->assertSame('closed', $closed->status);
+        $this->assertSame(23, $product->fresh()->stock);
+        $this->assertDatabaseHas('supplier_delivery_events', [
+            'supplier_delivery_item_id' => $item->id,
+            'action' => 'shortage_closed',
+            'quantity' => 2,
+            'notes' => 'Las dos unidades restantes no fueron entregadas por el proveedor.',
+        ]);
+    }
+
+    public function test_proposed_product_must_be_approved_before_its_delivered_units_can_increase_stock(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Propuestas']);
+        $user = $this->supplierUser($supplier);
+        $category = Category::create(['name' => 'Limpieza']);
+        $delivery = SupplierDelivery::create([
+            'supplier_id' => $supplier->id,
+            'submitted_by_user_id' => $user->id,
+            'status' => 'pending',
+            'submitted_at' => now(),
+        ]);
+        $item = $delivery->items()->create([
+            'proposed_name' => 'Detergente industrial',
+            'proposed_sku' => 'DET-IND-01',
+            'proposed_category' => 'Limpieza',
+            'proposal_status' => 'pending',
+            'quantity_delivered' => 7,
+            'quantity_approved' => 0,
+            'quantity_closed_missing' => 0,
+            'unit_cost' => 3500,
+            'status' => 'pending',
+        ]);
+
+        $this->asAdmin()
+            ->from(route('supplier-deliveries.show', $delivery))
+            ->post(route('supplier-deliveries.items.approve', [$delivery, $item]), ['quantity' => 7])
+            ->assertRedirect(route('supplier-deliveries.show', $delivery))
+            ->assertSessionHasErrors('quantity');
+
+        $this->assertDatabaseCount('products', 0);
+        $this->assertDatabaseCount('inventory_movements', 0);
+
+        $this->post(route('supplier-deliveries.items.approve-product', [$delivery, $item]), [
+            'sku' => 'DET-IND-01',
+            'category_id' => $category->id,
+            'minimum_stock' => 3,
+            'sale_price' => 5200,
+        ])->assertRedirect();
+
+        $approvedProduct = Product::query()->where('sku', 'DET-IND-01')->firstOrFail();
+        $this->assertSame(0, $approvedProduct->stock);
+        $this->assertSame('approved', $item->fresh()->proposal_status);
+        $this->assertSame($approvedProduct->id, $item->fresh()->product_id);
+        $this->assertDatabaseCount('inventory_movements', 0);
+
+        $this->post(route('supplier-deliveries.items.approve', [$delivery, $item]), [
+            'quantity' => 7,
+        ])->assertRedirect();
+
+        $this->assertSame(7, $approvedProduct->fresh()->stock);
+        $this->assertDatabaseHas('inventory_movements', [
+            'product_id' => $approvedProduct->id,
+            'type' => 'entry',
+            'quantity' => 7,
+            'stock_before' => 0,
+            'stock_after' => 7,
+        ]);
+    }
+
+    public function test_admin_can_return_a_line_for_correction_and_supplier_can_resubmit_only_that_line(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Correcciones']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier);
+        [$delivery, $item] = $this->deliveryLine($supplier, $user, $product, 3);
+
+        $this->asAdmin()
+            ->post(route('supplier-deliveries.items.return', [$delivery, $item]), [
+                'notes' => 'La referencia del empaque no coincide; verifica la información.',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('returned', $item->fresh()->status);
+        $this->assertSame(4, $product->fresh()->stock);
+        $this->assertDatabaseCount('inventory_movements', 0);
+
+        $this->asSupplier($user, $supplier)
+            ->post(route('supplier.deliveries.items.resubmit', [$delivery, $item]), [
+                'product_id' => $product->id,
+                'quantity_delivered' => 4,
+                'unit_cost' => 2100,
+            ])
+            ->assertRedirect(route('supplier.deliveries.show', $delivery));
+
+        $this->assertSame('pending', $item->fresh()->status);
+        $this->assertSame(4, $item->fresh()->quantity_delivered);
+        $this->assertSame('not_applicable', $item->fresh()->proposal_status);
+        $this->assertDatabaseHas('supplier_delivery_events', [
+            'supplier_delivery_item_id' => $item->id,
+            'action' => 'returned_for_correction',
+        ]);
+        $this->assertDatabaseHas('supplier_delivery_events', [
+            'supplier_delivery_item_id' => $item->id,
+            'action' => 'resubmitted',
+        ]);
+    }
+
+    public function test_complementary_delivery_reserves_shortage_and_cannot_be_approved_twice(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Complementos']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier, stock: 0);
+        [$originalDelivery, $originalItem] = $this->deliveryLine($supplier, $user, $product, 20);
+
+        $this->asAdmin()->post(route('supplier-deliveries.items.approve', [$originalDelivery, $originalItem]), [
+            'quantity' => 18,
+        ])->assertRedirect();
+
+        $this->asSupplier($user, $supplier)
+            ->post(route('supplier.deliveries.store'), [
+                'reference' => 'REM-COMP-01',
+                'items' => [
+                    [
+                        'complements_item_id' => $originalItem->id,
+                        'quantity_delivered' => 2,
+                        'unit_cost' => 2400,
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $complementDelivery = SupplierDelivery::query()->where('reference', 'REM-COMP-01')->firstOrFail();
+        $complementItem = $complementDelivery->items()->firstOrFail();
+
+        $this->assertSame($originalItem->id, $complementItem->complements_item_id);
+        $this->assertSame(0, $originalItem->fresh()->quantityPending());
+        $this->assertSame(0, $originalItem->fresh()->quantityToDeliver());
+
+        $this->asAdmin()
+            ->from(route('supplier-deliveries.show', $originalDelivery))
+            ->post(route('supplier-deliveries.items.approve', [$originalDelivery, $originalItem]), [
+                'quantity' => 2,
+            ])
+            ->assertRedirect(route('supplier-deliveries.show', $originalDelivery))
+            ->assertSessionHasErrors('quantity');
+
+        $this->post(route('supplier-deliveries.items.approve', [$complementDelivery, $complementItem]), [
+            'quantity' => 2,
+        ])->assertRedirect();
+
+        $this->assertSame(20, $product->fresh()->stock);
+        $this->assertSame('approved', $originalItem->fresh()->status);
+        $this->assertSame('approved', $complementItem->fresh()->status);
+        $this->assertSame('approved', $originalDelivery->fresh()->status);
+        $this->assertDatabaseCount('inventory_movements', 2);
+    }
+
+    public function test_returned_complementary_delivery_releases_the_shortage_for_resubmission(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Reenvio Complementario']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier, stock: 0);
+        [$originalDelivery, $originalItem] = $this->deliveryLine($supplier, $user, $product, 10);
+
+        $this->asAdmin()->post(route('supplier-deliveries.items.approve', [$originalDelivery, $originalItem]), [
+            'quantity' => 8,
+        ])->assertRedirect();
+
+        $this->asSupplier($user, $supplier)
+            ->post(route('supplier.deliveries.store'), [
+                'reference' => 'REM-COMP-RETURN',
+                'items' => [
+                    [
+                        'complements_item_id' => $originalItem->id,
+                        'quantity_delivered' => 2,
+                        'unit_cost' => 2400,
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $complementDelivery = SupplierDelivery::query()->where('reference', 'REM-COMP-RETURN')->firstOrFail();
+        $complementItem = $complementDelivery->items()->firstOrFail();
+
+        $this->asAdmin()
+            ->post(route('supplier-deliveries.items.return', [$complementDelivery, $complementItem]), [
+                'notes' => 'La cantidad física reportada requiere confirmación.',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('returned', $complementItem->fresh()->status);
+        $this->assertSame(2, $originalItem->fresh()->quantityToDeliver());
+
+        $this->asSupplier($user, $supplier)
+            ->post(route('supplier.deliveries.items.resubmit', [$complementDelivery, $complementItem]), [
+                'product_id' => $product->id,
+                'quantity_delivered' => 2,
+                'unit_cost' => 2400,
+            ])
+            ->assertRedirect(route('supplier.deliveries.show', $complementDelivery));
+
+        $this->assertSame('pending', $complementItem->fresh()->status);
+        $this->assertSame(0, $originalItem->fresh()->quantityToDeliver());
+        $this->assertSame(0, $product->fresh()->stock);
+    }
+
+    public function test_supplier_cannot_complement_more_units_than_the_original_shortage(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Sin Exceso']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier, stock: 0);
+        [$delivery, $item] = $this->deliveryLine($supplier, $user, $product, 10);
+
+        $this->asAdmin()->post(route('supplier-deliveries.items.approve', [$delivery, $item]), [
+            'quantity' => 8,
+        ])->assertRedirect();
+
+        $this->asSupplier($user, $supplier)
+            ->post(route('supplier.deliveries.store'), [
+                'items' => [
+                    [
+                        'complements_item_id' => $item->id,
+                        'quantity_delivered' => 3,
+                        'unit_cost' => 1900,
+                    ],
+                ],
+            ])
+            ->assertSessionHasErrors('items');
+
+        $this->assertDatabaseCount('supplier_deliveries', 1);
+        $this->assertSame(0, $product->fresh()->stock);
+    }
+
+    public function test_product_linked_to_supplier_delivery_cannot_be_deleted(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Producto Protegido']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier);
+        [$delivery] = $this->deliveryLine($supplier, $user, $product, 3);
+
+        $this->from(route('dashboard'))
+            ->withSession(['admin_authenticated' => true])
+            ->delete(route('products.destroy', $product))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasErrors('product');
+
+        $this->assertDatabaseHas('products', ['id' => $product->id]);
+        $this->assertDatabaseHas('supplier_delivery_items', [
+            'supplier_delivery_id' => $delivery->id,
+            'product_id' => $product->id,
+        ]);
+    }
+
+    public function test_supplier_delivery_events_cannot_be_edited_or_deleted(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Auditoría']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier);
+        [$delivery] = $this->deliveryLine($supplier, $user, $product, 2);
+        $event = SupplierDeliveryEvent::query()->where('supplier_delivery_id', $delivery->id)->firstOrFail();
+
+        try {
+            DB::table('supplier_delivery_events')->where('id', $event->id)->update(['notes' => 'Intento de modificación']);
+            $this->fail('El historial de eventos debe ser inalterable.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('no se puede modificar', $exception->getMessage());
+        }
+
+        try {
+            DB::table('supplier_delivery_events')->where('id', $event->id)->delete();
+            $this->fail('El historial de eventos no debe poder eliminarse.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('no se puede eliminar', $exception->getMessage());
+        }
+    }
+
+    private function supplierUser(Supplier $supplier): User
+    {
+        return User::create([
+            'name' => 'Usuario '.$supplier->name,
+            'username' => 'supplier.'.strtolower(str_replace(' ', '.', $supplier->name)).'.'.uniqid(),
+            'password' => Hash::make('supplier-password'),
+            'role' => 'supplier',
+            'supplier_id' => $supplier->id,
+            'is_active' => true,
+        ]);
+    }
+
+    private function asSupplier(User $user, Supplier $supplier): self
+    {
+        return $this->withSession([
+            'inventory_authenticated' => true,
+            'inventory_role' => 'supplier',
+            'inventory_username' => $user->username,
+            'inventory_user_id' => $user->id,
+            'inventory_auth_version' => $user->auth_version,
+            'inventory_supplier_id' => $supplier->id,
+        ]);
+    }
+
+    private function asAdmin(): self
+    {
+        return $this->withSession([
+            'admin_authenticated' => true,
+            'inventory_role' => 'admin',
+            'inventory_username' => 'admin',
+            'inventory_user_id' => null,
+            'inventory_supplier_id' => null,
+        ]);
+    }
+
+    private function product(Supplier $supplier, int $stock = 4): Product
+    {
+        return Product::create([
+            'sku' => 'SUP-TEST-'.uniqid(),
+            'name' => 'Producto de proveedor',
+            'category' => 'General',
+            'supplier_id' => $supplier->id,
+            'stock' => $stock,
+            'minimum_stock' => 2,
+            'buy_price' => 2000,
+            'sale_price' => 3000,
+        ]);
+    }
+
+    private function deliveryLine(
+        Supplier $supplier,
+        User $user,
+        Product $product,
+        int $quantity
+    ): array {
+        $delivery = SupplierDelivery::create([
+            'supplier_id' => $supplier->id,
+            'submitted_by_user_id' => $user->id,
+            'status' => 'pending',
+            'submitted_at' => now(),
+        ]);
+
+        $item = $delivery->items()->create([
+            'product_id' => $product->id,
+            'proposal_status' => 'not_applicable',
+            'quantity_delivered' => $quantity,
+            'quantity_approved' => 0,
+            'quantity_closed_missing' => 0,
+            'unit_cost' => 2400,
+            'status' => 'pending',
+        ]);
+
+        SupplierDeliveryEvent::create([
+            'supplier_delivery_id' => $delivery->id,
+            'supplier_delivery_item_id' => $item->id,
+            'actor_user_id' => $user->id,
+            'actor_name' => $user->username,
+            'actor_role' => 'supplier',
+            'action' => 'submitted',
+            'quantity' => $quantity,
+            'notes' => 'Entrega registrada por el proveedor.',
+            'after_data' => [
+                'quantity_delivered' => $quantity,
+                'status' => 'pending',
+            ],
+            'created_at' => now(),
+        ]);
+
+        return [$delivery, $item];
+    }
+}
