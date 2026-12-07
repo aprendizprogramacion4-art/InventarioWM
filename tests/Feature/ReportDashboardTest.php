@@ -276,7 +276,7 @@ class ReportDashboardTest extends TestCase
     {
         $timestamp = Carbon::parse($createdAt);
 
-        InventoryMovement::create([
+        DB::table('inventory_movements')->insert([
             'product_id' => $product->id,
             'type' => $type,
             'quantity' => $quantity,
