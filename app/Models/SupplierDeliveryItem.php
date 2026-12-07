@@ -61,7 +61,12 @@ class SupplierDeliveryItem extends Model
 
     public function quantityPending(): int
     {
-        $complementaryUnits = (int) $this->complementaryItems()->where('status', '<>', 'returned')->sum('quantity_delivered');
+        // Supplier delivery forms preload this aggregate to avoid one query per line.
+        // Other workflows retain the database fallback when the aggregate is not loaded.
+        $attributes = $this->getAttributes();
+        $complementaryUnits = array_key_exists('active_complementary_units', $attributes)
+            ? (int) $attributes['active_complementary_units']
+            : (int) $this->complementaryItems()->where('status', '<>', 'returned')->sum('quantity_delivered');
 
         return max(0, (int) $this->quantity_delivered
             - (int) $this->quantity_approved
