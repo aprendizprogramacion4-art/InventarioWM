@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\InventoryMovement;
 use App\Models\Product;
 use Carbon\Carbon;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ReportDashboardTest extends TestCase
