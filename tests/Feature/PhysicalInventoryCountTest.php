@@ -7,6 +7,7 @@ use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
 use Tests\TestCase;
@@ -14,6 +15,28 @@ use Tests\TestCase;
 class PhysicalInventoryCountTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_inventory_count_review_indexes_cover_status_history_and_pending_product_lookup(): void
+    {
+        $indexes = collect(DB::select("PRAGMA index_list('inventory_counts')"))
+            ->pluck('name')
+            ->all();
+
+        $this->assertContains('inventory_counts_status_created_at_index', $indexes);
+        $this->assertContains('inventory_counts_product_status_index', $indexes);
+        $this->assertNotContains('inventory_counts_status_index', $indexes);
+
+        $statusColumns = collect(DB::select(
+            "PRAGMA index_info('inventory_counts_status_created_at_index')"
+        ))->pluck('name')->all();
+
+        $productStatusColumns = collect(DB::select(
+            "PRAGMA index_info('inventory_counts_product_status_index')"
+        ))->pluck('name')->all();
+
+        $this->assertSame(['status', 'created_at'], $statusColumns);
+        $this->assertSame(['product_id', 'status'], $productStatusColumns);
+    }
 
     public function test_count_above_system_stock_waits_for_admin_approval_before_creating_entry(): void
     {
