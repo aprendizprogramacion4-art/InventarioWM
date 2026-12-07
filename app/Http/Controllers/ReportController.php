@@ -91,6 +91,9 @@ class ReportController extends Controller
             ->select('product_id')
             ->selectRaw("SUM(CASE WHEN type = 'entry' THEN quantity ELSE 0 END) AS entries")
             ->selectRaw("SUM(CASE WHEN type = 'exit' THEN quantity ELSE 0 END) AS exits")
+            // Window totals reuse the same grouped scan for the report KPIs.
+            ->selectRaw("SUM(SUM(CASE WHEN type = 'entry' THEN quantity ELSE 0 END)) OVER () AS total_entries")
+            ->selectRaw("SUM(SUM(CASE WHEN type = 'exit' THEN quantity ELSE 0 END)) OVER () AS total_exits")
             ->whereBetween('created_at', [$from, $to])
             ->groupBy('product_id');
 
@@ -108,18 +111,20 @@ class ReportController extends Controller
             ])
             ->selectRaw('COALESCE(period_movements.entries, 0) AS entries')
             ->selectRaw('COALESCE(period_movements.exits, 0) AS exits')
+            // The first product in the rotation may have no movements. MAX()
+            // preserves the period totals across all joined products.
+            ->selectRaw('COALESCE(MAX(period_movements.total_entries) OVER (), 0) AS total_entries')
+            ->selectRaw('COALESCE(MAX(period_movements.total_exits) OVER (), 0) AS total_exits')
             ->orderBy('exits')
             ->orderBy('products.name')
             ->limit(20)
             ->get();
 
-        $movementTotals = InventoryMovement::query()
-            ->whereBetween('created_at', [$from, $to])
-            ->selectRaw(
-                "COALESCE(SUM(CASE WHEN type = 'entry' THEN quantity ELSE 0 END), 0) AS entries,
-                COALESCE(SUM(CASE WHEN type = 'exit' THEN quantity ELSE 0 END), 0) AS exits"
-            )
-            ->first();
+        $firstRotationProduct = $rotation->first();
+        $movementTotals = (object) [
+            'entries' => (int) ($firstRotationProduct?->total_entries ?? 0),
+            'exits' => (int) ($firstRotationProduct?->total_exits ?? 0),
+        ];
 
         // Purchase receipts are reported by the date the goods actually
         // arrived, not by the date the purchase order was originally created.
