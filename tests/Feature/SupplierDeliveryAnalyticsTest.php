@@ -135,6 +135,72 @@ class SupplierDeliveryAnalyticsTest extends TestCase
         });
     }
 
+    public function test_dashboard_and_reports_share_the_same_pending_supplier_units_aggregate(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Unidades Pendientes']);
+        $supplierUser = $this->supplierUser($supplier);
+        $product = $this->createProduct($supplier);
+
+        $originalDelivery = $this->createDelivery(
+            $supplier,
+            $supplierUser,
+            'partially_approved',
+            'REM-PENDING-ORIGINAL',
+            now()->subDay()->toDateTimeString()
+        );
+        $originalItem = $this->createItem($originalDelivery, $product, [
+            'quantity_delivered' => 10,
+            'quantity_approved' => 3,
+            'status' => 'partially_approved',
+        ]);
+
+        $activeComplementDelivery = $this->createDelivery(
+            $supplier,
+            $supplierUser,
+            'pending',
+            'REM-PENDING-COMPLEMENT',
+            now()->toDateTimeString()
+        );
+        $this->createItem($activeComplementDelivery, $product, [
+            'complements_item_id' => $originalItem->id,
+            'quantity_delivered' => 2,
+            'status' => 'pending',
+        ]);
+
+        $returnedComplementDelivery = $this->createDelivery(
+            $supplier,
+            $supplierUser,
+            'returned',
+            'REM-PENDING-RETURNED',
+            now()->toDateTimeString()
+        );
+        $this->createItem($returnedComplementDelivery, $product, [
+            'complements_item_id' => $originalItem->id,
+            'quantity_delivered' => 1,
+            'status' => 'returned',
+        ]);
+
+        $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewHas('supplierReviewSummary', function ($summary): bool {
+                return (int) $summary->pending_delivery_count === 2
+                    && (int) $summary->pending_line_count === 2
+                    && (int) $summary->pending_proposal_count === 0
+                    && (int) $summary->units_awaiting_approval === 7
+                    && (int) $summary->returned_line_count === 1;
+            });
+
+        $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
+            ->get(route('reports.index'))
+            ->assertOk()
+            ->assertViewHas('pendingSupplierDeliveryCount', 2)
+            ->assertViewHas('pendingSupplierLineCount', 2)
+            ->assertViewHas('pendingSupplierProposalCount', 0)
+            ->assertViewHas('supplierUnitsAwaitingApproval', 7)
+            ->assertViewHas('returnedSupplierLineCount', 1);
+    }
+
     public function test_admin_dashboard_highlights_supplier_deliveries_requiring_attention(): void
     {
         $supplier = Supplier::create(['name' => 'Proveedor Dashboard']);
