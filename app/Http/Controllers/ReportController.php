@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
+use App\Models\SupplierDelivery;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -187,6 +188,111 @@ class ReportController extends Controller
             ->limit(10)
             ->get();
 
+        $canReviewSupplierDeliveries = session('inventory_role') === 'admin'
+            || (bool) session('admin_authenticated');
+
+        $supplierDeliveryEvents = (object) [
+            'submitted_lines' => 0,
+            'approval_decisions' => 0,
+            'approved_units' => 0,
+            'returned_lines' => 0,
+            'closed_missing_units' => 0,
+            'approved_product_proposals' => 0,
+        ];
+        $supplierDeliveriesSubmitted = 0;
+        $pendingSupplierSummary = (object) [
+            'pending_delivery_count' => 0,
+            'pending_line_count' => 0,
+            'pending_proposal_count' => 0,
+            'units_awaiting_approval' => 0,
+        ];
+        $returnedSupplierLineCount = 0;
+        $supplierDeliveryPerformance = collect();
+        $pendingSupplierDeliveries = collect();
+
+        if ($canReviewSupplierDeliveries) {
+            // Supplier delivery activity follows the event timestamp, so approvals,
+            // returns and shortage closures are attributed to the period in which
+            // the administrator actually recorded each decision.
+            $supplierDeliveryEvents = DB::table('supplier_delivery_events')
+                ->whereBetween('created_at', [$from, $to])
+                ->selectRaw(
+                    "SUM(CASE WHEN action IN ('submitted', 'resubmitted') THEN 1 ELSE 0 END) AS submitted_lines,
+                    SUM(CASE WHEN action = 'quantity_approved' THEN 1 ELSE 0 END) AS approval_decisions,
+                    COALESCE(SUM(CASE WHEN action = 'quantity_approved' THEN quantity ELSE 0 END), 0) AS approved_units,
+                    SUM(CASE WHEN action = 'returned_for_correction' THEN 1 ELSE 0 END) AS returned_lines,
+                    COALESCE(SUM(CASE WHEN action = 'shortage_closed' THEN quantity ELSE 0 END), 0) AS closed_missing_units,
+                    SUM(CASE WHEN action = 'product_proposal_approved' THEN 1 ELSE 0 END) AS approved_product_proposals"
+                )
+                ->first();
+    
+            $supplierDeliveriesSubmitted = DB::table('supplier_deliveries')
+                ->whereBetween('submitted_at', [$from, $to])
+                ->count();
+    
+            $pendingSupplierSummary = DB::table('supplier_delivery_items as items')
+                ->join('supplier_deliveries as deliveries', 'deliveries.id', '=', 'items.supplier_delivery_id')
+                ->whereIn('items.status', ['pending', 'partially_approved'])
+                ->selectRaw(
+                    "COUNT(*) AS pending_line_count,
+                    COUNT(DISTINCT deliveries.id) AS pending_delivery_count,
+                    COALESCE(SUM(CASE WHEN items.product_id IS NULL AND items.proposal_status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_proposal_count,
+                    COALESCE(SUM(
+                        CASE WHEN items.product_id IS NOT NULL THEN
+                            CASE WHEN items.quantity_delivered - items.quantity_approved - items.quantity_closed_missing
+                                - COALESCE((
+                                    SELECT SUM(complements.quantity_delivered)
+                                    FROM supplier_delivery_items AS complements
+                                    WHERE complements.complements_item_id = items.id
+                                        AND complements.status <> 'returned'
+                                ), 0) > 0
+                            THEN items.quantity_delivered - items.quantity_approved - items.quantity_closed_missing
+                                - COALESCE((
+                                    SELECT SUM(complements.quantity_delivered)
+                                    FROM supplier_delivery_items AS complements
+                                    WHERE complements.complements_item_id = items.id
+                                        AND complements.status <> 'returned'
+                                ), 0)
+                            ELSE 0 END
+                        ELSE 0 END
+                    ), 0) AS units_awaiting_approval"
+                )
+                ->first();
+    
+            $returnedSupplierLineCount = DB::table('supplier_delivery_items')
+                ->where('status', 'returned')
+                ->count();
+    
+            $supplierDeliveryPerformance = DB::table('supplier_delivery_events as events')
+                ->join('supplier_deliveries as deliveries', 'deliveries.id', '=', 'events.supplier_delivery_id')
+                ->join('suppliers', 'suppliers.id', '=', 'deliveries.supplier_id')
+                ->where('events.action', 'quantity_approved')
+                ->whereBetween('events.created_at', [$from, $to])
+                ->select('suppliers.id as supplier_id', 'suppliers.name')
+                ->selectRaw(
+                    'COUNT(*) AS approval_decisions,
+                    COALESCE(SUM(events.quantity), 0) AS approved_units,
+                    MAX(events.created_at) AS last_approval_at'
+                )
+                ->groupBy('suppliers.id', 'suppliers.name')
+                ->orderByDesc('approved_units')
+                ->orderBy('suppliers.name')
+                ->limit(10)
+                ->get();
+    
+            $pendingSupplierDeliveries = SupplierDelivery::query()
+                ->whereIn('status', ['pending', 'partially_approved', 'returned'])
+                ->with('supplier:id,name')
+                ->withCount([
+                    'items as pending_items_count' => fn ($query) => $query->whereIn('status', ['pending', 'partially_approved']),
+                    'items as returned_items_count' => fn ($query) => $query->where('status', 'returned'),
+                ])
+                ->latest('submitted_at')
+                ->limit(10)
+                ->get();
+    
+            }
+
         return view('reports.index', [
             'categories' => $categories,
             'replenishment' => $replenishment,
@@ -210,6 +316,21 @@ class ReportController extends Controller
             'pendingPurchaseValue' => (float) $pendingPurchaseSummary->pending_value,
             'purchaseSuppliers' => $purchaseSuppliers,
             'pendingPurchaseOrders' => $pendingPurchaseOrders,
+            'canReviewSupplierDeliveries' => $canReviewSupplierDeliveries,
+            'supplierDeliveriesSubmitted' => $supplierDeliveriesSubmitted,
+            'supplierLinesSubmitted' => (int) $supplierDeliveryEvents->submitted_lines,
+            'supplierApprovalDecisions' => (int) $supplierDeliveryEvents->approval_decisions,
+            'supplierApprovedUnits' => (int) $supplierDeliveryEvents->approved_units,
+            'supplierReturnedLines' => (int) $supplierDeliveryEvents->returned_lines,
+            'supplierClosedMissingUnits' => (int) $supplierDeliveryEvents->closed_missing_units,
+            'supplierApprovedProductProposals' => (int) $supplierDeliveryEvents->approved_product_proposals,
+            'pendingSupplierDeliveryCount' => (int) $pendingSupplierSummary->pending_delivery_count,
+            'pendingSupplierLineCount' => (int) $pendingSupplierSummary->pending_line_count,
+            'pendingSupplierProposalCount' => (int) $pendingSupplierSummary->pending_proposal_count,
+            'supplierUnitsAwaitingApproval' => (int) $pendingSupplierSummary->units_awaiting_approval,
+            'returnedSupplierLineCount' => $returnedSupplierLineCount,
+            'supplierDeliveryPerformance' => $supplierDeliveryPerformance,
+            'pendingSupplierDeliveries' => $pendingSupplierDeliveries,
             'fromDate' => $from->toDateString(),
             'toDate' => $to->toDateString(),
         ]);

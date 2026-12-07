@@ -176,6 +176,101 @@
     </div>
 </section>
 
+@if ($canReviewSupplierDeliveries)
+<section class="panel supplier-delivery-analytics-panel mb-5 rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
+    <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+            <p class="eyebrow">Abastecimiento / Portal de proveedores</p>
+            <h2>Seguimiento de entregas</h2>
+            <p class="muted section-subtitle text-wm-muted">Actividad registrada y decisiones administrativas durante {{ $fromDate }} al {{ $toDate }}.</p>
+        </div>
+        <a class="button button-outline wm-action" href="{{ route('supplier-deliveries.index') }}">Revisar entregas <span aria-hidden="true">↗</span></a>
+    </div>
+
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+            <span class="text-xs font-semibold uppercase tracking-wide text-wm-muted">Entregas enviadas</span>
+            <strong class="mt-2 block text-3xl font-extrabold text-wm-text">{{ number_format((int) $supplierDeliveriesSubmitted, 0, ',', '.') }}</strong>
+            <span class="text-xs text-wm-muted">Durante el periodo seleccionado</span>
+        </article>
+        <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+            <span class="text-xs font-semibold uppercase tracking-wide text-wm-muted">Unidades aprobadas</span>
+            <strong class="mt-2 block text-3xl font-extrabold text-wm-text">{{ number_format((int) $supplierApprovedUnits, 0, ',', '.') }}</strong>
+            <span class="text-xs text-wm-muted">{{ number_format((int) $supplierApprovalDecisions, 0, ',', '.') }} decisiones de aprobación</span>
+        </article>
+        <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+            <span class="text-xs font-semibold uppercase tracking-wide text-wm-muted">Propuestas aprobadas</span>
+            <strong class="mt-2 block text-3xl font-extrabold text-wm-text">{{ number_format((int) $supplierApprovedProductProposals, 0, ',', '.') }}</strong>
+            <span class="text-xs text-wm-muted">Productos agregados al catálogo</span>
+        </article>
+        <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+            <span class="text-xs font-semibold uppercase tracking-wide text-wm-muted">Faltantes cerrados</span>
+            <strong class="mt-2 block text-3xl font-extrabold text-wm-text">{{ number_format((int) $supplierClosedMissingUnits, 0, ',', '.') }}</strong>
+            <span class="text-xs text-wm-muted">{{ number_format((int) $supplierReturnedLines, 0, ',', '.') }} líneas devueltas en el periodo</span>
+        </article>
+    </div>
+
+    <p class="muted report-explainer mt-4 text-wm-muted">Las aprobaciones, devoluciones y cierres se contabilizan por la fecha del evento administrativo. Las entregas enviadas se cuentan por su fecha de envío más reciente. Las cifras pendientes siguientes son una fotografía actual y no cambian al modificar el periodo.</p>
+
+    <div class="mt-5">
+        <div class="section-heading mb-3"><p class="eyebrow">Estado actual / Pendientes</p><h3 class="font-semibold text-wm-text">Trabajo por atender</h3></div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="rounded-xl border border-wm-border p-4"><span class="text-xs text-wm-muted">Entregas pendientes</span><strong class="mt-1 block text-2xl text-wm-text">{{ number_format((int) $pendingSupplierDeliveryCount, 0, ',', '.') }}</strong></div>
+            <div class="rounded-xl border border-wm-border p-4"><span class="text-xs text-wm-muted">Líneas por revisar</span><strong class="mt-1 block text-2xl text-wm-text">{{ number_format((int) $pendingSupplierLineCount, 0, ',', '.') }}</strong></div>
+            <div class="rounded-xl border border-wm-border p-4"><span class="text-xs text-wm-muted">Productos por aprobar</span><strong class="mt-1 block text-2xl text-wm-text">{{ number_format((int) $pendingSupplierProposalCount, 0, ',', '.') }}</strong></div>
+            <div class="rounded-xl border border-wm-border p-4"><span class="text-xs text-wm-muted">Unidades por aprobar</span><strong class="mt-1 block text-2xl text-wm-text">{{ number_format((int) $supplierUnitsAwaitingApproval, 0, ',', '.') }}</strong></div>
+        </div>
+        <p class="muted mt-3 text-sm text-wm-muted">{{ number_format((int) $returnedSupplierLineCount, 0, ',', '.') }} líneas adicionales esperan corrección del proveedor.</p>
+    </div>
+</section>
+
+<section class="panel panel-table mb-5 rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
+    <div class="section-heading mb-4"><p class="eyebrow">Rendimiento / Proveedores</p><h2>Unidades aprobadas por proveedor</h2><p class="muted section-subtitle text-wm-muted">Los diez proveedores con más unidades aprobadas en el periodo, según el historial de decisiones.</p></div>
+    <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
+        <table>
+            <thead><tr><th scope="col">Proveedor</th><th scope="col">Aprobaciones</th><th scope="col">Unidades aprobadas</th><th scope="col">Última aprobación</th></tr></thead>
+            <tbody>
+                @forelse ($supplierDeliveryPerformance as $supplier)
+                    <tr>
+                        <td><strong>{{ $supplier->name }}</strong></td>
+                        <td>{{ number_format((int) $supplier->approval_decisions, 0, ',', '.') }}</td>
+                        <td>{{ number_format((int) $supplier->approved_units, 0, ',', '.') }}</td>
+                        <td>{{ \Illuminate\Support\Carbon::parse($supplier->last_approval_at)->format('d/m/Y H:i') }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4" class="empty">No hay aprobaciones de entregas durante este periodo.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel panel-table mb-5 rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
+    <div class="section-heading mb-4"><p class="eyebrow">Seguimiento / Cola de trabajo</p><h2>Entregas pendientes de atención</h2><p class="muted section-subtitle text-wm-muted">Estado actual de las entregas que todavía tienen líneas por revisar o correcciones abiertas, sin depender del periodo seleccionado.</p></div>
+    <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
+        <table>
+            <thead><tr><th scope="col">Proveedor</th><th scope="col">Referencia</th><th scope="col">Enviada</th><th scope="col">Líneas pendientes</th><th scope="col">Devueltas</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
+            <tbody>
+                @forelse ($pendingSupplierDeliveries as $delivery)
+                    <tr>
+                        <td><strong>{{ $delivery->supplier->name }}</strong></td>
+                        <td>{{ $delivery->reference ?: 'Entrega #'.$delivery->id }}</td>
+                        <td>{{ $delivery->submitted_at->format('d/m/Y') }}</td>
+                        <td>{{ number_format((int) $delivery->pending_items_count, 0, ',', '.') }}</td>
+                        <td>{{ number_format((int) $delivery->returned_items_count, 0, ',', '.') }}</td>
+                        <td>{{ match($delivery->status) { 'partially_approved' => 'Aprobación parcial', 'returned' => 'Devuelta', default => 'Pendiente' } }}</td>
+                        <td><a href="{{ route('supplier-deliveries.show', $delivery) }}">Revisar →</a></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7" class="empty">No hay entregas pendientes de atención.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@endif
+
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>

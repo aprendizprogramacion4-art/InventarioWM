@@ -7,6 +7,7 @@ use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\ProductAudit;
 use App\Models\Supplier;
+use App\Models\SupplierDelivery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -75,6 +76,64 @@ class ProductController extends Controller
                 ? Product::query()->select(['id', 'name', 'sku', 'stock'])->find((int) $selectedProductId)
                 : null;
 
+        $canReviewSupplierDeliveries = session('inventory_role') === 'admin'
+            || (bool) session('admin_authenticated');
+
+        $supplierReviewSummary = (object) [
+            'pending_delivery_count' => 0,
+            'pending_line_count' => 0,
+            'pending_proposal_count' => 0,
+            'units_awaiting_approval' => 0,
+            'returned_line_count' => 0,
+        ];
+        $supplierDeliveriesNeedingAttention = collect();
+
+        if ($canReviewSupplierDeliveries) {
+            $supplierReviewSummary = DB::table('supplier_delivery_items as items')
+                ->join('supplier_deliveries as deliveries', 'deliveries.id', '=', 'items.supplier_delivery_id')
+                ->whereIn('items.status', ['pending', 'partially_approved'])
+                ->selectRaw(
+                    "COUNT(*) AS pending_line_count,
+                    COUNT(DISTINCT deliveries.id) AS pending_delivery_count,
+                    COALESCE(SUM(CASE WHEN items.product_id IS NULL AND items.proposal_status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_proposal_count,
+                    COALESCE(SUM(
+                        CASE WHEN items.product_id IS NOT NULL THEN
+                            CASE WHEN items.quantity_delivered - items.quantity_approved - items.quantity_closed_missing
+                                - COALESCE((
+                                    SELECT SUM(complements.quantity_delivered)
+                                    FROM supplier_delivery_items AS complements
+                                    WHERE complements.complements_item_id = items.id
+                                        AND complements.status <> 'returned'
+                                ), 0) > 0
+                            THEN items.quantity_delivered - items.quantity_approved - items.quantity_closed_missing
+                                - COALESCE((
+                                    SELECT SUM(complements.quantity_delivered)
+                                    FROM supplier_delivery_items AS complements
+                                    WHERE complements.complements_item_id = items.id
+                                        AND complements.status <> 'returned'
+                                ), 0)
+                            ELSE 0 END
+                        ELSE 0 END
+                    ), 0) AS units_awaiting_approval"
+                )
+                ->first();
+
+            $supplierReviewSummary->returned_line_count = DB::table('supplier_delivery_items')
+                ->where('status', 'returned')
+                ->count();
+
+            $supplierDeliveriesNeedingAttention = SupplierDelivery::query()
+                ->whereIn('status', ['pending', 'partially_approved', 'returned'])
+                ->with('supplier:id,name')
+                ->withCount([
+                    'items as pending_items_count' => fn ($query) => $query->whereIn('status', ['pending', 'partially_approved']),
+                    'items as returned_items_count' => fn ($query) => $query->where('status', 'returned'),
+                ])
+                ->latest('submitted_at')
+                ->limit(5)
+                ->get();
+        }
+
         return view('dashboard', [
             'products' => $products,
             'selectedMovementProduct' => $selectedMovementProduct,
@@ -85,6 +144,9 @@ class ProductController extends Controller
             'totalUnits' => (int) $inventorySummary->total_units,
             'lowStockCount' => (int) $inventorySummary->low_stock_count,
             'inventoryValue' => (float) $inventorySummary->inventory_value,
+            'canReviewSupplierDeliveries' => $canReviewSupplierDeliveries,
+            'supplierReviewSummary' => $supplierReviewSummary,
+            'supplierDeliveriesNeedingAttention' => $supplierDeliveriesNeedingAttention,
             'search' => $search,
         ]);
     }

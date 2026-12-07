@@ -23,6 +23,68 @@
     <article class="stat stat-value min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10 transition hover:-translate-y-0.5"><div class="stat-top"><span class="stat-label text-[10px] font-semibold uppercase tracking-[0.12em] text-wm-muted">Valor de compra</span><span class="stat-symbol" aria-hidden="true">$</span></div><div class="stat-content mt-3 flex flex-wrap items-baseline gap-2 text-wm-text"><strong>{{ '$' }}{{ number_format((float) $inventoryValue, 2) }}</strong><span>Valor al costo</span></div><div class="stat-foot"><span class="stat-line"></span> Capital en inventario</div></article>
 </section>
 
+@if ($canReviewSupplierDeliveries)
+    <section class="panel supplier-review-dashboard mb-8 rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
+        <div class="mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+                <p class="eyebrow">Abastecimiento / Revisión</p>
+                <h2 class="text-xl font-bold tracking-tight text-wm-text">Entregas de proveedores</h2>
+                <p class="muted text-sm text-wm-muted">Revisa propuestas, cantidades recibidas y correcciones pendientes.</p>
+            </div>
+            <a class="button button-outline wm-action" href="{{ route('supplier-deliveries.index') }}">Abrir bandeja de entregas <span aria-hidden="true">↗</span></a>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+                <span class="text-xs font-semibold uppercase tracking-wide text-wm-muted">Entregas por revisar</span>
+                <strong class="mt-2 block text-3xl font-extrabold text-wm-text">{{ number_format((int) $supplierReviewSummary->pending_delivery_count, 0, ',', '.') }}</strong>
+                <span class="text-xs text-wm-muted">{{ number_format((int) $supplierReviewSummary->pending_line_count, 0, ',', '.') }} líneas pendientes</span>
+            </article>
+            <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+                <span class="text-xs font-semibold uppercase tracking-wide text-wm-muted">Productos por aprobar</span>
+                <strong class="mt-2 block text-3xl font-extrabold text-wm-text">{{ number_format((int) $supplierReviewSummary->pending_proposal_count, 0, ',', '.') }}</strong>
+                <span class="text-xs text-wm-muted">Propuestas nuevas en catálogo</span>
+            </article>
+            <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+                <span class="text-xs font-semibold uppercase tracking-wide text-wm-muted">Unidades por aprobar</span>
+                <strong class="mt-2 block text-3xl font-extrabold text-wm-text">{{ number_format((int) $supplierReviewSummary->units_awaiting_approval, 0, ',', '.') }}</strong>
+                <span class="text-xs text-wm-muted">No se suman al stock hasta aprobar</span>
+            </article>
+            <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+                <span class="text-xs font-semibold uppercase tracking-wide text-wm-muted">Devueltas para corrección</span>
+                <strong class="mt-2 block text-3xl font-extrabold text-wm-text">{{ number_format((int) $supplierReviewSummary->returned_line_count, 0, ',', '.') }}</strong>
+                <span class="text-xs text-wm-muted">Esperando respuesta del proveedor</span>
+            </article>
+        </div>
+
+        <div class="mt-5">
+            <div class="mb-3 flex items-center justify-between gap-3">
+                <h3 class="font-semibold text-wm-text">Entregas recientes que requieren atención</h3>
+                <a class="text-sm font-semibold text-wm-orange-strong" href="{{ route('supplier-deliveries.index') }}">Ver todas →</a>
+            </div>
+            <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
+                <table>
+                    <thead><tr><th scope="col">Proveedor</th><th scope="col">Referencia</th><th scope="col">Fecha de envío</th><th scope="col">Líneas pendientes</th><th scope="col">Devueltas</th><th scope="col">Acción</th></tr></thead>
+                    <tbody>
+                        @forelse ($supplierDeliveriesNeedingAttention as $delivery)
+                            <tr>
+                                <td><strong>{{ $delivery->supplier->name }}</strong></td>
+                                <td>{{ $delivery->reference ?: 'Entrega #'.$delivery->id }}</td>
+                                <td>{{ $delivery->submitted_at->format('d/m/Y H:i') }}</td>
+                                <td>{{ number_format((int) $delivery->pending_items_count, 0, ',', '.') }}</td>
+                                <td>{{ number_format((int) $delivery->returned_items_count, 0, ',', '.') }}</td>
+                                <td><a href="{{ route('supplier-deliveries.show', $delivery) }}">Revisar →</a></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="empty">No hay entregas pendientes de revisión.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+@endif
+
 <div class="section-kicker mb-4 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-wm-orange-strong"><span>02</span><span>Operación diaria</span><i></i></div>
 <div class="columns operation-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
 
