@@ -182,11 +182,27 @@ class PurchaseOrderController extends Controller
         return $value;
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
+        // Restore only products explicitly selected before a validation error.
+        // The purchase form now searches the catalog on demand instead of loading it all.
+        $selectedProductIds = collect($request->session()->getOldInput('items', []))
+            ->filter(fn ($item): bool => is_array($item))
+            ->pluck('product_id')
+            ->filter(fn ($id): bool => is_scalar($id) && preg_match('/^\\d+$/', (string) $id) === 1)
+            ->map(fn ($id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
+            ->unique()
+            ->take(5);
+
+        $selectedProducts = Product::query()
+            ->whereIn('id', $selectedProductIds)
+            ->get(['id', 'name', 'sku', 'stock'])
+            ->keyBy('id');
+
         return view('purchases.create', [
             'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name']),
-            'products' => Product::query()->orderBy('name')->get(['id', 'name', 'sku', 'buy_price']),
+            'selectedProducts' => $selectedProducts,
         ]);
     }
 
