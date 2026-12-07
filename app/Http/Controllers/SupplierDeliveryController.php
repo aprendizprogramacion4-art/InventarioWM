@@ -10,6 +10,7 @@ use App\Models\Supplier;
 use App\Models\SupplierDelivery;
 use App\Models\SupplierDeliveryEvent;
 use App\Models\SupplierDeliveryItem;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,7 +65,7 @@ class SupplierDeliveryController extends Controller
      * aggregate for complementary deliveries instead of repeated correlated
      * subqueries or one query per line.
      */
-    private function pendingSupplierItemsQuery(int $supplierId)
+    private function pendingSupplierItemsQuery(int $supplierId): Builder
     {
         $activeComplementaryUnits = SupplierDeliveryItem::query()
             ->select('complements_item_id')
