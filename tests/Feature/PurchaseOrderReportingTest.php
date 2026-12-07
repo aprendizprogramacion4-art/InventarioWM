@@ -21,6 +21,34 @@ class PurchaseOrderReportingTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_purchase_order_listing_indexes_cover_supplier_status_and_date_filters(): void
+    {
+        $indexes = collect(DB::select("PRAGMA index_list('purchase_orders')"))
+            ->pluck('name')
+            ->all();
+
+        $this->assertContains('purchase_orders_created_at_index', $indexes);
+        $this->assertContains('purchase_orders_supplier_created_at_index', $indexes);
+        $this->assertContains('purchase_orders_status_created_at_index', $indexes);
+        $this->assertNotContains('purchase_orders_status_index', $indexes);
+
+        $createdAtColumns = collect(DB::select(
+            "PRAGMA index_info('purchase_orders_created_at_index')"
+        ))->pluck('name')->all();
+
+        $supplierIndexColumns = collect(DB::select(
+            "PRAGMA index_info('purchase_orders_supplier_created_at_index')"
+        ))->pluck('name')->all();
+
+        $statusIndexColumns = collect(DB::select(
+            "PRAGMA index_info('purchase_orders_status_created_at_index')"
+        ))->pluck('name')->all();
+
+        $this->assertSame(['created_at'], $createdAtColumns);
+        $this->assertSame(['supplier_id', 'created_at'], $supplierIndexColumns);
+        $this->assertSame(['status', 'created_at'], $statusIndexColumns);
+    }
+
     public function test_reports_purchase_receipts_by_the_date_the_goods_arrived(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-11-30 08:00:00'));
