@@ -20,6 +20,12 @@
     </div>
     <p class="panel-description">Selecciona el producto, cuenta las unidades físicas y registra el resultado. El sistema calculará la diferencia y la dejará pendiente de aprobación.</p>
 
+    @if ($errors->any())
+        <div class="mb-4 rounded-xl border border-wm-border bg-wm-panel-soft p-3 text-sm" role="alert">
+            {{ $errors->first() }}
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('stock-count.store') }}" class="form-grid stock-count-form grid grid-cols-1 gap-4 sm:grid-cols-2">
         @csrf
         <x-wm.field class="field-wide" label="Producto" for="stock-count-product-search" :required="true" hint="Escribe al menos 2 caracteres y selecciona una sugerencia." :error="$errors->first('product_id')">
@@ -84,12 +90,6 @@
         </div>
     </div>
 
-    @if ($errors->any())
-        <div class="mb-4 rounded-xl border border-wm-border bg-wm-panel-soft p-3 text-sm" role="alert">
-            {{ $errors->first() }}
-        </div>
-    @endif
-
     <form method="GET" action="{{ route('stock-count.index') }}" class="stock-count-filters grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-5">
         <label for="stock-count-search">Producto o responsable
             <input class="wm-control" id="stock-count-search" type="search" name="search" value="{{ $filters['search'] ?? '' }}" maxlength="100" placeholder="Nombre, SKU o usuario…">
@@ -121,7 +121,7 @@
                 <tr>
                     <th scope="col">Fecha y hora</th>
                     <th scope="col">Producto</th>
-                    <th scope="col">Stock del sistema</th>
+                    <th scope="col">Stock al contar</th>
                     <th scope="col">Conteo físico</th>
                     <th scope="col">Diferencia</th>
                     <th scope="col">Responsable</th>
@@ -156,7 +156,7 @@
                                 <span class="badge badge-good">Aprobado</span>
                                 <small class="block text-wm-muted">Por {{ $count->reviewed_by }} · {{ $count->reviewed_at?->format('d/m/Y H:i') }}</small>
                             @elseif ($count->status === 'rejected')
-                                <span class="badge badge-danger">Rechazado</span>
+                                <span class="badge">Rechazado</span>
                                 <small class="block text-wm-muted">Por {{ $count->reviewed_by }} · {{ $count->reviewed_at?->format('d/m/Y H:i') }}</small>
                                 <small class="block text-wm-muted">{{ $count->review_notes }}</small>
                             @else
@@ -189,7 +189,7 @@
                                         </div>
                                     </details>
                                 @elseif ($count->reviewed_by)
-                                    <span class="text-sm">{{ $count->reviewed_by }}</span>
+                                    <span class="muted text-wm-muted">Revisado</span>
                                 @else
                                     <span class="muted text-wm-muted">—</span>
                                 @endif
