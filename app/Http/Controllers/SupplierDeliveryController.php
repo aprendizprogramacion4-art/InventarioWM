@@ -164,7 +164,11 @@ class SupplierDeliveryController extends Controller
     public function show(SupplierDelivery $delivery): View
     {
         $this->assertSupplierOwns($delivery);
-        $delivery->load(['items.product', 'items.complements.delivery', 'events.actor']);
+        $delivery->load([
+            'items' => fn ($query) => $query->with('product')->withActiveComplementaryUnits(),
+            'items.complements.delivery',
+            'events.actor',
+        ]);
 
         return view('supplier-portal.show', ['delivery' => $delivery]);
     }
@@ -254,7 +258,7 @@ class SupplierDeliveryController extends Controller
         $delivery->load([
             'supplier',
             'submittedBy:id,name,username',
-            'items.product',
+            'items' => fn ($query) => $query->with('product')->withActiveComplementaryUnits(),
             'items.complements.delivery',
             'events.actor',
         ]);

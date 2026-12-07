@@ -8,6 +8,7 @@ use App\Models\Supplier;
 use App\Models\SupplierDelivery;
 use App\Models\SupplierDeliveryEvent;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,126 @@ use Tests\TestCase;
 class SupplierDeliveryWorkflowTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_supplier_delivery_detail_preloads_active_complementary_units_for_admin_and_supplier(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Resumen Complementos']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier);
+
+        $delivery = SupplierDelivery::create([
+            'supplier_id' => $supplier->id,
+            'submitted_by_user_id' => $user->id,
+            'reference' => 'REM-PRELOAD-PARENT',
+            'status' => 'partially_approved',
+            'submitted_at' => now(),
+        ]);
+
+        $firstParent = $delivery->items()->create([
+            'product_id' => $product->id,
+            'proposal_status' => 'not_applicable',
+            'quantity_delivered' => 10,
+            'quantity_approved' => 2,
+            'quantity_closed_missing' => 0,
+            'unit_cost' => 2400,
+            'status' => 'partially_approved',
+        ]);
+        $secondParent = $delivery->items()->create([
+            'product_id' => $product->id,
+            'proposal_status' => 'not_applicable',
+            'quantity_delivered' => 8,
+            'quantity_approved' => 2,
+            'quantity_closed_missing' => 0,
+            'unit_cost' => 2400,
+            'status' => 'partially_approved',
+        ]);
+
+        $complementDelivery = SupplierDelivery::create([
+            'supplier_id' => $supplier->id,
+            'submitted_by_user_id' => $user->id,
+            'reference' => 'REM-PRELOAD-COMPLEMENTS',
+            'status' => 'pending',
+            'submitted_at' => now(),
+        ]);
+
+        $complementDelivery->items()->create([
+            'product_id' => $product->id,
+            'complements_item_id' => $firstParent->id,
+            'proposal_status' => 'not_applicable',
+            'quantity_delivered' => 3,
+            'quantity_approved' => 0,
+            'quantity_closed_missing' => 0,
+            'unit_cost' => 2400,
+            'status' => 'pending',
+        ]);
+        $complementDelivery->items()->create([
+            'product_id' => $product->id,
+            'complements_item_id' => $firstParent->id,
+            'proposal_status' => 'not_applicable',
+            'quantity_delivered' => 4,
+            'quantity_approved' => 0,
+            'quantity_closed_missing' => 0,
+            'unit_cost' => 2400,
+            'status' => 'returned',
+        ]);
+        $complementDelivery->items()->create([
+            'product_id' => $product->id,
+            'complements_item_id' => $secondParent->id,
+            'proposal_status' => 'not_applicable',
+            'quantity_delivered' => 2,
+            'quantity_approved' => 0,
+            'quantity_closed_missing' => 0,
+            'unit_cost' => 2400,
+            'status' => 'pending',
+        ]);
+
+        $aggregateQueries = [];
+        DB::listen(static function (QueryExecuted $query) use (&$aggregateQueries): void {
+            $sql = strtolower($query->sql);
+
+            if (str_contains($sql, 'sum(') && str_contains($sql, 'supplier_delivery_items')) {
+                $aggregateQueries[] = $query->sql;
+            }
+        });
+
+        $adminResponse = $this->asAdmin()
+            ->get(route('supplier-deliveries.show', $delivery))
+            ->assertOk()
+            ->assertViewHas('delivery', function (SupplierDelivery $loaded) use ($firstParent, $secondParent): bool {
+                $items = $loaded->items->keyBy('id');
+
+                return (int) $items[$firstParent->id]->active_complementary_units === 3
+                    && $items[$firstParent->id]->quantityPending() === 5
+                    && (int) $items[$secondParent->id]->active_complementary_units === 2
+                    && $items[$secondParent->id]->quantityPending() === 4;
+            });
+
+        $this->assertCount(
+            1,
+            $aggregateQueries,
+            'El detalle administrativo debe calcular los complementos activos en una sola consulta agregada.'
+        );
+
+        $aggregateQueries = [];
+
+        $supplierResponse = $this->asSupplier($user, $supplier)
+            ->get(route('supplier.deliveries.show', $delivery))
+            ->assertOk()
+            ->assertViewHas('delivery', function (SupplierDelivery $loaded) use ($firstParent, $secondParent): bool {
+                $items = $loaded->items->keyBy('id');
+
+                return (int) $items[$firstParent->id]->active_complementary_units === 3
+                    && $items[$firstParent->id]->quantityPending() === 5
+                    && (int) $items[$secondParent->id]->active_complementary_units === 2
+                    && $items[$secondParent->id]->quantityPending() === 4;
+            });
+
+        $this->assertCount(
+            1,
+            $aggregateQueries,
+            'El detalle del proveedor debe calcular los complementos activos en una sola consulta agregada.'
+        );
+    }
 
     public function test_admin_can_create_a_separate_supplier_portal_account(): void
     {
