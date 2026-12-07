@@ -33,7 +33,7 @@
     <x-wm.panel class="panel-table">
         <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><p class="eyebrow">Directorio</p><h2>Proveedores registrados</h2><p class="muted section-subtitle text-wm-muted">{{ $suppliers->count() }} proveedores</p></div></div>
         <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
-            <thead><tr><th>Proveedor</th><th>Contacto</th><th>Teléfono / correo</th><th>Productos</th><th>Acción</th></tr></thead>
+            <thead><tr><th>Proveedor</th><th>Contacto</th><th>Teléfono / correo</th><th>Productos</th><th>Portal</th><th>Acción</th></tr></thead>
             <tbody>
                 @forelse ($suppliers as $supplier)
                     <tr>
@@ -41,10 +41,18 @@
                         <td>{{ $supplier->contact_name ?: '—' }}</td>
                         <td>{{ $supplier->phone ?: '—' }}<small class="muted text-wm-muted">{{ $supplier->email }}</small></td>
                         <td>{{ $supplier->products_count }}</td>
+                        <td>
+                            @if ($supplier->portalUser)
+                                <span class="badge {{ $supplier->portalUser->is_active ? 'badge-good' : 'badge-warning' }}"><i></i>{{ $supplier->portalUser->is_active ? 'Activo' : 'Inactivo' }}</span>
+                                <small class="muted text-wm-muted">{{ $supplier->portalUser->username }}</small>
+                            @else
+                                <span class="muted text-wm-muted">Sin acceso</span>
+                            @endif
+                        </td>
                         <td class="actions flex flex-wrap items-center gap-3"><a href="{{ route('suppliers.edit', $supplier) }}">Editar</a><form method="POST" action="{{ route('suppliers.destroy', $supplier) }}" onsubmit="return confirm('¿Eliminar este proveedor?')">@csrf @method('DELETE')<button class="text-danger" type="submit">Eliminar</button></form></td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="empty">No hay proveedores registrados.</td></tr>
+                    <tr><td colspan="6" class="empty">No hay proveedores registrados.</td></tr>
                 @endforelse
             </tbody>
         </table></div>

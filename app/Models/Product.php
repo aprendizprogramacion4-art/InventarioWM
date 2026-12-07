@@ -20,7 +20,6 @@ class Product extends Model
         'sale_price',
     ];
 
-
     protected function casts(): array
     {
         return [
@@ -65,5 +64,10 @@ class Product extends Model
     public function inventoryCounts(): HasMany
     {
         return $this->hasMany(InventoryCount::class);
+    }
+
+    public function supplierDeliveryItems(): HasMany
+    {
+        return $this->hasMany(SupplierDeliveryItem::class);
     }
 }

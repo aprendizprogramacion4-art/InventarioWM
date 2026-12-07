@@ -11,28 +11,35 @@ class EnsureAdminAuthenticated
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (!$request->session()->get('inventory_authenticated') && !$request->session()->get('admin_authenticated')) {
+        if (! $request->session()->get('inventory_authenticated') && ! $request->session()->get('admin_authenticated')) {
             return redirect()->route('login');
         }
 
-        // Employee sessions are bound to an active account and its current version.
-        // Editing, resetting a password, disabling, or re-enabling the account
-        // invalidates sessions created with an older version.
-        if ($request->session()->get('inventory_role') === 'employee') {
+        // Employee and supplier sessions are bound to an active account and its current version.
+        // Updating credentials or disabling an account invalidates earlier sessions.
+        $role = $request->session()->get('inventory_role');
+
+        if (in_array($role, ['employee', 'supplier'], true)) {
             $userId = $request->session()->get('inventory_user_id');
-            $employee = $userId === null ? null : User::query()
-                ->select(['id', 'is_active', 'auth_version'])
+            $account = $userId === null ? null : User::query()
+                ->select(['id', 'role', 'supplier_id', 'is_active', 'auth_version'])
                 ->whereKey($userId)
-                ->where('role', 'employee')
+                ->where('role', $role)
                 ->first();
 
             $sessionVersion = $request->session()->get('inventory_auth_version');
-            $sessionIsCurrent = $employee !== null
-                && $employee->is_active
+            $sessionIsCurrent = $account !== null
+                && $account->is_active
                 && $sessionVersion !== null
-                && (int) $sessionVersion === (int) $employee->auth_version;
+                && (int) $sessionVersion === (int) $account->auth_version;
 
-            if (!$sessionIsCurrent) {
+            if ($role === 'supplier') {
+                $sessionIsCurrent = $sessionIsCurrent
+                    && $account->supplier_id !== null
+                    && (int) $account->supplier_id === (int) $request->session()->get('inventory_supplier_id');
+            }
+
+            if (! $sessionIsCurrent) {
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
@@ -42,12 +49,17 @@ class EnsureAdminAuthenticated
             }
         }
 
+        // Supplier accounts are confined to their own portal routes.
+        if ($role === 'supplier' && ! $request->routeIs('supplier.*')) {
+            return redirect()->route('supplier.dashboard');
+        }
+
         // Reject incomplete or unknown inventory sessions while preserving
         // compatibility with the administrator session created by older versions.
         $role = $request->session()->get('inventory_role');
         $hasLegacyAdminSession = (bool) $request->session()->get('admin_authenticated');
 
-        if (!$hasLegacyAdminSession && !in_array($role, ['admin', 'employee'], true)) {
+        if (! $hasLegacyAdminSession && ! in_array($role, ['admin', 'employee', 'supplier'], true)) {
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 

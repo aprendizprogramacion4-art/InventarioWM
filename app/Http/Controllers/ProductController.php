@@ -111,7 +111,7 @@ class ProductController extends Controller
         $sku = DB::transaction(function () use ($data): string {
             $product = new Product($data);
 
-            if (!$product->save()) {
+            if (! $product->save()) {
                 throw new RuntimeException('No se pudo registrar el producto.');
             }
 
@@ -126,7 +126,7 @@ class ProductController extends Controller
                     'created_by' => $this->currentActor(),
                 ]);
 
-                if (!$movement->save()) {
+                if (! $movement->save()) {
                     throw new RuntimeException('No se pudo registrar la existencia inicial.');
                 }
             }
@@ -179,7 +179,7 @@ class ProductController extends Controller
             $before = $this->auditSnapshot($lockedProduct);
             $lockedProduct->fill($data);
 
-            if (!$lockedProduct->save()) {
+            if (! $lockedProduct->save()) {
                 throw new RuntimeException('No se pudo actualizar el producto.');
             }
 
@@ -202,7 +202,11 @@ class ProductController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($lockedProduct->movements()->exists() || $lockedProduct->purchaseOrderItems()->exists()) {
+            if (
+                $lockedProduct->movements()->exists()
+                || $lockedProduct->purchaseOrderItems()->exists()
+                || $lockedProduct->supplierDeliveryItems()->exists()
+            ) {
                 return false;
             }
 
@@ -213,15 +217,15 @@ class ProductController extends Controller
                 $this->buildAuditChanges($before, [])
             );
 
-            if (!$lockedProduct->delete()) {
+            if (! $lockedProduct->delete()) {
                 throw new RuntimeException('No se pudo eliminar el producto.');
             }
 
             return true;
         });
 
-        if (!$deleted) {
-            return back()->withErrors(['product' => 'No se puede eliminar un producto con movimientos u órdenes de compra registradas.']);
+        if (! $deleted) {
+            return back()->withErrors(['product' => 'No se puede eliminar un producto con movimientos, órdenes de compra o entregas de proveedores registradas.']);
         }
 
         return redirect()->route('dashboard')->with('status', 'Producto eliminado.');
