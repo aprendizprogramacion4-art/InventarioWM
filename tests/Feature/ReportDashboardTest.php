@@ -186,7 +186,7 @@ class ReportDashboardTest extends TestCase
                 && (float) $first->estimated_cost === 2800.0
                 && (int) $last->id === $atMinimum->id
                 && (int) $last->suggested_quantity === 0
-                && ! $items->contains(fn ($item): bool => (int) $item->id === $aboveMinimum->id);
+                && !$items->contains(fn ($item): bool => (int) $item->id === $aboveMinimum->id);
         });
     }
 
