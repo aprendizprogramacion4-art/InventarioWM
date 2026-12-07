@@ -119,6 +119,49 @@ class InventoryDatabaseIntegrityTest extends TestCase
         ]);
     }
 
+    public function test_database_keeps_inventory_movement_history_immutable(): void
+    {
+        $product = $this->createProduct();
+
+        DB::table('inventory_movements')->insert([
+            'product_id' => $product->id,
+            'type' => 'entry',
+            'quantity' => 3,
+            'stock_before' => 5,
+            'stock_after' => 8,
+            'notes' => 'Entrada registrada',
+            'created_by' => 'admin',
+        ]);
+
+        $movementId = (int) DB::table('inventory_movements')->value('id');
+
+        try {
+            DB::table('inventory_movements')
+                ->where('id', $movementId)
+                ->update(['notes' => 'Intento de alterar el historial']);
+
+            $this->fail('La base de datos debe impedir la modificación del historial.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('El historial de movimientos no se puede modificar', $exception->getMessage());
+        }
+
+        try {
+            DB::table('inventory_movements')->where('id', $movementId)->delete();
+
+            $this->fail('La base de datos debe impedir la eliminación del historial.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('El historial de movimientos no se puede eliminar', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('inventory_movements', [
+            'id' => $movementId,
+            'notes' => 'Entrada registrada',
+            'quantity' => 3,
+            'stock_before' => 5,
+            'stock_after' => 8,
+        ]);
+    }
+
     public function test_database_rejects_inconsistent_physical_count_differences(): void
     {
         try {
