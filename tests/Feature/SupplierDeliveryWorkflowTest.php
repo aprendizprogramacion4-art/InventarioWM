@@ -333,6 +333,20 @@ class SupplierDeliveryWorkflowTest extends TestCase
         $response->assertSee('value="'.$complementItem->id.'"', false);
         $response->assertDontSee('value="'.$originalItem->id.'"', false);
         $response->assertSee('faltan 2');
+
+        $pendingItems = $response->viewData('pendingItems');
+        $this->assertCount(1, $pendingItems);
+        $this->assertArrayHasKey('active_complementary_units', $pendingItems->first()->getAttributes());
+
+        // The preloaded aggregate must make the displayed shortage available
+        // without issuing another query for the complementary items relation.
+        $queries = [];
+        DB::listen(function ($query) use (&$queries): void {
+            $queries[] = $query->sql;
+        });
+
+        $this->assertSame(2, $pendingItems->first()->quantityToDeliver());
+        $this->assertSame([], $queries);
     }
 
     public function test_complementary_delivery_reserves_shortage_and_cannot_be_approved_twice(): void
