@@ -60,9 +60,20 @@ class SupplierDeliveryController extends Controller
                 ->whereNotNull('product_id')
                 ->whereIn('status', ['pending', 'partially_approved'])
                 ->with(['product:id,name,sku', 'delivery:id,reference'])
+                ->withSum([
+                    'complementaryItems as active_complementary_units' => fn ($query) => $query->where('status', '<>', 'returned'),
+                ], 'quantity_delivered')
+                ->whereRaw(
+                    'quantity_delivered - quantity_approved - quantity_closed_missing - COALESCE((
+                        SELECT SUM(complements.quantity_delivered)
+                        FROM supplier_delivery_items AS complements
+                        WHERE complements.complements_item_id = supplier_delivery_items.id
+                            AND complements.status <> ?
+                    ), 0) > 0',
+                    ['returned']
+                )
                 ->latest()
-                ->get()
-                ->filter(fn (SupplierDeliveryItem $item): bool => $item->quantityToDeliver() > 0),
+                ->get(),
         ]);
     }
 
