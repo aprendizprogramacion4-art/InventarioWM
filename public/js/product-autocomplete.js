@@ -118,7 +118,8 @@
 
         if (input.dataset.requireSelection === 'true') {
             form.addEventListener('submit', (event) => {
-                if (!hidden.value) {
+                // Optional rows may remain empty, but typed text must resolve to a catalog result.
+                if (!hidden.value && input.value.trim() !== '') {
                     event.preventDefault();
                     input.setCustomValidity('Selecciona un producto de las sugerencias de búsqueda.');
                     input.reportValidity();

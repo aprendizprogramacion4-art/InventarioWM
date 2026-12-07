@@ -400,6 +400,44 @@ class PurchaseOrderTest extends TestCase
         $this->assertDatabaseHas('purchase_orders', ['id' => $order->id]);
     }
 
+    public function test_purchase_form_searches_products_without_loading_the_entire_catalog(): void
+    {
+        for ($index = 0; $index < 25; $index++) {
+            $product = $this->product();
+            $product->update(['name' => 'Producto masivo '.$index]);
+        }
+
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('purchases.create'))
+            ->assertOk()
+            ->assertViewMissing('products')
+            ->assertViewHas('selectedProducts', fn ($products): bool => $products->isEmpty())
+            ->assertSee('data-product-autocomplete', false)
+            ->assertDontSee('Producto masivo 24');
+    }
+
+    public function test_purchase_form_restores_selected_products_after_validation_error(): void
+    {
+        $product = $this->product();
+
+        $this->from(route('purchases.create'))
+            ->withSession(['admin_authenticated' => true])
+            ->post(route('purchases.store'), [
+                'supplier_id' => '',
+                'items' => [
+                    ['product_id' => $product->id, 'quantity' => 2, 'unit_cost' => 2000],
+                ],
+            ])
+            ->assertRedirect(route('purchases.create'))
+            ->assertSessionHasErrors('supplier_id');
+
+        $this->get(route('purchases.create'))
+            ->assertOk()
+            ->assertSee('Producto de prueba', false)
+            ->assertSee('name="items[0][product_id]"', false)
+            ->assertSee('value="'.$product->id.'"', false);
+    }
+
     private function order(int $quantity, int $stock = 4): PurchaseOrder
     {
         $supplier = Supplier::create(['name' => 'Proveedor Compra']);

@@ -25,13 +25,40 @@
         @endif
         @for ($i = 0; $i < 5; $i++)
             <div class="form-grid grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <x-wm.field :label="'Producto '.($i + 1)" :for="'purchase-item-'.$i.'-product'" :required="$i === 0" :error="$errors->first('items.'.$i.'.product_id')">
-                    <select class="wm-control" id="purchase-item-{{ $i }}-product" name="items[{{ $i }}][product_id]" @required($i === 0) @if ($errors->has('items.'.$i.'.product_id')) aria-invalid="true" aria-describedby="purchase-item-{{ $i }}-product-error" @endif>
-                        <option value="">Selecciona un producto</option>
-                        @foreach ($products as $product)
-                            <option value="{{ $product->id }}" @selected(old("items.$i.product_id") == $product->id)>{{ $product->name }} · {{ $product->sku }}</option>
-                        @endforeach
-                    </select>
+                @php
+                    $selectedProduct = $selectedProducts->get(old("items.$i.product_id"));
+                @endphp
+                <x-wm.field
+                    :label="'Producto '.($i + 1)"
+                    :for="'purchase-item-'.$i.'-product-search'"
+                    :required="$i === 0"
+                    hint="Escribe al menos 2 caracteres del nombre o del SKU y selecciona una sugerencia."
+                    :error="$errors->first('items.'.$i.'.product_id')"
+                >
+                    <input
+                        class="wm-control"
+                        id="purchase-item-{{ $i }}-product-search"
+                        type="search"
+                        list="purchase-item-{{ $i }}-product-options"
+                        data-product-autocomplete
+                        data-endpoint="{{ route('products.lookup') }}"
+                        data-target="#purchase-item-{{ $i }}-product-id"
+                        data-list="#purchase-item-{{ $i }}-product-options"
+                        data-hint="#purchase-item-{{ $i }}-product-search-hint"
+                        data-require-selection="true"
+                        value="{{ $selectedProduct ? $selectedProduct->name.' · '.($selectedProduct->sku ?: 'Sin SKU').' ('.$selectedProduct->stock.' disponibles)' : old("items.$i.product_search") }}"
+                        placeholder="Buscar por nombre o SKU…"
+                        autocomplete="off"
+                        @required($i === 0)
+                        @if ($errors->has('items.'.$i.'.product_id')) aria-invalid="true" aria-describedby="purchase-item-{{ $i }}-product-search-hint purchase-item-{{ $i }}-product-search-error" @else aria-describedby="purchase-item-{{ $i }}-product-search-hint" @endif
+                    >
+                    <input
+                        type="hidden"
+                        id="purchase-item-{{ $i }}-product-id"
+                        name="items[{{ $i }}][product_id]"
+                        value="{{ $selectedProduct?->id ?? old("items.$i.product_id") }}"
+                    >
+                    <datalist id="purchase-item-{{ $i }}-product-options"></datalist>
                 </x-wm.field>
                 <x-wm.field label="Cantidad" :for="'purchase-item-'.$i.'-quantity'" :required="$i === 0" :error="$errors->first('items.'.$i.'.quantity')">
                     <input class="wm-control" id="purchase-item-{{ $i }}-quantity" type="number" name="items[{{ $i }}][quantity]" min="1" max="1000000" value="{{ old("items.$i.quantity") }}" @required($i === 0) @if ($errors->has('items.'.$i.'.quantity')) aria-invalid="true" aria-describedby="purchase-item-{{ $i }}-quantity-error" @endif>
