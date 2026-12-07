@@ -8,7 +8,9 @@ use App\Models\Product;
 use App\Models\ProductAudit;
 use App\Models\Supplier;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -149,6 +151,42 @@ class ProductAuditTest extends TestCase
 
         $this->assertDatabaseHas('products', ['id' => $product->id]);
         $this->assertDatabaseCount('product_audits', 0);
+    }
+
+    public function test_product_audit_history_cannot_be_modified_or_deleted(): void
+    {
+        $audit = ProductAudit::create([
+            'sku' => 'AUDIT-001',
+            'product_name' => 'Producto auditado',
+            'action' => 'updated',
+            'changes' => ['name' => ['old' => 'Anterior', 'new' => 'Nuevo']],
+            'changed_by' => 'admin',
+        ]);
+
+        try {
+            DB::table('product_audits')
+                ->where('id', $audit->id)
+                ->update(['changed_by' => 'usuario-alterado']);
+
+            $this->fail('La base de datos debe impedir la modificación de la bitácora.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('La bitácora de productos no se puede modificar', $exception->getMessage());
+        }
+
+        try {
+            DB::table('product_audits')->where('id', $audit->id)->delete();
+
+            $this->fail('La base de datos debe impedir la eliminación de la bitácora.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('La bitácora de productos no se puede eliminar', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('product_audits', [
+            'id' => $audit->id,
+            'sku' => 'AUDIT-001',
+            'product_name' => 'Producto auditado',
+            'changed_by' => 'admin',
+        ]);
     }
 
     public function test_admin_can_filter_audit_history_and_employee_cannot_open_it(): void
