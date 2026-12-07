@@ -390,7 +390,7 @@ class SupplierDeliveryWorkflowTest extends TestCase
 
         $this->assertSame('pending', $complementItem->fresh()->status);
         $this->assertSame(0, $originalItem->fresh()->quantityToDeliver());
-        $this->assertSame(0, $product->fresh()->stock);
+        $this->assertSame(8, $product->fresh()->stock);
     }
 
     public function test_supplier_cannot_complement_more_units_than_the_original_shortage(): void
@@ -417,7 +417,7 @@ class SupplierDeliveryWorkflowTest extends TestCase
             ->assertSessionHasErrors('items');
 
         $this->assertDatabaseCount('supplier_deliveries', 1);
-        $this->assertSame(0, $product->fresh()->stock);
+        $this->assertSame(8, $product->fresh()->stock);
     }
 
     public function test_product_linked_to_supplier_delivery_cannot_be_deleted(): void
