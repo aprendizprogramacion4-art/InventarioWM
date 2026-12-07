@@ -15,7 +15,7 @@ class PhysicalInventoryCountTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_count_above_system_stock_creates_entry_and_preserves_count_record(): void
+    public function test_count_above_system_stock_waits_for_admin_approval_before_creating_entry(): void
     {
         $product = $this->createProduct(stock: 10);
 
@@ -28,16 +28,7 @@ class PhysicalInventoryCountTest extends TestCase
             ->assertRedirect(route('stock-count.index'))
             ->assertSessionHas('status');
 
-        $this->assertSame(14, $product->fresh()->stock);
-        $this->assertDatabaseHas('inventory_movements', [
-            'product_id' => $product->id,
-            'type' => 'entry',
-            'quantity' => 4,
-            'stock_before' => 10,
-            'stock_after' => 14,
-            'notes' => 'Ajuste por conteo físico: Conteo de estantería',
-            'created_by' => 'admin',
-        ]);
+        $this->assertSame(10, $product->fresh()->stock);
         $this->assertDatabaseHas('inventory_counts', [
             'product_id' => $product->id,
             'sku' => $product->sku,
@@ -47,10 +38,38 @@ class PhysicalInventoryCountTest extends TestCase
             'difference' => 4,
             'counted_by' => 'admin',
             'notes' => 'Conteo de estantería',
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseCount('inventory_movements', 0);
+
+        $count = InventoryCount::firstOrFail();
+
+        $this->withSession($this->adminSession())
+            ->post(route('stock-count.approve', $count), ['review_notes' => 'Verificado'])
+            ->assertRedirect(route('stock-count.index'))
+            ->assertSessionHas('status');
+
+        $this->assertSame(14, $product->fresh()->stock);
+        $this->assertDatabaseHas('inventory_movements', [
+            'product_id' => $product->id,
+            'type' => 'entry',
+            'quantity' => 4,
+            'stock_before' => 10,
+            'stock_after' => 14,
+            'notes' => 'Ajuste por conteo físico #'.$count->id.': Conteo de estantería',
+            'created_by' => 'admin',
+        ]);
+        $this->assertDatabaseHas('inventory_counts', [
+            'id' => $count->id,
+            'status' => 'approved',
+            'reviewed_by' => 'admin',
+            'review_notes' => 'Verificado',
+            'stock_before_adjustment' => 10,
+            'stock_after_adjustment' => 14,
         ]);
     }
 
-    public function test_admin_count_below_system_stock_creates_exit_and_updates_balance(): void
+    public function test_count_below_system_stock_waits_for_approval_before_creating_exit(): void
     {
         $product = $this->createProduct(stock: 15);
 
@@ -60,6 +79,15 @@ class PhysicalInventoryCountTest extends TestCase
                 'stock_counted' => 12,
                 'notes' => 'Faltante encontrado durante el conteo',
             ])
+            ->assertRedirect(route('stock-count.index'));
+
+        $this->assertSame(15, $product->fresh()->stock);
+        $this->assertDatabaseCount('inventory_movements', 0);
+
+        $count = InventoryCount::firstOrFail();
+
+        $this->withSession($this->adminSession())
+            ->post(route('stock-count.approve', $count))
             ->assertRedirect(route('stock-count.index'));
 
         $this->assertSame(12, $product->fresh()->stock);
@@ -72,14 +100,13 @@ class PhysicalInventoryCountTest extends TestCase
             'created_by' => 'admin',
         ]);
         $this->assertDatabaseHas('inventory_counts', [
-            'product_id' => $product->id,
-            'stock_before' => 15,
-            'stock_counted' => 12,
+            'id' => $count->id,
+            'status' => 'approved',
             'difference' => -3,
         ]);
     }
 
-    public function test_count_without_difference_is_saved_without_creating_a_movement(): void
+    public function test_count_without_difference_requires_approval_but_creates_no_movement(): void
     {
         $product = $this->createProduct(stock: 8);
 
@@ -89,21 +116,35 @@ class PhysicalInventoryCountTest extends TestCase
                 'stock_counted' => 8,
                 'notes' => 'Verificación sin novedades',
             ])
-            ->assertRedirect(route('stock-count.index'))
-            ->assertSessionHas('status', 'Conteo registrado para Producto de prueba. Las existencias coinciden y no se creó un movimiento.');
+            ->assertRedirect(route('stock-count.index'));
 
         $this->assertSame(8, $product->fresh()->stock);
-        $this->assertDatabaseCount('inventory_counts', 1);
         $this->assertDatabaseHas('inventory_counts', [
             'product_id' => $product->id,
             'stock_before' => 8,
             'stock_counted' => 8,
             'difference' => 0,
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseCount('inventory_movements', 0);
+
+        $count = InventoryCount::firstOrFail();
+
+        $this->withSession($this->adminSession())
+            ->post(route('stock-count.approve', $count))
+            ->assertRedirect(route('stock-count.index'))
+            ->assertSessionHas('status', 'Conteo de Producto de prueba aprobado. Las existencias ya coincidían y no se creó un movimiento.');
+
+        $this->assertDatabaseHas('inventory_counts', [
+            'id' => $count->id,
+            'status' => 'approved',
+            'stock_before_adjustment' => 8,
+            'stock_after_adjustment' => 8,
         ]);
         $this->assertDatabaseCount('inventory_movements', 0);
     }
 
-    public function test_employee_can_record_a_count_and_is_saved_as_responsible_user(): void
+    public function test_employee_can_record_a_count_but_cannot_approve_it(): void
     {
         $employee = User::create([
             'name' => 'Empleado de conteo',
@@ -126,17 +167,138 @@ class PhysicalInventoryCountTest extends TestCase
             ])
             ->assertRedirect(route('stock-count.index'));
 
-        $this->assertSame(6, $product->fresh()->stock);
+        $this->assertSame(4, $product->fresh()->stock);
         $this->assertDatabaseHas('inventory_counts', [
             'product_id' => $product->id,
             'counted_by' => 'employee.count',
             'difference' => 2,
+            'status' => 'pending',
         ]);
+        $count = InventoryCount::firstOrFail();
+
+        $this->withSession($this->employeeSession($employee))
+            ->post(route('stock-count.approve', $count))
+            ->assertForbidden();
+
+        $this->withSession($this->adminSession())
+            ->post(route('stock-count.approve', $count))
+            ->assertRedirect(route('stock-count.index'));
+
+        $this->assertSame(6, $product->fresh()->stock);
+        $this->assertDatabaseHas('inventory_counts', [
+            'id' => $count->id,
+            'reviewed_by' => 'admin',
+            'status' => 'approved',
+        ]);
+    }
+
+    public function test_rejected_count_keeps_stock_unchanged_and_requires_a_reason(): void
+    {
+        $product = $this->createProduct(stock: 10);
+
+        $this->withSession($this->adminSession())
+            ->post(route('stock-count.store'), [
+                'product_id' => $product->id,
+                'stock_counted' => 7,
+            ])
+            ->assertRedirect(route('stock-count.index'));
+
+        $count = InventoryCount::firstOrFail();
+
+        $this->withSession($this->adminSession())
+            ->post(route('stock-count.reject', $count), ['review_notes' => 'No'])
+            ->assertSessionHasErrors('review_notes');
+
+        $this->withSession($this->adminSession())
+            ->post(route('stock-count.reject', $count), [
+                'review_notes' => 'Repetir conteo con supervisión',
+            ])
+            ->assertRedirect(route('stock-count.index'))
+            ->assertSessionHas('status');
+
+        $this->assertSame(10, $product->fresh()->stock);
+        $this->assertDatabaseCount('inventory_movements', 0);
+        $this->assertDatabaseHas('inventory_counts', [
+            'id' => $count->id,
+            'status' => 'rejected',
+            'reviewed_by' => 'admin',
+            'review_notes' => 'Repetir conteo con supervisión',
+        ]);
+    }
+
+    public function test_a_second_pending_count_for_the_same_product_is_not_allowed(): void
+    {
+        $product = $this->createProduct(stock: 10);
+
+        $payload = [
+            'product_id' => $product->id,
+            'stock_counted' => 9,
+        ];
+
+        $this->withSession($this->employeeSession($this->createEmployee()))
+            ->post(route('stock-count.store'), $payload)
+            ->assertRedirect(route('stock-count.index'));
+
+        $this->withSession($this->adminSession())
+            ->from(route('stock-count.index'))
+            ->post(route('stock-count.store'), [
+                'product_id' => $product->id,
+                'stock_counted' => 8,
+            ])
+            ->assertRedirect(route('stock-count.index'))
+            ->assertSessionHasErrors('product_id');
+
+        $this->assertDatabaseCount('inventory_counts', 1);
+        $this->assertSame(10, $product->fresh()->stock);
+    }
+
+    public function test_approval_applies_the_count_difference_to_the_latest_stock_balance(): void
+    {
+        $product = $this->createProduct(stock: 50);
+
+        $this->withSession($this->employeeSession($this->createEmployee()))
+            ->post(route('stock-count.store'), [
+                'product_id' => $product->id,
+                'stock_counted' => 46,
+            ])
+            ->assertRedirect(route('stock-count.index'));
+
+        // A later, valid movement must not be overwritten by the older count snapshot.
+        $product->refresh();
+        $product->stock = 55;
+        $product->save();
+        InventoryMovement::create([
+            'product_id' => $product->id,
+            'type' => 'entry',
+            'quantity' => 5,
+            'stock_before' => 50,
+            'stock_after' => 55,
+            'notes' => 'Entrada posterior al conteo',
+            'created_by' => 'admin',
+        ]);
+
+        $count = InventoryCount::firstOrFail();
+
+        $this->withSession($this->adminSession())
+            ->post(route('stock-count.approve', $count))
+            ->assertRedirect(route('stock-count.index'));
+
+        $this->assertSame(51, $product->fresh()->stock);
         $this->assertDatabaseHas('inventory_movements', [
             'product_id' => $product->id,
-            'created_by' => 'employee.count',
-            'type' => 'entry',
-            'quantity' => 2,
+            'type' => 'exit',
+            'quantity' => 4,
+            'stock_before' => 55,
+            'stock_after' => 51,
+            'created_by' => 'admin',
+        ]);
+        $this->assertDatabaseHas('inventory_counts', [
+            'id' => $count->id,
+            'stock_before' => 50,
+            'stock_counted' => 46,
+            'difference' => -4,
+            'stock_before_adjustment' => 55,
+            'stock_after_adjustment' => 51,
         ]);
     }
 
@@ -174,7 +336,7 @@ class PhysicalInventoryCountTest extends TestCase
         $this->assertDatabaseCount('inventory_counts', 0);
     }
 
-    public function test_count_record_failure_rolls_back_movement_and_stock_update(): void
+    public function test_count_record_failure_does_not_change_stock_or_create_movement(): void
     {
         $product = $this->createProduct(stock: 10);
 
@@ -189,7 +351,6 @@ class PhysicalInventoryCountTest extends TestCase
                 ->post(route('stock-count.store'), [
                     'product_id' => $product->id,
                     'stock_counted' => 13,
-                    'notes' => 'Prueba de reversión',
                 ]);
 
             $this->fail('The count should fail when its audit record cannot be saved.');
@@ -202,9 +363,18 @@ class PhysicalInventoryCountTest extends TestCase
         $this->assertDatabaseCount('inventory_movements', 0);
     }
 
-    public function test_failed_movement_rolls_back_the_physical_count_record(): void
+    public function test_failed_movement_rolls_back_approval_and_keeps_count_pending(): void
     {
         $product = $this->createProduct(stock: 10);
+
+        $this->withSession($this->adminSession())
+            ->post(route('stock-count.store'), [
+                'product_id' => $product->id,
+                'stock_counted' => 13,
+            ])
+            ->assertRedirect(route('stock-count.index'));
+
+        $count = InventoryCount::firstOrFail();
 
         InventoryMovement::creating(static function (InventoryMovement $movement): bool {
             return false;
@@ -214,22 +384,23 @@ class PhysicalInventoryCountTest extends TestCase
 
         try {
             $this->withSession($this->adminSession())
-                ->post(route('stock-count.store'), [
-                    'product_id' => $product->id,
-                    'stock_counted' => 7,
-                ]);
+                ->post(route('stock-count.approve', $count));
 
-            $this->fail('The count should fail when the adjustment movement cannot be saved.');
+            $this->fail('The approval should fail when the adjustment movement cannot be saved.');
         } catch (RuntimeException $exception) {
-            $this->assertSame('No se pudo registrar el ajuste del conteo físico.', $exception->getMessage());
+            $this->assertSame('No se pudo registrar el movimiento de aprobación del conteo físico.', $exception->getMessage());
         }
 
         $this->assertSame(10, $product->fresh()->stock);
-        $this->assertDatabaseCount('inventory_counts', 0);
+        $this->assertDatabaseHas('inventory_counts', [
+            'id' => $count->id,
+            'status' => 'pending',
+            'reviewed_by' => null,
+        ]);
         $this->assertDatabaseCount('inventory_movements', 0);
     }
 
-    public function test_count_history_can_be_filtered_by_product_sku_and_responsible(): void
+    public function test_count_history_can_be_filtered_by_product_sku_responsible_and_status(): void
     {
         $product = $this->createProduct(stock: 10);
         InventoryCount::create([
@@ -241,6 +412,8 @@ class PhysicalInventoryCountTest extends TestCase
             'difference' => 0,
             'counted_by' => 'admin',
             'notes' => 'Conteo de control',
+            'status' => 'approved',
+            'reviewed_by' => 'admin',
         ]);
         InventoryCount::create([
             'sku' => 'OTRO-SKU',
@@ -249,17 +422,21 @@ class PhysicalInventoryCountTest extends TestCase
             'stock_counted' => 1,
             'difference' => -1,
             'counted_by' => 'otro.usuario',
+            'status' => 'rejected',
+            'reviewed_by' => 'admin',
+            'review_notes' => 'Revisar nuevamente',
         ]);
 
         $this->withSession($this->adminSession())
-            ->get(route('stock-count.index', ['search' => $product->sku]))
+            ->get(route('stock-count.index', ['search' => $product->sku, 'status' => 'approved']))
             ->assertOk()
             ->assertSee('Producto de prueba')
             ->assertSee('admin')
+            ->assertSee('Aprobado')
             ->assertDontSee('Otro producto');
     }
 
-    public function test_count_snapshot_survives_product_deletion(): void
+    public function test_count_snapshot_survives_product_deletion_after_approval(): void
     {
         $product = $this->createProduct(stock: 3);
 
@@ -273,6 +450,10 @@ class PhysicalInventoryCountTest extends TestCase
         $count = InventoryCount::firstOrFail();
 
         $this->withSession($this->adminSession())
+            ->post(route('stock-count.approve', $count))
+            ->assertRedirect(route('stock-count.index'));
+
+        $this->withSession($this->adminSession())
             ->delete(route('products.destroy', $product))
             ->assertRedirect(route('dashboard'));
 
@@ -280,6 +461,29 @@ class PhysicalInventoryCountTest extends TestCase
         $this->assertNull($count->fresh()->product_id);
         $this->assertSame($product->sku, $count->fresh()->sku);
         $this->assertSame($product->name, $count->fresh()->product_name);
+    }
+
+    public function test_product_with_pending_count_cannot_be_deleted(): void
+    {
+        $product = $this->createProduct(stock: 3);
+
+        $this->withSession($this->employeeSession($this->createEmployee()))
+            ->post(route('stock-count.store'), [
+                'product_id' => $product->id,
+                'stock_counted' => 2,
+            ])
+            ->assertRedirect(route('stock-count.index'));
+
+        $this->withSession($this->adminSession())
+            ->delete(route('products.destroy', $product))
+            ->assertRedirect()
+            ->assertSessionHasErrors('product');
+
+        $this->assertDatabaseHas('products', ['id' => $product->id]);
+        $this->assertDatabaseHas('inventory_counts', [
+            'product_id' => $product->id,
+            'status' => 'pending',
+        ]);
     }
 
     private function createProduct(int $stock): Product
@@ -292,6 +496,17 @@ class PhysicalInventoryCountTest extends TestCase
             'minimum_stock' => 2,
             'buy_price' => 1000,
             'sale_price' => 1500,
+        ]);
+    }
+
+    private function createEmployee(): User
+    {
+        return User::create([
+            'name' => 'Empleado de conteo',
+            'username' => 'employee.count',
+            'password' => Hash::make('clave-segura-123'),
+            'role' => 'employee',
+            'is_active' => true,
         ]);
     }
 

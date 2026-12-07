@@ -18,6 +18,12 @@ class InventoryCount extends Model
         'difference',
         'counted_by',
         'notes',
+        'status',
+        'reviewed_by',
+        'reviewed_at',
+        'review_notes',
+        'stock_before_adjustment',
+        'stock_after_adjustment',
     ];
 
     protected function casts(): array
@@ -26,6 +32,9 @@ class InventoryCount extends Model
             'stock_before' => 'integer',
             'stock_counted' => 'integer',
             'difference' => 'integer',
+            'stock_before_adjustment' => 'integer',
+            'stock_after_adjustment' => 'integer',
+            'reviewed_at' => 'datetime',
             'created_at' => 'datetime',
         ];
     }

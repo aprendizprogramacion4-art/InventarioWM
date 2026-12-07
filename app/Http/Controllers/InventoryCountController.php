@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class InventoryCountController extends Controller
@@ -20,6 +21,7 @@ class InventoryCountController extends Controller
             'search' => ['nullable', 'string', 'max:100'],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'status' => ['nullable', 'in:pending,approved,rejected,applied'],
         ]);
 
         $counts = InventoryCount::query()
@@ -27,7 +29,8 @@ class InventoryCountController extends Controller
                 $query->where(function ($nestedQuery) use ($search): void {
                     $nestedQuery->where('sku', 'like', "%{$search}%")
                         ->orWhere('product_name', 'like', "%{$search}%")
-                        ->orWhere('counted_by', 'like', "%{$search}%");
+                        ->orWhere('counted_by', 'like', "%{$search}%")
+                        ->orWhere('reviewed_by', 'like', "%{$search}%");
                 });
             })
             ->when($filters['from'] ?? null, fn ($query, $date) => $query->where(
@@ -40,6 +43,7 @@ class InventoryCountController extends Controller
                 '<=',
                 Carbon::parse($date)->endOfDay()
             ))
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(20)
@@ -56,6 +60,7 @@ class InventoryCountController extends Controller
             'counts' => $counts,
             'filters' => $filters,
             'selectedProduct' => $selectedProduct,
+            'canReviewCounts' => session('inventory_role') === 'admin' || (bool) session('admin_authenticated'),
         ]);
     }
 
@@ -77,6 +82,17 @@ class InventoryCountController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $hasPendingCount = InventoryCount::query()
+                ->where('product_id', $product->id)
+                ->where('status', 'pending')
+                ->exists();
+
+            if ($hasPendingCount) {
+                throw ValidationException::withMessages([
+                    'product_id' => 'Este producto ya tiene un conteo pendiente de revisión. Espera a que el administrador lo apruebe o lo rechace.',
+                ]);
+            }
+
             $stockBefore = (int) $product->stock;
             $stockCounted = (int) $data['stock_counted'];
             $difference = $stockCounted - $stockBefore;
@@ -84,30 +100,6 @@ class InventoryCountController extends Controller
                 'inventory_username',
                 config('inventory.admin_username', 'admin')
             );
-
-            if ($difference !== 0) {
-                $movement = new InventoryMovement([
-                    'product_id' => $product->id,
-                    'type' => $difference > 0 ? 'entry' : 'exit',
-                    'quantity' => abs($difference),
-                    'stock_before' => $stockBefore,
-                    'stock_after' => $stockCounted,
-                    'notes' => $data['notes']
-                        ? 'Ajuste por conteo físico: '.$data['notes']
-                        : 'Ajuste por conteo físico',
-                    'created_by' => $actor,
-                ]);
-
-                if (!$movement->save()) {
-                    throw new RuntimeException('No se pudo registrar el ajuste del conteo físico.');
-                }
-
-                $product->stock = $stockCounted;
-
-                if (!$product->save()) {
-                    throw new RuntimeException('No se pudieron actualizar las existencias después del conteo.');
-                }
-            }
 
             $count = new InventoryCount([
                 'product_id' => $product->id,
@@ -118,9 +110,10 @@ class InventoryCountController extends Controller
                 'difference' => $difference,
                 'counted_by' => $actor,
                 'notes' => $data['notes'] ?? null,
+                'status' => 'pending',
             ]);
 
-            if (!$count->save()) {
+            if (! $count->save()) {
                 throw new RuntimeException('No se pudo guardar el registro del conteo físico.');
             }
 
@@ -130,14 +123,147 @@ class InventoryCountController extends Controller
             ];
         });
 
+        $message = 'Conteo registrado para '.$result['product_name'].'. Quedó pendiente de aprobación y las existencias no fueron modificadas.';
+
+        return redirect()->route('stock-count.index')->with('status', $message);
+    }
+
+    public function approve(Request $request, InventoryCount $count): RedirectResponse
+    {
+        $request->merge([
+            'review_notes' => trim((string) $request->input('review_notes', '')) ?: null,
+        ]);
+
+        $data = $request->validate([
+            'review_notes' => ['nullable', 'string', 'max:450'],
+        ]);
+
+        $result = DB::transaction(function () use ($count, $data): array {
+            $lockedCount = InventoryCount::query()
+                ->whereKey($count->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedCount->status !== 'pending') {
+                return ['error' => 'Este conteo ya fue revisado y no puede aprobarse nuevamente.'];
+            }
+
+            $product = $lockedCount->product_id
+                ? Product::query()->whereKey($lockedCount->product_id)->lockForUpdate()->first()
+                : null;
+
+            if (! $product) {
+                return ['error' => 'El producto asociado ya no está disponible. No es posible aplicar este ajuste.'];
+            }
+
+            $currentStock = (int) $product->stock;
+            $adjustedStock = $currentStock + (int) $lockedCount->difference;
+
+            if ($adjustedStock < 0 || $adjustedStock > 1000000) {
+                return ['error' => 'No se puede aplicar esta diferencia sobre el stock vigente. Revisa los movimientos posteriores o realiza un nuevo conteo.'];
+            }
+
+            $actor = (string) session(
+                'inventory_username',
+                config('inventory.admin_username', 'admin')
+            );
+
+            if ((int) $lockedCount->difference !== 0) {
+                $movement = new InventoryMovement([
+                    'product_id' => $product->id,
+                    'type' => $lockedCount->difference > 0 ? 'entry' : 'exit',
+                    'quantity' => abs((int) $lockedCount->difference),
+                    'stock_before' => $currentStock,
+                    'stock_after' => $adjustedStock,
+                    'notes' => 'Ajuste por conteo físico #'.$lockedCount->id
+                        .($lockedCount->notes ? ': '.$lockedCount->notes : ''),
+                    'created_by' => $actor,
+                ]);
+
+                if (! $movement->save()) {
+                    throw new RuntimeException('No se pudo registrar el movimiento de aprobación del conteo físico.');
+                }
+
+                $product->stock = $adjustedStock;
+
+                if (! $product->save()) {
+                    throw new RuntimeException('No se pudieron actualizar las existencias después de aprobar el conteo.');
+                }
+            }
+
+            $lockedCount->status = 'approved';
+            $lockedCount->reviewed_by = $actor;
+            $lockedCount->reviewed_at = now();
+            $lockedCount->review_notes = $data['review_notes'] ?? null;
+            $lockedCount->stock_before_adjustment = $currentStock;
+            $lockedCount->stock_after_adjustment = $adjustedStock;
+
+            if (! $lockedCount->save()) {
+                throw new RuntimeException('No se pudo guardar la decisión de aprobación del conteo.');
+            }
+
+            return [
+                'product_name' => (string) $lockedCount->product_name,
+                'difference' => (int) $lockedCount->difference,
+                'error' => null,
+            ];
+        });
+
+        if (isset($result['error'])) {
+            return back()->withErrors(['review' => $result['error']]);
+        }
+
         if ($result['difference'] === 0) {
-            $message = 'Conteo registrado para '.$result['product_name'].'. Las existencias coinciden y no se creó un movimiento.';
-        } elseif ($result['difference'] > 0) {
-            $message = 'Conteo registrado para '.$result['product_name'].': se agregaron '.$result['difference'].' unidades para igualar el inventario físico.';
+            $message = 'Conteo de '.$result['product_name'].' aprobado. Las existencias ya coincidían y no se creó un movimiento.';
         } else {
-            $message = 'Conteo registrado para '.$result['product_name'].': se descontaron '.abs($result['difference']).' unidades para igualar el inventario físico.';
+            $message = 'Conteo de '.$result['product_name'].' aprobado. Se aplicó una diferencia de '
+                .($result['difference'] > 0 ? '+' : '')
+                .$result['difference'].' unidades sobre el stock vigente.';
         }
 
         return redirect()->route('stock-count.index')->with('status', $message);
+    }
+
+    public function reject(Request $request, InventoryCount $count): RedirectResponse
+    {
+        $request->merge([
+            'review_notes' => trim((string) $request->input('review_notes', '')),
+        ]);
+
+        $data = $request->validate([
+            'review_notes' => ['required', 'string', 'min:5', 'max:450'],
+        ]);
+
+        $result = DB::transaction(function () use ($count, $data): array {
+            $lockedCount = InventoryCount::query()
+                ->whereKey($count->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedCount->status !== 'pending') {
+                return ['error' => 'Este conteo ya fue revisado y no puede rechazarse nuevamente.'];
+            }
+
+            $lockedCount->status = 'rejected';
+            $lockedCount->reviewed_by = (string) session(
+                'inventory_username',
+                config('inventory.admin_username', 'admin')
+            );
+            $lockedCount->reviewed_at = now();
+            $lockedCount->review_notes = $data['review_notes'];
+
+            if (! $lockedCount->save()) {
+                throw new RuntimeException('No se pudo guardar el rechazo del conteo físico.');
+            }
+
+            return ['error' => null, 'product_name' => (string) $lockedCount->product_name];
+        });
+
+        if (isset($result['error']) && $result['error'] !== null) {
+            return back()->withErrors(['review' => $result['error']]);
+        }
+
+        return redirect()->route('stock-count.index')
+            ->with('status', 'Conteo de '.$result['product_name'].' rechazado. Las existencias permanecen sin cambios.');
     }
 }

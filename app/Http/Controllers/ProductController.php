@@ -206,6 +206,7 @@ class ProductController extends Controller
                 $lockedProduct->movements()->exists()
                 || $lockedProduct->purchaseOrderItems()->exists()
                 || $lockedProduct->supplierDeliveryItems()->exists()
+                || $lockedProduct->inventoryCounts()->where('status', 'pending')->exists()
             ) {
                 return false;
             }
@@ -225,7 +226,7 @@ class ProductController extends Controller
         });
 
         if (! $deleted) {
-            return back()->withErrors(['product' => 'No se puede eliminar un producto con movimientos, órdenes de compra o entregas de proveedores registradas.']);
+            return back()->withErrors(['product' => 'No se puede eliminar un producto con movimientos, órdenes de compra, entregas de proveedores o conteos físicos pendientes.']);
         }
 
         return redirect()->route('dashboard')->with('status', 'Producto eliminado.');

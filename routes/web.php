@@ -38,6 +38,12 @@ Route::middleware('admin')->group(function () {
         Route::get('/purchases/{purchase}', [PurchaseOrderController::class, 'show'])->name('purchases.show');
         Route::post('/purchases/{purchase}/receive', [PurchaseOrderController::class, 'receive'])->middleware('throttle:30,1')->name('purchases.receive');
         Route::get('/product-audits', [ProductAuditController::class, 'index'])->name('product-audits.index');
+        Route::post('/stock-count/{count}/approve', [InventoryCountController::class, 'approve'])
+            ->middleware('throttle:30,1')
+            ->name('stock-count.approve');
+        Route::post('/stock-count/{count}/reject', [InventoryCountController::class, 'reject'])
+            ->middleware('throttle:30,1')
+            ->name('stock-count.reject');
 
         Route::post('/products', [ProductController::class, 'store'])->middleware('throttle:20,1')->name('products.store');
         Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
