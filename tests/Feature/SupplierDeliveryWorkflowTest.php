@@ -294,6 +294,47 @@ class SupplierDeliveryWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_supplier_delivery_form_only_lists_shortages_with_units_still_to_deliver(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Formulario Faltantes']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier, stock: 0);
+        [$originalDelivery, $originalItem] = $this->deliveryLine($supplier, $user, $product, 10);
+
+        $this->asAdmin()
+            ->post(route('supplier-deliveries.items.approve', [$originalDelivery, $originalItem]), [
+                'quantity' => 8,
+            ])
+            ->assertRedirect();
+
+        $this->asSupplier($user, $supplier)
+            ->post(route('supplier.deliveries.store'), [
+                'reference' => 'REM-COMP-FORM',
+                'items' => [
+                    [
+                        'complements_item_id' => $originalItem->id,
+                        'quantity_delivered' => 2,
+                        'unit_cost' => 2400,
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $complementItem = SupplierDelivery::query()
+            ->where('reference', 'REM-COMP-FORM')
+            ->firstOrFail()
+            ->items()
+            ->firstOrFail();
+
+        $response = $this->asSupplier($user, $supplier)
+            ->get(route('supplier.deliveries.create'))
+            ->assertOk();
+
+        $response->assertSee('value="'.$complementItem->id.'"', false);
+        $response->assertDontSee('value="'.$originalItem->id.'"', false);
+        $response->assertSee('faltan 2');
+    }
+
     public function test_complementary_delivery_reserves_shortage_and_cannot_be_approved_twice(): void
     {
         $supplier = Supplier::create(['name' => 'Proveedor Complementos']);
