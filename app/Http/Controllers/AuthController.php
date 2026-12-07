@@ -13,6 +13,7 @@ use Illuminate\View\View;
 class AuthController extends Controller
 {
     private const MAX_LOGIN_ATTEMPTS = 5;
+
     private const LOGIN_DECAY_SECONDS = 60;
 
     public function create(): View|RedirectResponse
@@ -56,7 +57,7 @@ class AuthController extends Controller
             && ($user->role !== 'supplier' || $user->supplier_id !== null)
             && Hash::check($credentials['password'], $user->password);
 
-        if (!$configuredAdmin && !$validAccount) {
+        if (! $configuredAdmin && ! $validAccount) {
             $limiter->hit($throttleKey, self::LOGIN_DECAY_SECONDS);
 
             return back()
@@ -72,7 +73,7 @@ class AuthController extends Controller
             'inventory_username' => $configuredAdmin ? (string) config('inventory.admin_username') : $user->username,
             'inventory_user_id' => $configuredAdmin ? null : $user->id,
             'inventory_auth_version' => $configuredAdmin ? null : $user->auth_version,
-            'inventory_supplier_id' => !$configuredAdmin && $user->role === 'supplier' ? $user->supplier_id : null,
+            'inventory_supplier_id' => ! $configuredAdmin && $user->role === 'supplier' ? $user->supplier_id : null,
         ]);
 
         if ($configuredAdmin) {

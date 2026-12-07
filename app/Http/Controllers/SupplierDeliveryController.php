@@ -10,7 +10,6 @@ use App\Models\Supplier;
 use App\Models\SupplierDelivery;
 use App\Models\SupplierDeliveryEvent;
 use App\Models\SupplierDeliveryItem;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -335,7 +334,7 @@ class SupplierDeliveryController extends Controller
                 ]);
             }
 
-            if (!in_array($locked->status, ['pending', 'partially_approved'], true)) {
+            if (! in_array($locked->status, ['pending', 'partially_approved'], true)) {
                 throw ValidationException::withMessages([
                     'quantity' => 'Esta línea no está disponible para aprobación.',
                 ]);
@@ -369,7 +368,7 @@ class SupplierDeliveryController extends Controller
                 ->where('id', $locked->id)
                 ->where('quantity_approved', $locked->quantity_approved)
                 ->whereRaw(
-                    'quantity_approved + ? + quantity_closed_missing + COALESCE((SELECT SUM(quantity_delivered) FROM supplier_delivery_items AS complements WHERE complements.complements_item_id = supplier_delivery_items.id AND complements.status <> 'returned'), 0) <= quantity_delivered',
+                    "quantity_approved + ? + quantity_closed_missing + COALESCE((SELECT SUM(quantity_delivered) FROM supplier_delivery_items AS complements WHERE complements.complements_item_id = supplier_delivery_items.id AND complements.status <> 'returned'), 0) <= quantity_delivered",
                     [$quantity]
                 )
                 ->update([
@@ -412,7 +411,7 @@ class SupplierDeliveryController extends Controller
                 'created_by' => $this->currentActor(),
             ]);
 
-            if (!$movement->save()) {
+            if (! $movement->save()) {
                 throw new RuntimeException('No se pudo registrar el movimiento de la entrega aprobada.');
             }
 
@@ -467,7 +466,7 @@ class SupplierDeliveryController extends Controller
                 ]);
             }
 
-            if (!in_array($locked->status, ['pending', 'returned'], true)) {
+            if (! in_array($locked->status, ['pending', 'returned'], true)) {
                 throw ValidationException::withMessages([
                     'item' => 'Esta línea no está disponible para devolución.',
                 ]);
@@ -512,7 +511,7 @@ class SupplierDeliveryController extends Controller
 
             $toClose = $locked->quantityToDeliver();
 
-            if ($toClose < 1 || !in_array($locked->status, ['pending', 'partially_approved'], true)) {
+            if ($toClose < 1 || ! in_array($locked->status, ['pending', 'partially_approved'], true)) {
                 throw ValidationException::withMessages([
                     'item' => 'No hay unidades faltantes disponibles para cerrar en esta línea.',
                 ]);
@@ -550,7 +549,7 @@ class SupplierDeliveryController extends Controller
         $request->merge([
             'items' => collect($request->input('items', []))
                 ->filter(function ($line): bool {
-                    if (!is_array($line)) {
+                    if (! is_array($line)) {
                         return false;
                     }
 
@@ -619,7 +618,7 @@ class SupplierDeliveryController extends Controller
 
             if ($parent->complements_item_id !== null
                 || $parent->product_id === null
-                || !in_array($parent->status, ['pending', 'partially_approved'], true)
+                || ! in_array($parent->status, ['pending', 'partially_approved'], true)
                 || $parent->quantityToDeliver() < (int) $line['quantity_delivered']) {
                 throw ValidationException::withMessages([
                     'items' => 'La entrega complementaria supera las unidades faltantes disponibles o el producto aún no está aprobado.',

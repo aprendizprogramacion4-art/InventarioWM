@@ -20,7 +20,6 @@ class Product extends Model
         'sale_price',
     ];
 
-
     protected function casts(): array
     {
         return [

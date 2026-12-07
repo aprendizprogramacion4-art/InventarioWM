@@ -11,7 +11,7 @@ class EnsureAdminAuthenticated
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (!$request->session()->get('inventory_authenticated') && !$request->session()->get('admin_authenticated')) {
+        if (! $request->session()->get('inventory_authenticated') && ! $request->session()->get('admin_authenticated')) {
             return redirect()->route('login');
         }
 
@@ -39,7 +39,7 @@ class EnsureAdminAuthenticated
                     && (int) $account->supplier_id === (int) $request->session()->get('inventory_supplier_id');
             }
 
-            if (!$sessionIsCurrent) {
+            if (! $sessionIsCurrent) {
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
@@ -50,7 +50,7 @@ class EnsureAdminAuthenticated
         }
 
         // Supplier accounts are confined to their own portal routes.
-        if ($role === 'supplier' && !$request->routeIs('supplier.*')) {
+        if ($role === 'supplier' && ! $request->routeIs('supplier.*')) {
             return redirect()->route('supplier.dashboard');
         }
 
@@ -59,7 +59,7 @@ class EnsureAdminAuthenticated
         $role = $request->session()->get('inventory_role');
         $hasLegacyAdminSession = (bool) $request->session()->get('admin_authenticated');
 
-        if (!$hasLegacyAdminSession && !in_array($role, ['admin', 'employee', 'supplier'], true)) {
+        if (! $hasLegacyAdminSession && ! in_array($role, ['admin', 'employee', 'supplier'], true)) {
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 

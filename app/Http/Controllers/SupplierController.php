@@ -122,7 +122,7 @@ class SupplierController extends Controller
         abort_unless($portalUser !== null, 404);
 
         $portalUser->forceFill([
-            'is_active' => !$portalUser->is_active,
+            'is_active' => ! $portalUser->is_active,
             'auth_version' => (int) $portalUser->auth_version + 1,
         ])->save();
 

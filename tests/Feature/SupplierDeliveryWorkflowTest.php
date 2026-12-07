@@ -3,12 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
-use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\SupplierDelivery;
 use App\Models\SupplierDeliveryEvent;
-use App\Models\SupplierDeliveryItem;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
