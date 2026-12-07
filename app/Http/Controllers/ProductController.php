@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductAudit;
 use App\Models\Supplier;
 use App\Models\SupplierDelivery;
+use App\Services\SupplierDeliveryPendingSummary;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -89,34 +90,7 @@ class ProductController extends Controller
         $supplierDeliveriesNeedingAttention = collect();
 
         if ($canReviewSupplierDeliveries) {
-            $supplierReviewSummary = DB::table('supplier_delivery_items as items')
-                ->join('supplier_deliveries as deliveries', 'deliveries.id', '=', 'items.supplier_delivery_id')
-                ->whereIn('items.status', ['pending', 'partially_approved'])
-                ->selectRaw(
-                    "COUNT(*) AS pending_line_count,
-                    COUNT(DISTINCT deliveries.id) AS pending_delivery_count,
-                    COALESCE(SUM(CASE WHEN items.product_id IS NULL AND items.proposal_status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_proposal_count,
-                    COALESCE(SUM(
-                        CASE WHEN items.product_id IS NOT NULL THEN
-                            CASE WHEN items.quantity_delivered - items.quantity_approved - items.quantity_closed_missing
-                                - COALESCE((
-                                    SELECT SUM(complements.quantity_delivered)
-                                    FROM supplier_delivery_items AS complements
-                                    WHERE complements.complements_item_id = items.id
-                                        AND complements.status <> 'returned'
-                                ), 0) > 0
-                            THEN items.quantity_delivered - items.quantity_approved - items.quantity_closed_missing
-                                - COALESCE((
-                                    SELECT SUM(complements.quantity_delivered)
-                                    FROM supplier_delivery_items AS complements
-                                    WHERE complements.complements_item_id = items.id
-                                        AND complements.status <> 'returned'
-                                ), 0)
-                            ELSE 0 END
-                        ELSE 0 END
-                    ), 0) AS units_awaiting_approval"
-                )
-                ->first();
+            $supplierReviewSummary = app(SupplierDeliveryPendingSummary::class)->build();
 
             $supplierReviewSummary->returned_line_count = DB::table('supplier_delivery_items')
                 ->where('status', 'returned')
