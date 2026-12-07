@@ -10,6 +10,7 @@ use App\Models\Supplier;
 use App\Models\SupplierDelivery;
 use App\Models\SupplierDeliveryEvent;
 use App\Models\SupplierDeliveryItem;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,26 +56,47 @@ class SupplierDeliveryController extends Controller
                 ->whereIn('id', $selectedIds)
                 ->get(['id', 'name', 'sku'])
                 ->keyBy('id'),
-            'pendingItems' => SupplierDeliveryItem::query()
-                ->whereHas('delivery', fn ($query) => $query->where('supplier_id', $supplier->id))
-                ->whereNotNull('product_id')
-                ->whereIn('status', ['pending', 'partially_approved'])
-                ->with(['product:id,name,sku', 'delivery:id,reference'])
-                ->withSum([
-                    'complementaryItems as active_complementary_units' => fn ($query) => $query->where('status', '<>', 'returned'),
-                ], 'quantity_delivered')
-                ->whereRaw(
-                    'quantity_delivered - quantity_approved - quantity_closed_missing - COALESCE((
-                        SELECT SUM(complements.quantity_delivered)
-                        FROM supplier_delivery_items AS complements
-                        WHERE complements.complements_item_id = supplier_delivery_items.id
-                            AND complements.status <> ?
-                    ), 0) > 0',
-                    ['returned']
-                )
-                ->latest()
-                ->get(),
+            'pendingItems' => $this->pendingSupplierItemsQuery($supplier->id)->get(),
         ]);
+    }
+
+    /**
+     * Return only supplier lines with outstanding units, using one grouped
+     * aggregate for complementary deliveries instead of repeated correlated
+     * subqueries or one query per line.
+     */
+    private function pendingSupplierItemsQuery(int $supplierId): Builder
+    {
+        $activeComplementaryUnits = SupplierDeliveryItem::query()
+            ->select('complements_item_id')
+            ->selectRaw('SUM(quantity_delivered) AS active_complementary_units')
+            ->whereNotNull('complements_item_id')
+            ->where('status', '<>', 'returned')
+            ->groupBy('complements_item_id');
+
+        return SupplierDeliveryItem::query()
+            ->leftJoinSub($activeComplementaryUnits, 'active_complementary_items', function ($join): void {
+                $join->on(
+                    'supplier_delivery_items.id',
+                    '=',
+                    'active_complementary_items.complements_item_id'
+                );
+            })
+            ->select('supplier_delivery_items.*')
+            ->selectRaw(
+                'COALESCE(active_complementary_items.active_complementary_units, 0) AS active_complementary_units'
+            )
+            ->whereHas('delivery', fn ($query) => $query->where('supplier_id', $supplierId))
+            ->whereNotNull('supplier_delivery_items.product_id')
+            ->whereIn('supplier_delivery_items.status', ['pending', 'partially_approved'])
+            ->whereRaw(
+                'supplier_delivery_items.quantity_delivered
+                    - supplier_delivery_items.quantity_approved
+                    - supplier_delivery_items.quantity_closed_missing
+                    - COALESCE(active_complementary_items.active_complementary_units, 0) > 0'
+            )
+            ->with(['product:id,name,sku', 'delivery:id,reference'])
+            ->latest('supplier_delivery_items.created_at');
     }
 
     public function productLookup(Request $request): JsonResponse
