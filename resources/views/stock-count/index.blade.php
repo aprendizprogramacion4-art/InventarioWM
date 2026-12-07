@@ -5,7 +5,7 @@
     <div>
         <p class="eyebrow">Control de existencias / 04</p>
         <h1>Conteo físico</h1>
-        <p class="muted text-wm-muted">Compara el stock del sistema con las unidades que realmente encuentras en la tienda.</p>
+        <p class="muted text-wm-muted">Registra las unidades encontradas y solicita la revisión del ajuste antes de modificar las existencias.</p>
     </div>
     <a class="button button-outline wm-action" href="{{ route('movements.index') }}"><span aria-hidden="true">↕</span> Ver movimientos</a>
 </section>
@@ -18,7 +18,7 @@
             <h2>Nuevo conteo</h2>
         </div>
     </div>
-    <p class="panel-description">Selecciona el producto, cuenta las unidades físicas y registra el resultado. El sistema calculará la diferencia de forma automática.</p>
+    <p class="panel-description">Selecciona el producto, cuenta las unidades físicas y registra el resultado. El sistema calculará la diferencia y la dejará pendiente de aprobación.</p>
 
     <form method="POST" action="{{ route('stock-count.store') }}" class="form-grid stock-count-form grid grid-cols-1 gap-4 sm:grid-cols-2">
         @csrf
@@ -48,7 +48,7 @@
             <div class="stock-count-current field-wide rounded-xl border border-wm-border bg-wm-panel-soft p-4">
                 <span>Stock actual mostrado</span>
                 <strong>{{ number_format($selectedProduct->stock, 0, ',', '.') }} unidades</strong>
-                <small>El ajuste utilizará el saldo vigente al guardar el conteo.</small>
+                <small>Este saldo es una referencia. El stock no cambiará hasta que un administrador apruebe el conteo.</small>
             </div>
         @endif
 
@@ -60,17 +60,18 @@
             <input class="wm-control" id="stock-count-notes" name="notes" value="{{ old('notes') }}" maxlength="450" placeholder="Ej. Conteo realizado en estantería" @if ($errors->has('notes')) aria-invalid="true" aria-describedby="stock-count-notes-error" @endif>
         </x-wm.field>
 
-        <button class="button button-orange wm-action" type="submit">Registrar conteo físico <span aria-hidden="true">↗</span></button>
+        <button class="button button-orange wm-action" type="submit">Enviar conteo para aprobación <span aria-hidden="true">↗</span></button>
     </form>
 
     <div class="stock-count-guidance mt-5 rounded-xl border border-wm-border bg-wm-panel-soft p-4">
         <p><strong>¿Qué sucede al guardar?</strong></p>
         <ul>
-            <li>Si el conteo coincide, se guarda la verificación sin crear una entrada o salida.</li>
-            <li>Si hay más unidades físicas, se registra una entrada por la diferencia.</li>
-            <li>Si hay menos unidades físicas, se registra una salida por la diferencia.</li>
+            <li>El conteo queda pendiente de aprobación y las existencias actuales no se modifican.</li>
+            <li>Un administrador revisa la diferencia y puede aprobar el ajuste o rechazarlo indicando el motivo.</li>
+            <li>Solo al aprobarse se actualiza el stock y se registra el movimiento de entrada o salida.</li>
+            <li>Si el conteo coincide con el saldo registrado, la aprobación no genera un movimiento.</li>
         </ul>
-        <p class="muted text-wm-muted">Cada conteo queda guardado con el responsable y los saldos comparados. Los ajustes también aparecen en el historial de movimientos.</p>
+        <p class="muted text-wm-muted">El historial conserva quién contó, quién revisó, las cantidades comparadas y la decisión tomada.</p>
     </div>
 </section>
 
@@ -83,9 +84,24 @@
         </div>
     </div>
 
-    <form method="GET" action="{{ route('stock-count.index') }}" class="stock-count-filters grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-4">
+    @if ($errors->any())
+        <div class="mb-4 rounded-xl border border-wm-border bg-wm-panel-soft p-3 text-sm" role="alert">
+            {{ $errors->first() }}
+        </div>
+    @endif
+
+    <form method="GET" action="{{ route('stock-count.index') }}" class="stock-count-filters grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-5">
         <label for="stock-count-search">Producto o responsable
             <input class="wm-control" id="stock-count-search" type="search" name="search" value="{{ $filters['search'] ?? '' }}" maxlength="100" placeholder="Nombre, SKU o usuario…">
+        </label>
+        <label for="stock-count-status">Estado
+            <select class="wm-control" id="stock-count-status" name="status">
+                <option value="">Todos</option>
+                <option value="pending" @selected(($filters['status'] ?? '') === 'pending')>Pendiente</option>
+                <option value="approved" @selected(($filters['status'] ?? '') === 'approved')>Aprobado</option>
+                <option value="rejected" @selected(($filters['status'] ?? '') === 'rejected')>Rechazado</option>
+                <option value="applied" @selected(($filters['status'] ?? '') === 'applied')>Histórico aplicado</option>
+            </select>
         </label>
         <label for="stock-count-from">Desde
             <input class="wm-control" id="stock-count-from" type="date" name="from" value="{{ $filters['from'] ?? '' }}">
@@ -109,7 +125,11 @@
                     <th scope="col">Conteo físico</th>
                     <th scope="col">Diferencia</th>
                     <th scope="col">Responsable</th>
+                    <th scope="col">Estado y revisión</th>
                     <th scope="col">Observación</th>
+                    @if ($canReviewCounts)
+                        <th scope="col">Acciones</th>
+                    @endif
                 </tr>
             </thead>
             <tbody>
@@ -129,11 +149,56 @@
                             @endif
                         </td>
                         <td>{{ $count->counted_by }}</td>
+                        <td>
+                            @if ($count->status === 'pending')
+                                <span class="badge badge-warning">Pendiente de aprobación</span>
+                            @elseif ($count->status === 'approved')
+                                <span class="badge badge-good">Aprobado</span>
+                                <small class="block text-wm-muted">Por {{ $count->reviewed_by }} · {{ $count->reviewed_at?->format('d/m/Y H:i') }}</small>
+                            @elseif ($count->status === 'rejected')
+                                <span class="badge badge-danger">Rechazado</span>
+                                <small class="block text-wm-muted">Por {{ $count->reviewed_by }} · {{ $count->reviewed_at?->format('d/m/Y H:i') }}</small>
+                                <small class="block text-wm-muted">{{ $count->review_notes }}</small>
+                            @else
+                                <span class="badge">Histórico aplicado</span>
+                                <small class="block text-wm-muted">Registro anterior al flujo de aprobación</small>
+                            @endif
+                            @if ($count->status === 'approved' && $count->review_notes)
+                                <small class="block text-wm-muted">{{ $count->review_notes }}</small>
+                            @endif
+                        </td>
                         <td>{{ $count->notes ?: '—' }}</td>
+                        @if ($canReviewCounts)
+                            <td>
+                                @if ($count->status === 'pending')
+                                    <details class="min-w-52">
+                                        <summary class="cursor-pointer font-semibold">Revisar conteo</summary>
+                                        <div class="mt-2 grid gap-3 rounded-lg border border-wm-border bg-wm-panel-soft p-3">
+                                            <form method="POST" action="{{ route('stock-count.approve', $count) }}" class="grid gap-2">
+                                                @csrf
+                                                <label class="text-xs" for="approve-notes-{{ $count->id }}">Observación de aprobación (opcional)</label>
+                                                <input class="wm-control" id="approve-notes-{{ $count->id }}" name="review_notes" maxlength="450" placeholder="Detalle de la revisión">
+                                                <button class="button button-orange wm-action" type="submit">Aprobar ajuste</button>
+                                            </form>
+                                            <form method="POST" action="{{ route('stock-count.reject', $count) }}" class="grid gap-2">
+                                                @csrf
+                                                <label class="text-xs" for="reject-notes-{{ $count->id }}">Motivo del rechazo</label>
+                                                <input class="wm-control" id="reject-notes-{{ $count->id }}" name="review_notes" maxlength="450" minlength="5" required placeholder="Explica por qué se rechaza">
+                                                <button class="button button-outline wm-action" type="submit">Rechazar conteo</button>
+                                            </form>
+                                        </div>
+                                    </details>
+                                @elseif ($count->reviewed_by)
+                                    <span class="text-sm">{{ $count->reviewed_by }}</span>
+                                @else
+                                    <span class="muted text-wm-muted">—</span>
+                                @endif
+                            </td>
+                        @endif
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="empty">
+                        <td colspan="{{ $canReviewCounts ? 9 : 8 }}" class="empty">
                             <span class="empty-mark">▣</span>
                             <strong>No hay conteos registrados.</strong>
                             <span>Cuando verifiques las existencias de un producto, el resultado aparecerá aquí.</span>
