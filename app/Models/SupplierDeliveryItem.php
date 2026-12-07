@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -57,6 +58,15 @@ class SupplierDeliveryItem extends Model
     public function events(): HasMany
     {
         return $this->hasMany(SupplierDeliveryEvent::class)->orderByDesc('created_at');
+    }
+
+    public function scopeWithActiveComplementaryUnits(Builder $query): Builder
+    {
+        return $query->withSum(
+            ['complementaryItems as active_complementary_units' => fn (Builder $complements) => $complements
+                ->where('status', '<>', 'returned')],
+            'quantity_delivered'
+        );
     }
 
     public function quantityPending(): int

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\InventoryMovement;
 use App\Models\Product;
 use Carbon\Carbon;
 use Illuminate\Database\Events\QueryExecuted;
@@ -274,15 +273,16 @@ class ReportDashboardTest extends TestCase
 
     private function createMovement(Product $product, string $type, int $quantity, string $createdAt): void
     {
-        $movement = InventoryMovement::create([
+        $timestamp = Carbon::parse($createdAt);
+
+        DB::table('inventory_movements')->insert([
             'product_id' => $product->id,
             'type' => $type,
             'quantity' => $quantity,
             'notes' => 'Movimiento de prueba',
             'created_by' => 'admin',
+            'created_at' => $timestamp,
+            'updated_at' => $timestamp,
         ]);
-
-        $movement->created_at = Carbon::parse($createdAt);
-        $movement->save();
     }
 }
