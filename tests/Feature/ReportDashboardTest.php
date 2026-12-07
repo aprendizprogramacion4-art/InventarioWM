@@ -77,6 +77,60 @@ class ReportDashboardTest extends TestCase
         });
     }
 
+    public function test_report_reuses_one_movement_scan_for_totals_and_product_rotation(): void
+    {
+        $noMovements = $this->createProduct(
+            sku: 'A-SIN-MOVIMIENTOS',
+            name: 'A Producto sin movimientos',
+            category: 'General',
+            stock: 5,
+            minimumStock: 2,
+            buyPrice: 1000,
+            salePrice: 1500,
+        );
+        $withMovements = $this->createProduct(
+            sku: 'Z-CON-MOVIMIENTOS',
+            name: 'Z Producto con movimientos',
+            category: 'General',
+            stock: 12,
+            minimumStock: 2,
+            buyPrice: 1000,
+            salePrice: 1500,
+        );
+
+        $this->createMovement($withMovements, 'entry', 7, now()->toDateTimeString());
+        $this->createMovement($withMovements, 'exit', 3, now()->toDateTimeString());
+
+        $movementQueries = [];
+        DB::listen(static function (QueryExecuted $query) use (&$movementQueries): void {
+            if (str_contains(strtolower($query->sql), 'inventory_movements')) {
+                $movementQueries[] = $query->sql;
+            }
+        });
+
+        $response = $this->withSession(['admin_authenticated' => true])
+            ->get(route('reports.index', [
+                'from' => now()->toDateString(),
+                'to' => now()->toDateString(),
+            ]))
+            ->assertOk()
+            ->assertViewHas('totalEntries', 7)
+            ->assertViewHas('totalExits', 3)
+            ->assertViewHas('rotation', function ($rotation) use ($noMovements, $withMovements): bool {
+                return $rotation->count() === 2
+                    && (int) $rotation[0]->id === $noMovements->id
+                    && (int) $rotation[0]->entries === 0
+                    && (int) $rotation[0]->exits === 0
+                    && (int) $rotation[0]->total_entries === 7
+                    && (int) $rotation[0]->total_exits === 3
+                    && (int) $rotation[1]->id === $withMovements->id
+                    && (int) $rotation[1]->entries === 7
+                    && (int) $rotation[1]->exits === 3;
+            });
+
+        $this->assertCount(1, $movementQueries, 'El informe debe consultar inventory_movements una sola vez para el período.');
+    }
+
     public function test_report_suggests_only_the_units_needed_to_reach_minimum_stock(): void
     {
         $belowMinimum = $this->createProduct(
