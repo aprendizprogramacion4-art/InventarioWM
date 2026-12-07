@@ -10,6 +10,7 @@ use App\Models\SupplierDeliveryItem;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -21,6 +22,32 @@ class SupplierDeliveryAnalyticsTest extends TestCase
     {
         Carbon::setTestNow();
         parent::tearDown();
+    }
+
+    public function test_supplier_delivery_reporting_indexes_cover_date_and_supplier_queries(): void
+    {
+        $eventIndexes = collect(DB::select("PRAGMA index_list('supplier_delivery_events')"))
+            ->pluck('name')
+            ->all();
+        $deliveryIndexes = collect(DB::select("PRAGMA index_list('supplier_deliveries')"))
+            ->pluck('name')
+            ->all();
+
+        $this->assertContains('supplier_delivery_events_created_at_index', $eventIndexes);
+        $this->assertContains('supplier_delivery_events_action_created_at_index', $eventIndexes);
+        $this->assertContains('supplier_deliveries_submitted_at_index', $deliveryIndexes);
+        $this->assertContains('supplier_deliveries_supplier_submitted_at_index', $deliveryIndexes);
+
+        $actionIndexColumns = collect(DB::select(
+            "PRAGMA index_info('supplier_delivery_events_action_created_at_index')"
+        ))->pluck('name')->all();
+
+        $supplierIndexColumns = collect(DB::select(
+            "PRAGMA index_info('supplier_deliveries_supplier_submitted_at_index')"
+        ))->pluck('name')->all();
+
+        $this->assertSame(['action', 'created_at'], $actionIndexColumns);
+        $this->assertSame(['supplier_id', 'submitted_at'], $supplierIndexColumns);
     }
 
     public function test_reports_supplier_delivery_activity_for_the_selected_period_and_open_work_as_a_current_snapshot(): void
