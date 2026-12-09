@@ -1,6 +1,6 @@
 # Inventario WM
 
-Aplicación web para administrar el inventario de una tienda pequeña. Está construida con **Laravel 13, PHP 8.3 o superior y SQLite**. Funciona directamente en Windows, Linux o macOS con PHP y SQLite. La integración continua valida el proyecto en PHP 8.4 y 8.5.
+Aplicación web para administrar el inventario de una tienda pequeña. Está construida con **Laravel 13, PHP 8.4.1 o superior y SQLite**. Funciona directamente en Windows, Linux o macOS con PHP y SQLite. La integración continua valida el proyecto en PHP 8.4 y 8.5.
 
 ## Funcionalidades
 
@@ -38,7 +38,7 @@ Aplicación web para administrar el inventario de una tienda pequeña. Está con
 
 ## Tecnologías y requisitos
 
-- PHP **8.3 o superior** (Laravel 13 requiere PHP 8.3 como mínimo; el flujo de integración continua comprueba PHP 8.4 y 8.5).
+- PHP **8.4.1 o superior** (las versiones bloqueadas de Laravel, Symfony y PHPUnit requieren PHP 8.4.1 o superior; la integración continua comprueba PHP 8.4 y 8.5).
 - Extensiones PHP: `pdo_sqlite`, `sqlite3`, `openssl`, `mbstring`, `tokenizer`, `xml`, `dom`, `xmlwriter`, `ctype`, `fileinfo` y `json`.
 - SQLite (incluido como extensión de PHP; no necesitas instalar un servidor de base de datos).
 - Composer 2 es necesario para instalar las dependencias después de clonar el repositorio. La carpeta `vendor/` no se versiona.
@@ -67,7 +67,7 @@ El layout usa los recursos de Vite cuando existe el manifiesto de compilación o
 
 ## Instalación en Windows con XAMPP
 
-1. Instala o abre XAMPP y verifica que su versión de PHP sea 8.3 o superior. Se recomienda utilizar PHP 8.4 u 8.5, las versiones comprobadas en integración continua. Abre PowerShell dentro de la carpeta del proyecto.
+1. Instala o abre XAMPP y verifica que su versión de PHP sea 8.4.1 o superior. Se recomienda utilizar PHP 8.4 actualizado u 8.5, las versiones comprobadas en integración continua. Abre PowerShell dentro de la carpeta del proyecto.
 2. Comprueba PHP y las extensiones necesarias:
 
    ```powershell
