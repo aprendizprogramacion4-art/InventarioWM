@@ -75,6 +75,7 @@ class PurchaseOrderTest extends TestCase
     public function test_purchase_orders_can_be_filtered_by_product_name_or_sku(): void
     {
         $matchingOrder = $this->order(quantity: 5);
+        $matchingOrder->supplier->update(['name' => 'Proveedor filtro Cable']);
         $matchingProduct = $matchingOrder->items()->first()->product;
         $matchingProduct->update([
             'name' => 'Cable industrial reforzado',
