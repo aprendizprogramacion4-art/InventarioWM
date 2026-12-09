@@ -210,7 +210,7 @@ Puedes generar una copia de seguridad de la base de datos SQLite en cualquier mo
 php artisan inventory:backup
 ```
 
-El comando crea una copia consistente en `storage/app/private/backups/`, comprueba su integridad con SQLite y conserva las 14 copias más recientes por defecto. Para conservar otra cantidad, utiliza:
+El comando crea una copia consistente en `storage/app/private/backups/`, ejecuta las comprobaciones completas `PRAGMA integrity_check` y `PRAGMA foreign_key_check` para validar estructura, índices y relaciones, y conserva las 14 copias más recientes por defecto. Para conservar otra cantidad, utiliza:
 
 ```bash
 php artisan inventory:backup --keep=30
