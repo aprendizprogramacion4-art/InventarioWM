@@ -161,7 +161,8 @@ class InventoryMovementController extends Controller
         $data['created_by'] = (string) session('inventory_username', config('inventory.admin_username', 'admin'));
 
         $error = DB::transaction(function () use ($data) {
-            $product = Product::whereKey($data['product_id'])->lockForUpdate()->firstOrFail();
+            $product = Product::query()->whereKey($data['product_id'])->lockForUpdate()->firstOrFail();
+
             if ($data['type'] === 'exit' && $product->stock < $data['quantity']) {
                 return 'Stock insuficiente para '.$product->name.'.';
             }
@@ -175,6 +176,23 @@ class InventoryMovementController extends Controller
                 return 'El movimiento supera el límite máximo permitido de existencias.';
             }
 
+            // SQLite does not provide row-level locks for lockForUpdate().
+            // Compare-and-swap ensures the stock still matches the value read
+            // above before this request reserves the new balance.
+            $stockUpdated = DB::table('products')
+                ->where('id', $product->id)
+                ->where('stock', $stockBefore)
+                ->update([
+                    'stock' => $stockAfter,
+                    'updated_at' => now(),
+                ]);
+
+            if ($stockUpdated !== 1) {
+                return 'Las existencias cambiaron mientras se registraba el movimiento. Actualiza la página e inténtalo nuevamente.';
+            }
+
+            // Keep the stock update and immutable ledger entry in one
+            // transaction: a failed movement insert rolls the stock back.
             $movement = new InventoryMovement([
                 ...$data,
                 'stock_before' => $stockBefore,
@@ -185,14 +203,8 @@ class InventoryMovementController extends Controller
                 throw new RuntimeException('No se pudo registrar el movimiento de inventario.');
             }
 
-            $product->stock = $stockAfter;
-
-            if (! $product->save()) {
-                throw new RuntimeException('No se pudo actualizar las existencias del producto.');
-            }
-
             return null;
-        });
+        }, attempts: 3);
 
         if ($error) {
             return back()->withErrors(['quantity' => $error])->withInput();
