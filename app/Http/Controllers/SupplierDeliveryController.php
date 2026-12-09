@@ -519,30 +519,49 @@ class SupplierDeliveryController extends Controller
 
             if ((int) $locked->quantity_approved > 0
                 || $locked->complementaryItems()->exists()
-                || in_array($locked->status, ['approved', 'closed'], true)) {
+                || ! in_array($locked->status, ['pending', 'returned'], true)) {
                 throw ValidationException::withMessages([
                     'item' => 'Una línea con unidades aprobadas, entregas complementarias o cerrada no se puede devolver para corrección.',
                 ]);
             }
 
-            if (! in_array($locked->status, ['pending', 'returned'], true)) {
+            $before = $this->itemSnapshot($locked);
+            $notes = trim($data['notes']);
+
+            // SQLite does not enforce row-level locks. Compare the state read above
+            // and ensure no complementary delivery appeared before changing the line.
+            $updated = DB::table('supplier_delivery_items')
+                ->where('id', $locked->id)
+                ->where('supplier_delivery_id', $delivery->id)
+                ->where('status', $locked->status)
+                ->where('quantity_delivered', $locked->quantity_delivered)
+                ->where('quantity_approved', $locked->quantity_approved)
+                ->where('quantity_closed_missing', $locked->quantity_closed_missing)
+                ->where('proposal_status', $locked->proposal_status)
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('supplier_delivery_items as complements')
+                        ->whereColumn('complements.complements_item_id', 'supplier_delivery_items.id');
+                })
+                ->update([
+                    'status' => 'returned',
+                    'return_notes' => $notes,
+                    'updated_at' => now(),
+                ]);
+
+            if ($updated !== 1) {
                 throw ValidationException::withMessages([
-                    'item' => 'Esta línea no está disponible para devolución.',
+                    'item' => 'La línea cambió mientras se procesaba. Actualiza la página e inténtalo nuevamente.',
                 ]);
             }
 
-            $before = $this->itemSnapshot($locked);
-            $locked->forceFill([
-                'status' => 'returned',
-                'return_notes' => trim($data['notes']),
-            ])->save();
-
+            $locked->refresh();
             $this->recordEvent(
                 $delivery,
                 $locked,
                 'returned_for_correction',
                 null,
-                trim($data['notes']),
+                $notes,
                 $before,
                 $this->itemSnapshot($locked)
             );
@@ -580,18 +599,47 @@ class SupplierDeliveryController extends Controller
             $newClosed = (int) $locked->quantity_closed_missing + $toClose;
             $newPending = $locked->quantityPending() - $toClose;
             $nextStatus = $newPending > 0 ? 'partially_approved' : 'closed';
+            $notes = trim($data['notes']);
 
-            $locked->forceFill([
-                'quantity_closed_missing' => $newClosed,
-                'status' => $nextStatus,
-            ])->save();
+            // Recompute the outstanding quantity in SQL so a newly approved or
+            // complementary quantity cannot be closed using a stale calculation.
+            $updated = DB::table('supplier_delivery_items')
+                ->where('id', $locked->id)
+                ->where('supplier_delivery_id', $delivery->id)
+                ->where('status', $locked->status)
+                ->where('quantity_delivered', $locked->quantity_delivered)
+                ->where('quantity_approved', $locked->quantity_approved)
+                ->where('quantity_closed_missing', $locked->quantity_closed_missing)
+                ->where('proposal_status', $locked->proposal_status)
+                ->whereRaw(
+                    'quantity_delivered - quantity_approved - quantity_closed_missing
+                        - COALESCE((
+                            SELECT SUM(quantity_delivered)
+                            FROM supplier_delivery_items AS complements
+                            WHERE complements.complements_item_id = supplier_delivery_items.id
+                                AND complements.status <> ?
+                        ), 0) = ?',
+                    ['returned', $toClose]
+                )
+                ->update([
+                    'quantity_closed_missing' => $newClosed,
+                    'status' => $nextStatus,
+                    'updated_at' => now(),
+                ]);
 
+            if ($updated !== 1) {
+                throw ValidationException::withMessages([
+                    'item' => 'La línea cambió mientras se cerraban las unidades faltantes. Actualiza la página e inténtalo nuevamente.',
+                ]);
+            }
+
+            $locked->refresh();
             $this->recordEvent(
                 $delivery,
                 $locked,
                 'shortage_closed',
                 $toClose,
-                trim($data['notes']),
+                $notes,
                 $before,
                 $this->itemSnapshot($locked)
             );
