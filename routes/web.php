@@ -37,6 +37,9 @@ Route::middleware('admin')->group(function () {
         Route::post('/purchases', [PurchaseOrderController::class, 'store'])->middleware('throttle:20,1')->name('purchases.store');
         Route::get('/purchases/{purchase}', [PurchaseOrderController::class, 'show'])->name('purchases.show');
         Route::post('/purchases/{purchase}/receive', [PurchaseOrderController::class, 'receive'])->middleware('throttle:30,1')->name('purchases.receive');
+        Route::get('/product-audits/export.csv', [ProductAuditController::class, 'export'])
+            ->middleware('throttle:5,1')
+            ->name('product-audits.export');
         Route::get('/product-audits', [ProductAuditController::class, 'index'])->name('product-audits.index');
         Route::post('/stock-count/{count}/approve', [InventoryCountController::class, 'approve'])
             ->middleware('throttle:30,1')
