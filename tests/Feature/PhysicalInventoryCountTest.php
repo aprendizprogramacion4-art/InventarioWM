@@ -386,6 +386,107 @@ class PhysicalInventoryCountTest extends TestCase
         $this->assertDatabaseCount('inventory_movements', 0);
     }
 
+    public function test_approval_is_rejected_when_count_status_changes_after_it_is_read(): void
+    {
+        $product = $this->createProduct(stock: 10);
+
+        $this->withSession($this->adminSession())
+            ->post(route('stock-count.store'), [
+                'product_id' => $product->id,
+                'stock_counted' => 13,
+            ])
+            ->assertRedirect(route('stock-count.index'));
+
+        $count = InventoryCount::firstOrFail();
+        $reads = 0;
+        $concurrentChangeApplied = false;
+
+        InventoryCount::retrieved(static function (InventoryCount $retrieved) use (
+            $count,
+            &$reads,
+            &$concurrentChangeApplied
+        ): void {
+            if ((int) $retrieved->getKey() !== (int) $count->id || $concurrentChangeApplied) {
+                return;
+            }
+
+            $reads++;
+
+            // The route binding is the first read; change the status after the
+            // controller reads it inside the approval transaction.
+            if ($reads === 2) {
+                DB::table('inventory_counts')
+                    ->where('id', $count->id)
+                    ->update(['status' => 'rejected']);
+
+                $concurrentChangeApplied = true;
+            }
+        });
+
+        $this->from(route('stock-count.index'))
+            ->withSession($this->adminSession())
+            ->post(route('stock-count.approve', $count))
+            ->assertRedirect(route('stock-count.index'))
+            ->assertSessionHasErrors('review');
+
+        $this->assertTrue($concurrentChangeApplied);
+        $this->assertSame(10, $product->fresh()->stock);
+        $this->assertDatabaseHas('inventory_counts', [
+            'id' => $count->id,
+            'status' => 'pending',
+            'reviewed_by' => null,
+            'stock_before_adjustment' => null,
+            'stock_after_adjustment' => null,
+        ]);
+        $this->assertDatabaseCount('inventory_movements', 0);
+    }
+
+    public function test_approval_is_rejected_when_product_stock_changes_after_it_is_read(): void
+    {
+        $product = $this->createProduct(stock: 10);
+
+        $this->withSession($this->adminSession())
+            ->post(route('stock-count.store'), [
+                'product_id' => $product->id,
+                'stock_counted' => 13,
+            ])
+            ->assertRedirect(route('stock-count.index'));
+
+        $count = InventoryCount::firstOrFail();
+        $concurrentChangeApplied = false;
+
+        Product::retrieved(static function (Product $retrieved) use (
+            $product,
+            &$concurrentChangeApplied
+        ): void {
+            if ((int) $retrieved->getKey() !== (int) $product->id || $concurrentChangeApplied) {
+                return;
+            }
+
+            // Simulate a stock update after the approval has read its product.
+            DB::table('products')
+                ->where('id', $product->id)
+                ->update(['stock' => 12]);
+
+            $concurrentChangeApplied = true;
+        });
+
+        $this->from(route('stock-count.index'))
+            ->withSession($this->adminSession())
+            ->post(route('stock-count.approve', $count))
+            ->assertRedirect(route('stock-count.index'))
+            ->assertSessionHasErrors('review');
+
+        $this->assertTrue($concurrentChangeApplied);
+        $this->assertSame(10, $product->fresh()->stock);
+        $this->assertDatabaseHas('inventory_counts', [
+            'id' => $count->id,
+            'status' => 'pending',
+            'reviewed_by' => null,
+        ]);
+        $this->assertDatabaseCount('inventory_movements', 0);
+    }
+
     public function test_failed_movement_rolls_back_approval_and_keeps_count_pending(): void
     {
         $product = $this->createProduct(stock: 10);
