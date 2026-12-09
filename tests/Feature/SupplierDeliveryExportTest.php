@@ -57,13 +57,15 @@ class SupplierDeliveryExportTest extends TestCase
                 && $filters['status'] === 'partially_approved';
         });
 
-        $response->assertSee(route('supplier-deliveries.export', [
+        $exportUrl = route('supplier-deliveries.export', [
             'search' => 'FILTER-SKU-001',
-            'supplier_id' => $supplier->id,
             'status' => 'partially_approved',
+            'supplier_id' => $supplier->id,
             'from' => now()->toDateString(),
             'to' => now()->toDateString(),
-        ]), false);
+        ]);
+
+        $response->assertSee(str_replace('&', '&amp;', $exportUrl), false);
     }
 
     public function test_admin_can_export_filtered_supplier_delivery_lines_as_excel_friendly_csv(): void
