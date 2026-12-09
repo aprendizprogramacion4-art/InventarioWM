@@ -249,6 +249,69 @@ class PhysicalInventoryCountTest extends TestCase
         ]);
     }
 
+    public function test_rejection_does_not_overwrite_a_review_completed_after_the_count_was_read(): void
+    {
+        $product = $this->createProduct(stock: 10);
+
+        $this->withSession($this->adminSession())
+            ->post(route('stock-count.store'), [
+                'product_id' => $product->id,
+                'stock_counted' => 7,
+            ])
+            ->assertRedirect(route('stock-count.index'));
+
+        $count = InventoryCount::firstOrFail();
+        $reads = 0;
+        $concurrentReviewApplied = false;
+        $concurrentReviewAt = now();
+
+        InventoryCount::retrieved(static function (InventoryCount $retrieved) use (
+            $count,
+            &$reads,
+            &$concurrentReviewApplied,
+            $concurrentReviewAt
+        ): void {
+            if ((int) $retrieved->getKey() !== (int) $count->id || $concurrentReviewApplied) {
+                return;
+            }
+
+            $reads++;
+
+            // The route binding is the first read. Simulate another administrator
+            // completing the review after the rejection transaction reads it.
+            if ($reads === 2) {
+                DB::table('inventory_counts')
+                    ->where('id', $count->id)
+                    ->update([
+                        'status' => 'rejected',
+                        'reviewed_by' => 'other.admin',
+                        'reviewed_at' => $concurrentReviewAt,
+                        'review_notes' => 'Revisión realizada por otro administrador',
+                    ]);
+
+                $concurrentReviewApplied = true;
+            }
+        });
+
+        $this->from(route('stock-count.index'))
+            ->withSession($this->adminSession())
+            ->post(route('stock-count.reject', $count), [
+                'review_notes' => 'Intento de rechazo tardío',
+            ])
+            ->assertRedirect(route('stock-count.index'))
+            ->assertSessionHasErrors('review');
+
+        $this->assertTrue($concurrentReviewApplied);
+        $this->assertSame(10, $product->fresh()->stock);
+        $this->assertDatabaseHas('inventory_counts', [
+            'id' => $count->id,
+            'status' => 'rejected',
+            'reviewed_by' => 'other.admin',
+            'review_notes' => 'Revisión realizada por otro administrador',
+        ]);
+        $this->assertDatabaseCount('inventory_movements', 0);
+    }
+
     public function test_a_second_pending_count_for_the_same_product_is_not_allowed(): void
     {
         $product = $this->createProduct(stock: 10);
