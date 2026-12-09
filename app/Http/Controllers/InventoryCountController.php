@@ -113,7 +113,7 @@ class InventoryCountController extends Controller
                 'status' => 'pending',
             ]);
 
-            if (! $count->save()) {
+            if (!$count->save()) {
                 throw new RuntimeException('No se pudo guardar el registro del conteo físico.');
             }
 
@@ -152,7 +152,7 @@ class InventoryCountController extends Controller
                 ? Product::query()->whereKey($lockedCount->product_id)->lockForUpdate()->first()
                 : null;
 
-            if (! $product) {
+            if (!$product) {
                 return ['error' => 'El producto asociado ya no está disponible. No es posible aplicar este ajuste.'];
             }
 
@@ -222,7 +222,7 @@ class InventoryCountController extends Controller
                     'created_by' => $actor,
                 ]);
 
-                if (! $movement->save()) {
+                if (!$movement->save()) {
                     throw new RuntimeException('No se pudo registrar el movimiento de aprobación del conteo físico.');
                 }
             }
