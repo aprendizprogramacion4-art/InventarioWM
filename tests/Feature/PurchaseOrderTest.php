@@ -6,6 +6,7 @@ use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\ProductAudit;
 use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderItem;
 use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -436,6 +437,96 @@ class PurchaseOrderTest extends TestCase
             ->assertSee('Producto de prueba', false)
             ->assertSee('name="items[0][product_id]"', false)
             ->assertSee('value="'.$product->id.'"', false);
+    }
+
+    public function test_receipt_rejects_a_stale_purchase_line_without_partial_records(): void
+    {
+        $order = $this->order(quantity: 5);
+        $item = $order->items()->first();
+        $reads = 0;
+        $concurrentChangeApplied = false;
+
+        PurchaseOrderItem::retrieved(static function (PurchaseOrderItem $retrieved) use (
+            $item,
+            &$reads,
+            &$concurrentChangeApplied
+        ): void {
+            if ((int) $retrieved->getKey() !== (int) $item->id || $concurrentChangeApplied) {
+                return;
+            }
+
+            $reads++;
+
+            if ($reads === 1) {
+                DB::table('purchase_order_items')
+                    ->where('id', $item->id)
+                    ->update(['quantity_received' => 2]);
+
+                $concurrentChangeApplied = true;
+            }
+        });
+
+        $this->withSession(['admin_authenticated' => true])
+            ->from(route('purchases.show', $order))
+            ->post(route('purchases.receive', $order), [
+                'received' => [$item->id => 4],
+            ])
+            ->assertRedirect(route('purchases.show', $order))
+            ->assertSessionHasErrors('received.'.$item->id);
+
+        $this->assertTrue($concurrentChangeApplied);
+        $this->assertSame(0, $item->fresh()->quantity_received);
+        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertSame(4, $item->product->fresh()->stock);
+        $this->assertDatabaseCount('purchase_order_receipts', 0);
+        $this->assertDatabaseCount('purchase_order_receipt_items', 0);
+        $this->assertDatabaseCount('inventory_movements', 0);
+        $this->assertDatabaseCount('product_audits', 0);
+    }
+
+    public function test_receipt_rolls_back_when_product_stock_changes_after_it_is_read(): void
+    {
+        $order = $this->order(quantity: 5);
+        $item = $order->items()->first();
+        $reads = 0;
+        $concurrentChangeApplied = false;
+
+        Product::retrieved(static function (Product $retrieved) use (
+            $item,
+            &$reads,
+            &$concurrentChangeApplied
+        ): void {
+            if ((int) $retrieved->getKey() !== (int) $item->product_id || $concurrentChangeApplied) {
+                return;
+            }
+
+            $reads++;
+
+            if ($reads === 1) {
+                DB::table('products')
+                    ->where('id', $item->product_id)
+                    ->update(['stock' => 9]);
+
+                $concurrentChangeApplied = true;
+            }
+        });
+
+        $this->withSession(['admin_authenticated' => true])
+            ->from(route('purchases.show', $order))
+            ->post(route('purchases.receive', $order), [
+                'received' => [$item->id => 3],
+            ])
+            ->assertRedirect(route('purchases.show', $order))
+            ->assertSessionHasErrors('received.'.$item->id);
+
+        $this->assertTrue($concurrentChangeApplied);
+        $this->assertSame(0, $item->fresh()->quantity_received);
+        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertSame(4, $item->product->fresh()->stock);
+        $this->assertDatabaseCount('purchase_order_receipts', 0);
+        $this->assertDatabaseCount('purchase_order_receipt_items', 0);
+        $this->assertDatabaseCount('inventory_movements', 0);
+        $this->assertDatabaseCount('product_audits', 0);
     }
 
     private function order(int $quantity, int $stock = 4): PurchaseOrder
