@@ -269,16 +269,33 @@ class InventoryCountController extends Controller
                 return ['error' => 'Este conteo ya fue revisado y no puede rechazarse nuevamente.'];
             }
 
-            $lockedCount->status = 'rejected';
-            $lockedCount->reviewed_by = (string) session(
+            $actor = (string) session(
                 'inventory_username',
                 config('inventory.admin_username', 'admin')
             );
-            $lockedCount->reviewed_at = now();
-            $lockedCount->review_notes = $data['review_notes'];
+            $reviewedAt = now();
 
-            if (! $lockedCount->save()) {
-                throw new RuntimeException('No se pudo guardar el rechazo del conteo físico.');
+            // SQLite does not provide row-level locks for lockForUpdate().
+            // Compare-and-swap prevents a stale rejection from overwriting a
+            // review completed by another administrator after this row was read.
+            $countUpdated = DB::table('inventory_counts')
+                ->where('id', $lockedCount->id)
+                ->where('product_id', $lockedCount->product_id)
+                ->where('status', 'pending')
+                ->where('stock_before', $lockedCount->stock_before)
+                ->where('stock_counted', $lockedCount->stock_counted)
+                ->where('difference', $lockedCount->difference)
+                ->update([
+                    'status' => 'rejected',
+                    'reviewed_by' => $actor,
+                    'reviewed_at' => $reviewedAt,
+                    'review_notes' => $data['review_notes'],
+                ]);
+
+            if ($countUpdated !== 1) {
+                return [
+                    'error' => 'El conteo cambió mientras se intentaba rechazarlo. Actualiza la página y revisa su estado nuevamente.',
+                ];
             }
 
             return ['error' => null, 'product_name' => (string) $lockedCount->product_name];
