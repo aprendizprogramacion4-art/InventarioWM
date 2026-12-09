@@ -113,11 +113,16 @@ class BackupInventoryDatabase extends Command
             $verification = new PDO('sqlite:'.$backupPath, options: [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             ]);
-            $integrityResult = $verification->query('PRAGMA quick_check')->fetchColumn();
+            $integrityResults = $verification->query('PRAGMA integrity_check')->fetchAll(PDO::FETCH_COLUMN);
+            $foreignKeyViolations = $verification->query('PRAGMA foreign_key_check')->fetchAll(PDO::FETCH_NUM);
             $verification = null;
 
-            if ($integrityResult !== 'ok') {
-                throw new RuntimeException('La verificación de integridad de la copia no fue satisfactoria.');
+            if ($integrityResults !== ['ok']) {
+                throw new RuntimeException('La verificación completa de integridad de la copia no fue satisfactoria.');
+            }
+
+            if ($foreignKeyViolations !== []) {
+                throw new RuntimeException('La copia contiene relaciones entre tablas que no son válidas.');
             }
 
             // Backups contain business data; limit access to the current OS user.
