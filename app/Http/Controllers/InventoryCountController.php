@@ -89,7 +89,7 @@ class InventoryCountController extends Controller
                 'Observación de revisión',
             ], ';', '"', '');
 
-            foreach ($counts->orderByDesc('created_at')->orderByDesc('id')->cursor() as $count) {
+            foreach ($counts->cursor() as $count) {
                 $status = match ($count->status) {
                     'pending' => 'Pendiente',
                     'approved' => 'Aprobado',
