@@ -30,6 +30,7 @@ class ReportController extends Controller
 
         $from = Carbon::parse($filters['from'])->startOfDay();
         $to = Carbon::parse($filters['to'])->endOfDay();
+        $periodDays = (int) $from->diffInDays($to->copy()->startOfDay()) + 1;
 
         $inventorySummary = Product::query()
             ->selectRaw(
@@ -111,6 +112,10 @@ class ReportController extends Controller
             ])
             ->selectRaw('COALESCE(period_movements.entries, 0) AS entries')
             ->selectRaw('COALESCE(period_movements.exits, 0) AS exits')
+            ->selectRaw(
+                'CASE WHEN COALESCE(period_movements.exits, 0) > 0 THEN ROUND((products.stock * ? * 1.0) / period_movements.exits, 1) ELSE NULL END AS estimated_coverage_days',
+                [$periodDays]
+            )
             // The first product in the rotation may have no movements. MAX()
             // preserves the period totals across all joined products.
             ->selectRaw('COALESCE(MAX(period_movements.total_entries) OVER (), 0) AS total_entries')
