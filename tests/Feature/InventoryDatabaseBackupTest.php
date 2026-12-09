@@ -15,6 +15,8 @@ class InventoryDatabaseBackupTest extends TestCase
 
     private string $backupDirectory;
 
+    private ?PDO $walConnection = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -47,6 +49,7 @@ class InventoryDatabaseBackupTest extends TestCase
 
     protected function tearDown(): void
     {
+        $this->walConnection = null;
         DB::purge('sqlite');
 
         if (isset($this->temporaryRoot) && is_dir($this->temporaryRoot)) {
@@ -77,12 +80,85 @@ class InventoryDatabaseBackupTest extends TestCase
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         ]);
 
-        $this->assertSame('ok', $backup->query('PRAGMA quick_check')->fetchColumn());
+        $this->assertSame(['ok'], $backup->query('PRAGMA integrity_check')->fetchAll(PDO::FETCH_COLUMN));
+        $this->assertSame([], $backup->query('PRAGMA foreign_key_check')->fetchAll(PDO::FETCH_NUM));
         $this->assertSame(
             'Producto de prueba',
             $backup->query('SELECT name FROM products WHERE id = 1')->fetchColumn()
         );
         $backup = null;
+
+        // Exercise a real restore into a separate SQLite file, not just opening
+        // the generated backup in place.
+        $restoredPath = $this->temporaryRoot.DIRECTORY_SEPARATOR.'restored.sqlite';
+        $this->assertTrue(copy($backups[0], $restoredPath));
+
+        $restored = new PDO('sqlite:'.$restoredPath, options: [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+
+        $this->assertSame(['ok'], $restored->query('PRAGMA integrity_check')->fetchAll(PDO::FETCH_COLUMN));
+        $this->assertSame(
+            'Producto de prueba',
+            $restored->query('SELECT name FROM products WHERE id = 1')->fetchColumn()
+        );
+        $restored = null;
+    }
+
+    public function test_backup_includes_committed_data_that_is_still_in_the_wal_file(): void
+    {
+        $this->walConnection = new PDO('sqlite:'.$this->databasePath, options: [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+
+        $this->assertSame('wal', $this->walConnection->query('PRAGMA journal_mode=WAL')->fetchColumn());
+        $this->walConnection->exec("INSERT INTO products (id, name) VALUES (2, 'Producto confirmado en WAL')");
+
+        $walPath = $this->databasePath.'-wal';
+        $this->assertFileExists($walPath);
+        $this->assertGreaterThan(0, filesize($walPath));
+
+        mkdir($this->backupDirectory, 0700, true);
+
+        $this->artisan('inventory:backup')->assertExitCode(0);
+
+        $backups = glob($this->backupDirectory.DIRECTORY_SEPARATOR.'inventariowm_*.sqlite') ?: [];
+        $this->assertCount(1, $backups);
+
+        $backup = new PDO('sqlite:'.$backups[0], options: [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+
+        $this->assertSame(
+            'Producto confirmado en WAL',
+            $backup->query('SELECT name FROM products WHERE id = 2')->fetchColumn()
+        );
+        $this->assertSame(['ok'], $backup->query('PRAGMA integrity_check')->fetchAll(PDO::FETCH_COLUMN));
+        $backup = null;
+    }
+
+    public function test_backup_rejects_databases_with_foreign_key_violations(): void
+    {
+        $database = new PDO('sqlite:'.$this->databasePath, options: [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+        $database->exec('CREATE TABLE backup_suppliers (id INTEGER PRIMARY KEY)');
+        $database->exec(<<<'SQL'
+            CREATE TABLE backup_delivery_refs (
+                id INTEGER PRIMARY KEY,
+                supplier_id INTEGER NOT NULL,
+                FOREIGN KEY (supplier_id) REFERENCES backup_suppliers(id)
+            )
+        SQL);
+        $database->exec('INSERT INTO backup_delivery_refs (id, supplier_id) VALUES (1, 999)');
+        $database = null;
+
+        mkdir($this->backupDirectory, 0700, true);
+
+        $this->artisan('inventory:backup')->assertExitCode(1);
+
+        $backups = glob($this->backupDirectory.DIRECTORY_SEPARATOR.'inventariowm_*.sqlite') ?: [];
+        $this->assertSame([], $backups);
     }
 
     public function test_backup_rejects_an_in_memory_database(): void
