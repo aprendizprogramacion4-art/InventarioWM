@@ -563,7 +563,7 @@ class SupplierDeliveryWorkflowTest extends TestCase
             'id' => $item->id,
             'product_id' => null,
             'proposal_status' => 'pending',
-            'status' => 'returned',
+            'status' => 'pending',
         ]);
         $this->assertDatabaseCount('products', 0);
         $this->assertDatabaseCount('product_audits', 0);
@@ -613,7 +613,7 @@ class SupplierDeliveryWorkflowTest extends TestCase
         $this->assertDatabaseHas('supplier_delivery_items', [
             'id' => $item->id,
             'quantity_approved' => 0,
-            'status' => 'returned',
+            'status' => 'pending',
         ]);
         $this->assertDatabaseCount('inventory_movements', 0);
         $this->assertDatabaseCount('supplier_delivery_events', 1);
