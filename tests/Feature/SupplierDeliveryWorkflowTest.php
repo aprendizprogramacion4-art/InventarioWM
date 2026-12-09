@@ -881,6 +881,107 @@ class SupplierDeliveryWorkflowTest extends TestCase
         }
     }
 
+    public function test_return_is_rejected_when_supplier_line_changes_after_it_is_read(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Devolución Concurrente']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier);
+        [$delivery, $item] = $this->deliveryLine($supplier, $user, $product, 6);
+
+        $reads = 0;
+        $concurrentChangeApplied = false;
+
+        SupplierDeliveryItem::retrieved(static function (SupplierDeliveryItem $retrieved) use (
+            $item,
+            &$reads,
+            &$concurrentChangeApplied
+        ): void {
+            if ((int) $retrieved->getKey() !== (int) $item->id || $concurrentChangeApplied) {
+                return;
+            }
+
+            $reads++;
+
+            if ($reads === 2) {
+                DB::table('supplier_delivery_items')
+                    ->where('id', $item->id)
+                    ->update(['quantity_delivered' => 9]);
+
+                $concurrentChangeApplied = true;
+            }
+        });
+
+        $this->asAdmin()
+            ->from(route('supplier-deliveries.show', $delivery))
+            ->post(route('supplier-deliveries.items.return', [$delivery, $item]), [
+                'notes' => 'La referencia necesita corrección.',
+            ])
+            ->assertRedirect(route('supplier-deliveries.show', $delivery))
+            ->assertSessionHasErrors('item');
+
+        $this->assertTrue($concurrentChangeApplied);
+        $this->assertDatabaseHas('supplier_delivery_items', [
+            'id' => $item->id,
+            'quantity_delivered' => 6,
+            'quantity_approved' => 0,
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseCount('supplier_delivery_events', 1);
+        $this->assertSame(4, $product->fresh()->stock);
+        $this->assertDatabaseCount('inventory_movements', 0);
+    }
+
+    public function test_closing_missing_units_is_rejected_when_supplier_line_changes_after_it_is_read(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Cierre Concurrente']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier);
+        [$delivery, $item] = $this->deliveryLine($supplier, $user, $product, 6);
+
+        $reads = 0;
+        $concurrentChangeApplied = false;
+
+        SupplierDeliveryItem::retrieved(static function (SupplierDeliveryItem $retrieved) use (
+            $item,
+            &$reads,
+            &$concurrentChangeApplied
+        ): void {
+            if ((int) $retrieved->getKey() !== (int) $item->id || $concurrentChangeApplied) {
+                return;
+            }
+
+            $reads++;
+
+            if ($reads === 2) {
+                DB::table('supplier_delivery_items')
+                    ->where('id', $item->id)
+                    ->update(['quantity_delivered' => 9]);
+
+                $concurrentChangeApplied = true;
+            }
+        });
+
+        $this->asAdmin()
+            ->from(route('supplier-deliveries.show', $delivery))
+            ->post(route('supplier-deliveries.items.close-missing', [$delivery, $item]), [
+                'notes' => 'Las unidades pendientes no fueron recibidas.',
+            ])
+            ->assertRedirect(route('supplier-deliveries.show', $delivery))
+            ->assertSessionHasErrors('item');
+
+        $this->assertTrue($concurrentChangeApplied);
+        $this->assertDatabaseHas('supplier_delivery_items', [
+            'id' => $item->id,
+            'quantity_delivered' => 6,
+            'quantity_approved' => 0,
+            'quantity_closed_missing' => 0,
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseCount('supplier_delivery_events', 1);
+        $this->assertSame(4, $product->fresh()->stock);
+        $this->assertDatabaseCount('inventory_movements', 0);
+    }
+
     private function supplierUser(Supplier $supplier): User
     {
         return User::create([
