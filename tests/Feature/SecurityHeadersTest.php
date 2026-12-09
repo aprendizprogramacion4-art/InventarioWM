@@ -16,7 +16,6 @@ class SecurityHeadersTest extends TestCase
             ->assertHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=()');
     }
 
-
     public function test_untrusted_forwarded_https_header_does_not_enable_hsts(): void
     {
         $response = $this->withServerVariables([
