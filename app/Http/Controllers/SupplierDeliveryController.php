@@ -342,6 +342,13 @@ class SupplierDeliveryController extends Controller
                 foreach ($delivery->items as $item) {
                     $unitCost = (float) $item->unit_cost;
                     $approvedQuantity = (int) $item->quantity_approved;
+                    $approvedCostCents = (int) round($unitCost * 100) * $approvedQuantity;
+                    $approvedCost = intdiv($approvedCostCents, 100).'.'.str_pad(
+                        (string) ($approvedCostCents % 100),
+                        2,
+                        '0',
+                        STR_PAD_LEFT
+                    );
 
                     fputcsv($stream, [
                         $delivery->submitted_at?->format('d/m/Y H:i') ?? 'Sin fecha',
@@ -361,7 +368,7 @@ class SupplierDeliveryController extends Controller
                         (int) ($item->active_complementary_units ?? 0),
                         $item->quantityPending(),
                         number_format($unitCost, 2, '.', ''),
-                        number_format($unitCost * $approvedQuantity, 2, '.', ''),
+                        $approvedCost,
                         $this->safeCsvText(
                             $delivery->submittedBy?->name
                                 ?? $delivery->submittedBy?->username
