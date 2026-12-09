@@ -385,11 +385,11 @@
             <p class="muted section-subtitle text-wm-muted">Los 20 primeros, ordenados desde menos unidades de salida hasta más, según el periodo seleccionado.</p>
         </div>
     </div>
-    <p class="muted report-explainer text-wm-muted">Los productos sin salidas aparecen primero. Esto es una señal para revisar, no una conclusión automática de que el producto no se vende: depende del tiempo analizado y del tipo de negocio.</p>
+    <p class="muted report-explainer text-wm-muted">Los productos sin salidas aparecen primero. Esto es una señal para revisar, no una conclusión automática de que el producto no se vende: depende del tiempo analizado y del tipo de negocio. La cobertura se estima con el stock actual y el promedio diario de salidas del periodo; supone que ese ritmo se mantiene y no es una predicción garantizada.</p>
     <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
         <table>
             <thead>
-                <tr><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col">Stock actual</th><th scope="col">Stock mínimo</th><th scope="col">Entradas</th><th scope="col">Salidas</th><th scope="col">Actividad</th></tr>
+                <tr><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col">Stock actual</th><th scope="col">Stock mínimo</th><th scope="col">Entradas</th><th scope="col">Salidas</th><th scope="col">Cobertura estimada</th><th scope="col">Actividad</th></tr>
             </thead>
             <tbody>
                 @forelse ($rotation as $product)
@@ -401,6 +401,13 @@
                         <td><span class="movement-type entry">＋ {{ number_format((int) $product->entries, 0, ',', '.') }}</span></td>
                         <td><span class="movement-type exit">− {{ number_format((int) $product->exits, 0, ',', '.') }}</span></td>
                         <td>
+                            @if ((int) $product->exits > 0)
+                                {{ number_format((float) $product->estimated_coverage_days, 1, ',', '.') }} días
+                            @else
+                                <span class="muted text-wm-muted">Sin salidas</span>
+                            @endif
+                        </td>
+                        <td>
                             @if ((int) $product->exits === 0)
                                 <span class="badge badge-warning">Sin salidas</span>
                             @else
@@ -409,7 +416,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="empty">Aún no existen productos para analizar.</td></tr>
+                    <tr><td colspan="8" class="empty">Aún no existen productos para analizar.</td></tr>
                 @endforelse
             </tbody>
         </table>
