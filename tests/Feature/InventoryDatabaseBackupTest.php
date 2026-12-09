@@ -25,7 +25,7 @@ class InventoryDatabaseBackupTest extends TestCase
         $this->databasePath = $this->temporaryRoot.DIRECTORY_SEPARATOR.'database.sqlite';
         $this->backupDirectory = $this->temporaryRoot.DIRECTORY_SEPARATOR.'backups';
 
-        if (!mkdir($this->temporaryRoot, 0700, true) && !is_dir($this->temporaryRoot)) {
+        if (! mkdir($this->temporaryRoot, 0700, true) && ! is_dir($this->temporaryRoot)) {
             $this->fail('No se pudo crear el directorio temporal de pruebas.');
         }
 
