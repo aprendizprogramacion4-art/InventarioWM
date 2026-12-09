@@ -76,7 +76,7 @@ class BackupInventoryDatabase extends Command
 
         if (
             ! is_dir($backupDirectory)
-            && !@mkdir($backupDirectory, 0700, true)
+            && @mkdir($backupDirectory, 0700, true) === false
             && ! is_dir($backupDirectory)
         ) {
             $this->error('No se pudo crear la carpeta privada de copias de seguridad.');
