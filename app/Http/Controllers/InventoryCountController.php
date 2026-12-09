@@ -12,19 +12,134 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InventoryCountController extends Controller
 {
     public function index(Request $request): View
     {
-        $filters = $request->validate([
+        $filters = $this->validatedFilters($request);
+
+        $counts = $this->countQuery($filters)
+            ->paginate(20)
+            ->withQueryString();
+
+        $selectedProductId = old('product_id');
+        $selectedProduct = is_scalar($selectedProductId)
+            && is_numeric($selectedProductId)
+            && (int) $selectedProductId > 0
+                ? Product::query()->select(['id', 'name', 'sku', 'stock'])->find((int) $selectedProductId)
+                : null;
+
+        return view('stock-count.index', [
+            'counts' => $counts,
+            'filters' => $filters,
+            'selectedProduct' => $selectedProduct,
+            'canReviewCounts' => session('inventory_role') === 'admin' || (bool) session('admin_authenticated'),
+        ]);
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $filters = $this->validatedFilters($request);
+
+        $counts = $this->countQuery($filters)
+            ->select([
+                'id',
+                'created_at',
+                'sku',
+                'product_name',
+                'stock_before',
+                'stock_counted',
+                'difference',
+                'counted_by',
+                'notes',
+                'status',
+                'reviewed_by',
+                'reviewed_at',
+                'review_notes',
+                'stock_before_adjustment',
+                'stock_after_adjustment',
+            ]);
+
+        return response()->streamDownload(function () use ($counts): void {
+            $stream = fopen('php://output', 'wb');
+
+            if ($stream === false) {
+                return;
+            }
+
+            // UTF-8 BOM and semicolon delimiter support common Spanish Excel settings.
+            fwrite($stream, "\xEF\xBB\xBF");
+
+            fputcsv($stream, [
+                'Fecha del conteo',
+                'SKU',
+                'Producto',
+                'Stock del sistema al contar',
+                'Conteo físico',
+                'Diferencia',
+                'Estado',
+                'Responsable del conteo',
+                'Observación del conteo',
+                'Fecha de revisión',
+                'Revisado por',
+                'Stock antes del ajuste',
+                'Stock después del ajuste',
+                'Observación de revisión',
+            ], ';', '"', '');
+
+            foreach ($counts->orderByDesc('created_at')->orderByDesc('id')->cursor() as $count) {
+                $status = match ($count->status) {
+                    'pending' => 'Pendiente',
+                    'approved' => 'Aprobado',
+                    'rejected' => 'Rechazado',
+                    'applied' => 'Histórico aplicado',
+                    default => 'Desconocido',
+                };
+
+                fputcsv($stream, [
+                    $count->created_at?->format('d/m/Y H:i') ?? 'Sin fecha',
+                    $this->safeCsvText($count->sku),
+                    $this->safeCsvText($count->product_name),
+                    (int) $count->stock_before,
+                    (int) $count->stock_counted,
+                    (int) $count->difference,
+                    $status,
+                    $this->safeCsvText($count->counted_by),
+                    $this->safeCsvText($count->notes),
+                    $count->reviewed_at?->format('d/m/Y H:i') ?? 'Sin revisión',
+                    $this->safeCsvText($count->reviewed_by),
+                    $count->stock_before_adjustment ?? 'No aplicado',
+                    $count->stock_after_adjustment ?? 'No aplicado',
+                    $this->safeCsvText($count->review_notes),
+                ], ';', '"', '');
+            }
+
+            fclose($stream);
+        }, 'conteos-fisicos-inventario-wm.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
+     * @return array{search?: string|null, from?: string|null, to?: string|null, status?: string|null}
+     */
+    private function validatedFilters(Request $request): array
+    {
+        return $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'status' => ['nullable', 'in:pending,approved,rejected,applied'],
         ]);
+    }
 
-        $counts = InventoryCount::query()
+    private function countQuery(array $filters)
+    {
+        return InventoryCount::query()
             ->when($filters['search'] ?? null, function ($query, $search): void {
                 $query->where(function ($nestedQuery) use ($search): void {
                     $nestedQuery->where('sku', 'like', "%{$search}%")
@@ -45,23 +160,19 @@ class InventoryCountController extends Controller
             ))
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate(20)
-            ->withQueryString();
+            ->orderByDesc('id');
+    }
 
-        $selectedProductId = old('product_id');
-        $selectedProduct = is_scalar($selectedProductId)
-            && is_numeric($selectedProductId)
-            && (int) $selectedProductId > 0
-                ? Product::query()->select(['id', 'name', 'sku', 'stock'])->find((int) $selectedProductId)
-                : null;
+    private function safeCsvText(?string $value): string
+    {
+        $value = (string) ($value ?? '');
 
-        return view('stock-count.index', [
-            'counts' => $counts,
-            'filters' => $filters,
-            'selectedProduct' => $selectedProduct,
-            'canReviewCounts' => session('inventory_role') === 'admin' || (bool) session('admin_authenticated'),
-        ]);
+        // Prevent spreadsheet formula execution in text imported from users.
+        if (preg_match('/^[\x00-\x20]*[=+@-]/', $value) === 1) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 
     public function store(Request $request): RedirectResponse
