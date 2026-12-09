@@ -88,6 +88,11 @@
             <h2>Conteos registrados</h2>
             <p class="muted section-subtitle text-wm-muted">{{ $counts->total() }} conteos encontrados</p>
         </div>
+        @if ($canReviewCounts)
+            <a class="button button-orange wm-action" href="{{ route('stock-count.export', $filters) }}">
+                <span aria-hidden="true">↓</span> Exportar historial CSV
+            </a>
+        @endif
     </div>
 
     <form method="GET" action="{{ route('stock-count.index') }}" class="stock-count-filters grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-5">
