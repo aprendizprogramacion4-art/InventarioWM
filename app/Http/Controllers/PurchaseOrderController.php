@@ -48,6 +48,14 @@ class PurchaseOrderController extends Controller
                 ->join('products', 'products.id', '=', 'items.product_id'),
             $filters
         )
+            ->when(($filters['product'] ?? '') !== '', function ($builder) use ($filters): void {
+                $search = '%'.$filters['product'].'%';
+
+                $builder->where(function ($query) use ($search): void {
+                    $query->where('products.name', 'like', $search)
+                        ->orWhere('products.sku', 'like', $search);
+                });
+            })
             ->select([
                 'purchase_orders.id as order_id',
                 'purchase_orders.reference',
@@ -133,11 +141,13 @@ class PurchaseOrderController extends Controller
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
             'status' => ['nullable', 'in:pending,partially_received,received'],
             'reference' => ['nullable', 'string', 'max:80'],
+            'product' => ['nullable', 'string', 'max:100'],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
         ]);
 
         $filters['reference'] = trim((string) ($filters['reference'] ?? ''));
+        $filters['product'] = trim((string) ($filters['product'] ?? ''));
 
         return $filters;
     }
@@ -148,6 +158,20 @@ class PurchaseOrderController extends Controller
             ->when($filters['supplier_id'] ?? null, fn ($builder, $supplierId) => $builder->where('purchase_orders.supplier_id', $supplierId))
             ->when($filters['status'] ?? null, fn ($builder, $status) => $builder->where('purchase_orders.status', $status))
             ->when(($filters['reference'] ?? '') !== '', fn ($builder) => $builder->where('purchase_orders.reference', 'like', '%'.$filters['reference'].'%'))
+            ->when(($filters['product'] ?? '') !== '', function ($builder) use ($filters): void {
+                $search = '%'.$filters['product'].'%';
+
+                $builder->whereExists(function ($query) use ($search): void {
+                    $query->selectRaw('1')
+                        ->from('purchase_order_items as filter_items')
+                        ->join('products as filter_products', 'filter_products.id', '=', 'filter_items.product_id')
+                        ->whereColumn('filter_items.purchase_order_id', 'purchase_orders.id')
+                        ->where(function ($productQuery) use ($search): void {
+                            $productQuery->where('filter_products.name', 'like', $search)
+                                ->orWhere('filter_products.sku', 'like', $search);
+                        });
+                });
+            })
             ->when($filters['from'] ?? null, fn ($builder, $date) => $builder->where(
                 'purchase_orders.created_at',
                 '>=',
