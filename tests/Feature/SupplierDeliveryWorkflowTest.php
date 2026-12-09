@@ -242,6 +242,127 @@ class SupplierDeliveryWorkflowTest extends TestCase
         $this->assertDatabaseCount('supplier_delivery_events', 2);
     }
 
+    public function test_supplier_product_lookup_only_returns_its_products_and_shared_catalog_products(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Consulta Propia']);
+        $otherSupplier = Supplier::create(['name' => 'Proveedor Consulta Ajena']);
+        $user = $this->supplierUser($supplier);
+
+        $ownProduct = $this->product($supplier);
+        $otherProduct = $this->product($otherSupplier);
+        $sharedProduct = Product::create([
+            'sku' => 'SHARED-LOOKUP-001',
+            'name' => 'Producto compartido del catálogo',
+            'category' => 'General',
+            'supplier_id' => null,
+            'stock' => 0,
+            'minimum_stock' => 1,
+            'buy_price' => 1000,
+            'sale_price' => 1500,
+        ]);
+
+        $response = $this->asSupplier($user, $supplier)
+            ->getJson(route('supplier.products.lookup', ['q' => 'Producto']))
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonFragment([
+                'id' => $ownProduct->id,
+                'name' => $ownProduct->name,
+                'sku' => $ownProduct->sku,
+            ])
+            ->assertJsonFragment([
+                'id' => $sharedProduct->id,
+                'name' => $sharedProduct->name,
+                'sku' => $sharedProduct->sku,
+            ]);
+
+        $returnedProductIds = collect($response->json('data'))->pluck('id')->all();
+
+        $this->assertEqualsCanonicalizing(
+            [$ownProduct->id, $sharedProduct->id],
+            $returnedProductIds
+        );
+        $this->assertNotContains($otherProduct->id, $returnedProductIds);
+    }
+
+    public function test_supplier_cannot_submit_a_product_owned_by_another_supplier(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Sin Acceso Ajeno']);
+        $otherSupplier = Supplier::create(['name' => 'Proveedor Dueño Producto']);
+        $user = $this->supplierUser($supplier);
+        $otherProduct = $this->product($otherSupplier);
+
+        $this->from(route('supplier.deliveries.create'))
+            ->asSupplier($user, $supplier)
+            ->post(route('supplier.deliveries.store'), [
+                'items' => [[
+                    'product_id' => $otherProduct->id,
+                    'quantity_delivered' => 3,
+                    'unit_cost' => 2400,
+                ]],
+            ])
+            ->assertRedirect(route('supplier.deliveries.create'))
+            ->assertSessionHasErrors('items');
+
+        $this->assertDatabaseCount('supplier_deliveries', 0);
+        $this->assertSame(4, $otherProduct->fresh()->stock);
+    }
+
+    public function test_supplier_cannot_create_a_complement_for_another_suppliers_delivery_line(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Complemento Propio']);
+        $otherSupplier = Supplier::create(['name' => 'Proveedor Complemento Ajeno']);
+        $user = $this->supplierUser($supplier);
+        $otherUser = $this->supplierUser($otherSupplier);
+        $otherProduct = $this->product($otherSupplier);
+        [, $otherItem] = $this->deliveryLine($otherSupplier, $otherUser, $otherProduct, 5);
+
+        $this->asSupplier($user, $supplier)
+            ->post(route('supplier.deliveries.store'), [
+                'items' => [[
+                    'complements_item_id' => $otherItem->id,
+                    'quantity_delivered' => 1,
+                    'unit_cost' => 2400,
+                ]],
+            ])
+            ->assertNotFound();
+
+        $this->assertDatabaseCount('supplier_deliveries', 1);
+        $this->assertDatabaseMissing('supplier_delivery_items', [
+            'complements_item_id' => $otherItem->id,
+            'quantity_delivered' => 1,
+        ]);
+    }
+
+    public function test_supplier_cannot_spoof_supplier_or_submitter_ids_when_creating_a_delivery(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Identidad Real']);
+        $otherSupplier = Supplier::create(['name' => 'Proveedor Identidad Falsa']);
+        $user = $this->supplierUser($supplier);
+        $otherUser = $this->supplierUser($otherSupplier);
+        $product = $this->product($supplier);
+
+        $this->asSupplier($user, $supplier)
+            ->post(route('supplier.deliveries.store'), [
+                'supplier_id' => $otherSupplier->id,
+                'submitted_by_user_id' => $otherUser->id,
+                'reference' => 'REM-IDENTIDAD-SEGURA',
+                'items' => [[
+                    'product_id' => $product->id,
+                    'quantity_delivered' => 2,
+                    'unit_cost' => 2400,
+                ]],
+            ])
+            ->assertRedirect();
+
+        $delivery = SupplierDelivery::query()
+            ->where('reference', 'REM-IDENTIDAD-SEGURA')
+            ->firstOrFail();
+
+        $this->assertSame($supplier->id, $delivery->supplier_id);
+        $this->assertSame($user->id, $delivery->submitted_by_user_id);
+    }
+
     public function test_employee_cannot_use_supplier_portal_and_supplier_cannot_read_another_supplier_delivery(): void
     {
         $firstSupplier = Supplier::create(['name' => 'Proveedor A']);
