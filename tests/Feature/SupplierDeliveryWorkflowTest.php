@@ -261,7 +261,7 @@ class SupplierDeliveryWorkflowTest extends TestCase
             'sale_price' => 1500,
         ]);
 
-        $this->asSupplier($user, $supplier)
+        $response = $this->asSupplier($user, $supplier)
             ->getJson(route('supplier.products.lookup', ['q' => 'Producto']))
             ->assertOk()
             ->assertJsonCount(2, 'data')
@@ -274,12 +274,15 @@ class SupplierDeliveryWorkflowTest extends TestCase
                 'id' => $sharedProduct->id,
                 'name' => $sharedProduct->name,
                 'sku' => $sharedProduct->sku,
-            ])
-            ->assertJsonMissing([
-                'id' => $otherProduct->id,
-                'name' => $otherProduct->name,
-                'sku' => $otherProduct->sku,
             ]);
+
+        $returnedProductIds = collect($response->json('data'))->pluck('id')->all();
+
+        $this->assertEqualsCanonicalizing(
+            [$ownProduct->id, $sharedProduct->id],
+            $returnedProductIds
+        );
+        $this->assertNotContains($otherProduct->id, $returnedProductIds);
     }
 
     public function test_supplier_cannot_submit_a_product_owned_by_another_supplier(): void
