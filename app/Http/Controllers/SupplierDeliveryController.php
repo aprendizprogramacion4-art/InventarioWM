@@ -650,6 +650,62 @@ class SupplierDeliveryController extends Controller
         return back()->with('status', 'Las unidades faltantes se cerraron como no entregadas. El motivo quedó en el historial.');
     }
 
+    private function validatedSubmission(Request $request): array
+    {
+        // Ignore untouched optional rows while keeping partially filled rows for validation errors.
+        $request->merge([
+            'items' => collect($request->input('items', []))
+                ->filter(function ($line): bool {
+                    if (! is_array($line)) {
+                        return false;
+                    }
+
+                    foreach ([
+                        'product_id',
+                        'complements_item_id',
+                        'proposed_name',
+                        'proposed_sku',
+                        'proposed_category',
+                        'quantity_delivered',
+                        'unit_cost',
+                    ] as $field) {
+                        if (filled($line[$field] ?? null)) {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                })
+                ->values()
+                ->all(),
+        ]);
+
+        return $request->validate([
+            'reference' => ['nullable', 'string', 'max:80'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'items' => ['required', 'array', 'min:1', 'max:10'],
+            'items.*.product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'items.*.complements_item_id' => ['nullable', 'integer', 'exists:supplier_delivery_items,id'],
+            'items.*.proposed_name' => ['nullable', 'string', 'max:150'],
+            'items.*.proposed_sku' => ['nullable', 'alpha_dash', 'max:64'],
+            'items.*.proposed_category' => ['nullable', 'string', 'max:100'],
+            'items.*.quantity_delivered' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'items.*.unit_cost' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+        ]);
+    }
+
+    private function validatedLine(Request $request): array
+    {
+        return $request->validate([
+            'product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'proposed_name' => ['nullable', 'string', 'max:150'],
+            'proposed_sku' => ['nullable', 'alpha_dash', 'max:64'],
+            'proposed_category' => ['nullable', 'string', 'max:100'],
+            'quantity_delivered' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'unit_cost' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+        ]);
+    }
+
     private function resolveLineForSupplier(array $line, Supplier $supplier, ?int $fixedComplementId = null): array
     {
         $productId = filled($line['product_id'] ?? null) ? (int) $line['product_id'] : null;
