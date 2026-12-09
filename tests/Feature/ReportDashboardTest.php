@@ -55,6 +55,8 @@ class ReportDashboardTest extends TestCase
             ->assertSee('Valor al costo')
             ->assertSee('Venta potencial')
             ->assertSee('Productos con menor salida')
+            ->assertSee('Cobertura estimada')
+            ->assertSee('7,5 días')
             ->assertSee('2026-12-01 al 2026-12-03');
 
         $response->assertViewHas('totalProducts', 2);
@@ -72,9 +74,11 @@ class ReportDashboardTest extends TestCase
             return $rotation->count() === 2
                 && (int) $rotation[0]->id === $noExits->id
                 && (int) $rotation[0]->exits === 0
+                && $rotation[0]->estimated_coverage_days === null
                 && (int) $rotation[1]->id === $withExits->id
                 && (int) $rotation[1]->entries === 6
-                && (int) $rotation[1]->exits === 4;
+                && (int) $rotation[1]->exits === 4
+                && (float) $rotation[1]->estimated_coverage_days === 7.5;
         });
     }
 
