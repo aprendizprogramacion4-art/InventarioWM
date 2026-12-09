@@ -17,16 +17,23 @@ return Application::configure(basePath: dirname(__DIR__))
             'inventory.role' => App\Http\Middleware\EnsureInventoryRole::class,
         ]);
 
-        // Codespaces serves the application through a forwarded HTTPS proxy.
-        // Trust forwarded host/protocol headers so Laravel generates links and
-        // redirects using the public Codespaces URL instead of localhost.
-        $middleware->trustProxies(
-            at: '*',
-            headers: Request::HEADER_X_FORWARDED_FOR |
-                Request::HEADER_X_FORWARDED_HOST |
-                Request::HEADER_X_FORWARDED_PORT |
-                Request::HEADER_X_FORWARDED_PROTO
-        );
+        // Only trust forwarded headers from a known reverse proxy. GitHub
+        // Codespaces provides its own trusted forwarding layer and exposes
+        // CODESPACES=true; other deployments must configure TRUSTED_PROXIES.
+        $trustedProxies = env('TRUSTED_PROXIES');
+        if (filter_var(env('CODESPACES', false), FILTER_VALIDATE_BOOLEAN)) {
+            $trustedProxies = '*';
+        }
+
+        if (is_string($trustedProxies) && trim($trustedProxies) !== '') {
+            $middleware->trustProxies(
+                at: $trustedProxies,
+                headers: Request::HEADER_X_FORWARDED_FOR |
+                    Request::HEADER_X_FORWARDED_HOST |
+                    Request::HEADER_X_FORWARDED_PORT |
+                    Request::HEADER_X_FORWARDED_PROTO
+            );
+        }
 
         // Apply baseline security headers to every web and health response.
         $middleware->append(App\Http\Middleware\SecurityHeaders::class);

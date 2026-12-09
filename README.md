@@ -226,6 +226,7 @@ Para recuperar información, detén el servidor, conserva primero una copia del 
 
 - `.env` y las bases SQLite locales están excluidos de Git. Conserva una copia de seguridad periódica de `database/database.sqlite`.
 - Las respuestas incluyen `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy`. `Strict-Transport-Security` se envía solo en conexiones HTTPS; no se fuerza HSTS durante el desarrollo HTTP local.
+- Laravel solo confía en cabeceras reenviadas por proxies configurados en `TRUSTED_PROXIES`. GitHub Codespaces se detecta mediante `CODESPACES=true`; en otros despliegues detrás de un proxy, configura sus direcciones IP/CIDR separadas por comas. No confíes en cualquier origen de forma indiscriminada.
 - La integración continua también ejecuta `composer audit --locked` y `vendor/bin/pint --test` para detectar avisos de seguridad en dependencias y problemas de formato PHP antes de integrar cambios.
 - La aplicación se entrega configurada para desarrollo local (`APP_ENV=local`, `APP_DEBUG=true`). Antes de publicarla en Internet debes configurar producción, desactivar el modo debug, habilitar HTTPS y revisar usuarios, permisos y copias de seguridad.
 - El prototipo Flask de `legacy/flask/` es histórico y no interviene en el funcionamiento de la aplicación Laravel.
