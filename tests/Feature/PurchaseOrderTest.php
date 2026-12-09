@@ -92,14 +92,14 @@ class PurchaseOrderTest extends TestCase
         $this->withSession(['admin_authenticated' => true])
             ->get(route('purchases.index', ['product' => ' Cable industrial ']))
             ->assertOk()
-            ->assertSee('#'.$matchingOrder->id)
-            ->assertDontSee('#'.$otherOrder->id)
+            ->assertViewHas('orders', fn ($orders): bool => $orders->total() === 1
+                && (int) $orders->first()->id === (int) $matchingOrder->id)
             ->assertViewHas('filters', fn ($filters): bool => $filters['product'] === 'Cable industrial');
 
         $this->get(route('purchases.index', ['product' => 'WM-GUANTE-002']))
             ->assertOk()
-            ->assertSee('#'.$otherOrder->id)
-            ->assertDontSee('#'.$matchingOrder->id)
+            ->assertViewHas('orders', fn ($orders): bool => $orders->total() === 1
+                && (int) $orders->first()->id === (int) $otherOrder->id)
             ->assertViewHas('filters', fn ($filters): bool => $filters['product'] === 'WM-GUANTE-002');
     }
 
