@@ -416,7 +416,7 @@ class PurchaseOrderController extends Controller
 
             // SQLite trigger migration recalculates the order status after
             // each received-quantity update, keeping it consistent in storage.
-        });
+        }, 3);
 
         return redirect()->route('purchases.show', $purchase)->with('status', 'Recepción registrada y existencias actualizadas.');
     }
