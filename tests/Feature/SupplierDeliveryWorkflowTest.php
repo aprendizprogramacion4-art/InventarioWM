@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\SupplierDelivery;
 use App\Models\SupplierDeliveryEvent;
+use App\Models\SupplierDeliveryItem;
 use App\Models\User;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
@@ -496,6 +497,126 @@ class SupplierDeliveryWorkflowTest extends TestCase
             'stock_before' => 0,
             'stock_after' => 7,
         ]);
+    }
+
+    public function test_product_proposal_approval_rejects_a_line_that_changes_after_it_is_read(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Propuesta Concurrente']);
+        $user = $this->supplierUser($supplier);
+        $category = Category::create(['name' => 'Aseo']);
+        $delivery = SupplierDelivery::create([
+            'supplier_id' => $supplier->id,
+            'submitted_by_user_id' => $user->id,
+            'status' => 'pending',
+            'submitted_at' => now(),
+        ]);
+        $item = $delivery->items()->create([
+            'proposed_name' => 'Jabón industrial',
+            'proposed_sku' => 'JAB-IND-01',
+            'proposed_category' => 'Aseo',
+            'proposal_status' => 'pending',
+            'quantity_delivered' => 5,
+            'quantity_approved' => 0,
+            'quantity_closed_missing' => 0,
+            'unit_cost' => 2500,
+            'status' => 'pending',
+        ]);
+
+        $reads = 0;
+        $concurrentChangeApplied = false;
+
+        SupplierDeliveryItem::retrieved(static function (SupplierDeliveryItem $retrieved) use (
+            $item,
+            &$reads,
+            &$concurrentChangeApplied
+        ): void {
+            if ((int) $retrieved->getKey() !== (int) $item->id || $concurrentChangeApplied) {
+                return;
+            }
+
+            $reads++;
+
+            // The route binding is the first read; simulate another request
+            // changing the line before the controller's transactional read.
+            if ($reads === 2) {
+                DB::table('supplier_delivery_items')
+                    ->where('id', $item->id)
+                    ->update(['status' => 'returned']);
+
+                $concurrentChangeApplied = true;
+            }
+        });
+
+        $this->asAdmin()
+            ->from(route('supplier-deliveries.show', $delivery))
+            ->post(route('supplier-deliveries.items.approve-product', [$delivery, $item]), [
+                'sku' => 'JAB-IND-01',
+                'category_id' => $category->id,
+                'minimum_stock' => 2,
+                'sale_price' => 3800,
+            ])
+            ->assertRedirect(route('supplier-deliveries.show', $delivery))
+            ->assertSessionHasErrors('proposal');
+
+        $this->assertTrue($concurrentChangeApplied);
+        $this->assertDatabaseHas('supplier_delivery_items', [
+            'id' => $item->id,
+            'product_id' => null,
+            'proposal_status' => 'pending',
+            'status' => 'returned',
+        ]);
+        $this->assertDatabaseCount('products', 0);
+        $this->assertDatabaseCount('product_audits', 0);
+        $this->assertDatabaseCount('supplier_delivery_events', 0);
+    }
+
+    public function test_quantity_approval_rejects_a_line_returned_after_it_is_read(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Aprobación Concurrente']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier, stock: 0);
+        [$delivery, $item] = $this->deliveryLine($supplier, $user, $product, 6);
+
+        $reads = 0;
+        $concurrentChangeApplied = false;
+
+        SupplierDeliveryItem::retrieved(static function (SupplierDeliveryItem $retrieved) use (
+            $item,
+            &$reads,
+            &$concurrentChangeApplied
+        ): void {
+            if ((int) $retrieved->getKey() !== (int) $item->id || $concurrentChangeApplied) {
+                return;
+            }
+
+            $reads++;
+
+            if ($reads === 2) {
+                DB::table('supplier_delivery_items')
+                    ->where('id', $item->id)
+                    ->update(['status' => 'returned']);
+
+                $concurrentChangeApplied = true;
+            }
+        });
+
+        $this->asAdmin()
+            ->from(route('supplier-deliveries.show', $delivery))
+            ->post(route('supplier-deliveries.items.approve', [$delivery, $item]), [
+                'quantity' => 4,
+            ])
+            ->assertRedirect(route('supplier-deliveries.show', $delivery))
+            ->assertSessionHasErrors('quantity');
+
+        $this->assertTrue($concurrentChangeApplied);
+        $this->assertSame(0, $product->fresh()->stock);
+        $this->assertDatabaseHas('supplier_delivery_items', [
+            'id' => $item->id,
+            'quantity_approved' => 0,
+            'status' => 'returned',
+        ]);
+        $this->assertDatabaseCount('inventory_movements', 0);
+        $this->assertDatabaseCount('supplier_delivery_events', 1);
     }
 
     public function test_admin_can_return_a_line_for_correction_and_supplier_can_resubmit_only_that_line(): void
