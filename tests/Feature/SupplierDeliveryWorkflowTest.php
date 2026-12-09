@@ -982,6 +982,71 @@ class SupplierDeliveryWorkflowTest extends TestCase
         $this->assertDatabaseCount('inventory_movements', 0);
     }
 
+    public function test_supplier_resubmit_is_rejected_when_the_line_changes_after_it_is_read(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Reenvío Concurrente']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier);
+        [$delivery, $item] = $this->deliveryLine($supplier, $user, $product, 6);
+
+        $this->asAdmin()
+            ->post(route('supplier-deliveries.items.return', [$delivery, $item]), [
+                'notes' => 'La cantidad reportada requiere verificación.',
+            ])
+            ->assertRedirect();
+
+        $reads = 0;
+        $concurrentChangeApplied = false;
+
+        SupplierDeliveryItem::retrieved(static function (SupplierDeliveryItem $retrieved) use (
+            $item,
+            &$reads,
+            &$concurrentChangeApplied
+        ): void {
+            if ((int) $retrieved->getKey() !== (int) $item->id || $concurrentChangeApplied) {
+                return;
+            }
+
+            $reads++;
+
+            if ($reads === 2) {
+                DB::table('supplier_delivery_items')
+                    ->where('id', $item->id)
+                    ->update([
+                        'status' => 'pending',
+                        'quantity_delivered' => 8,
+                    ]);
+
+                $concurrentChangeApplied = true;
+            }
+        });
+
+        $this->asSupplier($user, $supplier)
+            ->from(route('supplier.deliveries.show', $delivery))
+            ->post(route('supplier.deliveries.items.resubmit', [$delivery, $item]), [
+                'product_id' => $product->id,
+                'quantity_delivered' => 7,
+                'unit_cost' => 2100,
+            ])
+            ->assertRedirect(route('supplier.deliveries.show', $delivery))
+            ->assertSessionHasErrors('item');
+
+        $this->assertTrue($concurrentChangeApplied);
+        $this->assertDatabaseHas('supplier_delivery_items', [
+            'id' => $item->id,
+            'status' => 'returned',
+            'quantity_delivered' => 6,
+            'quantity_approved' => 0,
+        ]);
+        $this->assertDatabaseCount('supplier_delivery_events', 2);
+        $this->assertDatabaseMissing('supplier_delivery_events', [
+            'supplier_delivery_item_id' => $item->id,
+            'action' => 'resubmitted',
+        ]);
+        $this->assertSame(4, $product->fresh()->stock);
+        $this->assertDatabaseCount('inventory_movements', 0);
+    }
+
     private function supplierUser(Supplier $supplier): User
     {
         return User::create([
