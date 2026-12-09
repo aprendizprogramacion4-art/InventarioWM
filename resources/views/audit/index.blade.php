@@ -40,6 +40,9 @@
             <h2>Registro de actividad</h2>
             <p class="muted result-count text-wm-muted">{{ $audits->total() }} registros encontrados</p>
         </div>
+        <a class="button button-orange wm-action" href="{{ route('product-audits.export', $filters) }}">
+            <span aria-hidden="true">↓</span> Exportar CSV
+        </a>
     </div>
     @php
         $fieldLabels = [

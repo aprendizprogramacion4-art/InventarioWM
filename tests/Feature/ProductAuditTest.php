@@ -212,6 +212,8 @@ class ProductAuditTest extends TestCase
             ->assertSee('Bitácora de cambios')
             ->assertSee('Leche entera 1 litro')
             ->assertSee('Actualización')
+            ->assertSee('Exportar CSV')
+            ->assertSee(str_replace('&', '&amp;', route('product-audits.export', ['search' => 'LECHE', 'action' => 'updated'])), false)
             ->assertDontSee('Jabón de baño');
 
         $employee = User::create([
@@ -230,7 +232,70 @@ class ProductAuditTest extends TestCase
             'inventory_auth_version' => $employee->auth_version,
         ])->get(route('product-audits.index'))->assertForbidden();
 
+        $this->get(route('product-audits.export'))->assertForbidden();
+
         $this->assertNotNull($audit->fresh());
+    }
+
+    public function test_admin_can_export_filtered_product_audit_history_as_excel_friendly_csv(): void
+    {
+        $dangerousProductName = '=HYPERLINK("https://example.com","Producto")';
+
+        ProductAudit::create([
+            'sku' => 'AUDIT-CSV-001',
+            'product_name' => $dangerousProductName,
+            'action' => 'updated',
+            'changes' => [
+                'name' => ['old' => 'Producto anterior', 'new' => $dangerousProductName],
+                'category' => ['old' => 'Bebidas', 'new' => 'Aseo'],
+            ],
+            'changed_by' => '@supervisor',
+        ]);
+
+        ProductAudit::create([
+            'sku' => 'AUDIT-CSV-OTHER',
+            'product_name' => 'Producto fuera del filtro',
+            'action' => 'created',
+            'changes' => ['name' => ['old' => null, 'new' => 'Producto fuera del filtro']],
+            'changed_by' => 'admin',
+        ]);
+
+        $response = $this->withSession($this->adminSession())
+            ->get(route('product-audits.export', [
+                'search' => 'AUDIT-CSV-001',
+                'action' => 'updated',
+                'from' => now()->toDateString(),
+                'to' => now()->toDateString(),
+            ]))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8')
+            ->assertHeader('content-disposition', 'attachment; filename=bitacora-productos-inventario-wm.csv');
+
+        $content = $response->streamedContent();
+
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
+        $this->assertStringContainsString("'=HYPERLINK", $content);
+        $this->assertStringContainsString("'@supervisor", $content);
+        $this->assertStringNotContainsString('AUDIT-CSV-OTHER', $content);
+
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, substr($content, 3));
+        rewind($stream);
+
+        $headers = fgetcsv($stream, null, ';', '"', '');
+        $row = fgetcsv($stream, null, ';', '"', '');
+
+        fclose($stream);
+
+        $this->assertSame('Fecha y hora', $headers[0]);
+        $this->assertSame('Tipo de cambio', $headers[3]);
+        $this->assertSame('Detalle de cambios', $headers[4]);
+        $this->assertSame('AUDIT-CSV-001', $row[1]);
+        $this->assertSame("'=HYPERLINK(\"https://example.com\",\"Producto\")", $row[2]);
+        $this->assertSame('Actualización', $row[3]);
+        $this->assertStringContainsString('Nombre: Producto anterior → =HYPERLINK', $row[4]);
+        $this->assertStringContainsString('Categoría: Bebidas → Aseo', $row[4]);
+        $this->assertSame("'@supervisor", $row[5]);
     }
 
     private function createProduct(Category $category, array $overrides = []): Product
