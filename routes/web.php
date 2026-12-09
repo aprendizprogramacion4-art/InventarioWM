@@ -63,6 +63,7 @@ Route::middleware('admin')->group(function () {
         Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->middleware('throttle:10,1')->name('categories.destroy');
 
         Route::get('/supplier-deliveries', [SupplierDeliveryController::class, 'adminIndex'])->name('supplier-deliveries.index');
+        Route::get('/supplier-deliveries/export.csv', [SupplierDeliveryController::class, 'adminExport'])->middleware('throttle:5,1')->name('supplier-deliveries.export');
         Route::get('/supplier-deliveries/{delivery}', [SupplierDeliveryController::class, 'adminShow'])->name('supplier-deliveries.show');
         Route::post('/supplier-deliveries/{delivery}/items/{item}/approve-product', [SupplierDeliveryController::class, 'approveProductProposal'])->middleware('throttle:20,1')->name('supplier-deliveries.items.approve-product');
         Route::post('/supplier-deliveries/{delivery}/items/{item}/approve', [SupplierDeliveryController::class, 'approveQuantity'])->middleware('throttle:30,1')->name('supplier-deliveries.items.approve');
