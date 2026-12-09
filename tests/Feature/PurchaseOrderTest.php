@@ -72,6 +72,36 @@ class PurchaseOrderTest extends TestCase
                 && $filters['reference'] === 'FILTER');
     }
 
+    public function test_purchase_orders_can_be_filtered_by_product_name_or_sku(): void
+    {
+        $matchingOrder = $this->order(quantity: 5);
+        $matchingProduct = $matchingOrder->items()->first()->product;
+        $matchingProduct->update([
+            'name' => 'Cable industrial reforzado',
+            'sku' => 'WM-CABLE-001',
+        ]);
+
+        $otherOrder = $this->order(quantity: 4);
+        $otherProduct = $otherOrder->items()->first()->product;
+        $otherProduct->update([
+            'name' => 'Guantes de protección',
+            'sku' => 'WM-GUANTE-002',
+        ]);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('purchases.index', ['product' => ' Cable industrial ']))
+            ->assertOk()
+            ->assertSee('#'.$matchingOrder->id)
+            ->assertDontSee('#'.$otherOrder->id)
+            ->assertViewHas('filters', fn ($filters): bool => $filters['product'] === 'Cable industrial');
+
+        $this->get(route('purchases.index', ['product' => 'WM-GUANTE-002']))
+            ->assertOk()
+            ->assertSee('#'.$otherOrder->id)
+            ->assertDontSee('#'.$matchingOrder->id)
+            ->assertViewHas('filters', fn ($filters): bool => $filters['product'] === 'WM-GUANTE-002');
+    }
+
     public function test_admin_can_export_filtered_purchase_order_lines_as_excel_friendly_csv(): void
     {
         $supplier = Supplier::create([
@@ -79,6 +109,7 @@ class PurchaseOrderTest extends TestCase
         ]);
         $product = $this->product();
         $product->name = 'Café & azúcar';
+        $product->sku = 'CAFE-CSV-90';
         $product->category = 'Bebidas';
         $product->save();
 
@@ -97,6 +128,7 @@ class PurchaseOrderTest extends TestCase
         ]);
 
         $otherOrder = $this->order(quantity: 3);
+        $otherProduct = $otherOrder->items()->first()->product;
         $otherOrder->update(['reference' => 'OC-NO-EXPORT']);
 
         $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
@@ -109,6 +141,7 @@ class PurchaseOrderTest extends TestCase
             'supplier_id' => $supplier->id,
             'status' => 'partially_received',
             'reference' => 'OC-CSV',
+            'product' => 'CAFE-CSV-90',
             'from' => now()->toDateString(),
             'to' => now()->toDateString(),
         ]))
@@ -120,6 +153,8 @@ class PurchaseOrderTest extends TestCase
 
         $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
         $this->assertStringNotContainsString('OC-NO-EXPORT', $content);
+        $this->assertStringContainsString('CAFE-CSV-90', $content);
+        $this->assertStringNotContainsString($otherProduct->sku, $content);
 
         $stream = fopen('php://temp', 'r+');
         fwrite($stream, substr($content, 3));
