@@ -330,11 +330,27 @@ class SupplierDeliveryController extends Controller
             ]);
 
             $before = $this->itemSnapshot($locked);
-            $locked->forceFill([
-                'product_id' => $product->id,
-                'proposal_status' => 'approved',
-            ])->save();
+            // lockForUpdate() is not a row lock on SQLite. Only the request
+            // that still sees an unlinked, pending proposal may attach a product.
+            $updated = DB::table('supplier_delivery_items')
+                ->where('id', $locked->id)
+                ->where('supplier_delivery_id', $delivery->id)
+                ->whereNull('product_id')
+                ->where('proposal_status', 'pending')
+                ->where('status', 'pending')
+                ->update([
+                    'product_id' => $product->id,
+                    'proposal_status' => 'approved',
+                    'updated_at' => now(),
+                ]);
 
+            if ($updated !== 1) {
+                throw ValidationException::withMessages([
+                    'proposal' => 'La propuesta cambió mientras se aprobaba. Actualiza la página e inténtalo nuevamente.',
+                ]);
+            }
+
+            $locked->refresh();
             $this->recordEvent(
                 $delivery,
                 $locked,
@@ -403,7 +419,13 @@ class SupplierDeliveryController extends Controller
 
             $updated = DB::table('supplier_delivery_items')
                 ->where('id', $locked->id)
+                ->where('supplier_delivery_id', $delivery->id)
+                ->where('status', $locked->status)
+                ->where('product_id', $locked->product_id)
+                ->where('proposal_status', $locked->proposal_status)
+                ->where('quantity_delivered', $locked->quantity_delivered)
                 ->where('quantity_approved', $locked->quantity_approved)
+                ->where('quantity_closed_missing', $locked->quantity_closed_missing)
                 ->whereRaw(
                     "quantity_approved + ? + quantity_closed_missing + COALESCE((SELECT SUM(quantity_delivered) FROM supplier_delivery_items AS complements WHERE complements.complements_item_id = supplier_delivery_items.id AND complements.status <> 'returned'), 0) <= quantity_delivered",
                     [$quantity]
