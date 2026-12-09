@@ -519,30 +519,49 @@ class SupplierDeliveryController extends Controller
 
             if ((int) $locked->quantity_approved > 0
                 || $locked->complementaryItems()->exists()
-                || in_array($locked->status, ['approved', 'closed'], true)) {
+                || ! in_array($locked->status, ['pending', 'returned'], true)) {
                 throw ValidationException::withMessages([
                     'item' => 'Una línea con unidades aprobadas, entregas complementarias o cerrada no se puede devolver para corrección.',
                 ]);
             }
 
-            if (! in_array($locked->status, ['pending', 'returned'], true)) {
+            $before = $this->itemSnapshot($locked);
+            $notes = trim($data['notes']);
+
+            // SQLite does not enforce row-level locks. Compare the state read above
+            // and ensure no complementary delivery appeared before changing the line.
+            $updated = DB::table('supplier_delivery_items')
+                ->where('id', $locked->id)
+                ->where('supplier_delivery_id', $delivery->id)
+                ->where('status', $locked->status)
+                ->where('quantity_delivered', $locked->quantity_delivered)
+                ->where('quantity_approved', $locked->quantity_approved)
+                ->where('quantity_closed_missing', $locked->quantity_closed_missing)
+                ->where('proposal_status', $locked->proposal_status)
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('supplier_delivery_items as complements')
+                        ->whereColumn('complements.complements_item_id', 'supplier_delivery_items.id');
+                })
+                ->update([
+                    'status' => 'returned',
+                    'return_notes' => $notes,
+                    'updated_at' => now(),
+                ]);
+
+            if ($updated !== 1) {
                 throw ValidationException::withMessages([
-                    'item' => 'Esta línea no está disponible para devolución.',
+                    'item' => 'La línea cambió mientras se procesaba. Actualiza la página e inténtalo nuevamente.',
                 ]);
             }
 
-            $before = $this->itemSnapshot($locked);
-            $locked->forceFill([
-                'status' => 'returned',
-                'return_notes' => trim($data['notes']),
-            ])->save();
-
+            $locked->refresh();
             $this->recordEvent(
                 $delivery,
                 $locked,
                 'returned_for_correction',
                 null,
-                trim($data['notes']),
+                $notes,
                 $before,
                 $this->itemSnapshot($locked)
             );
@@ -580,18 +599,47 @@ class SupplierDeliveryController extends Controller
             $newClosed = (int) $locked->quantity_closed_missing + $toClose;
             $newPending = $locked->quantityPending() - $toClose;
             $nextStatus = $newPending > 0 ? 'partially_approved' : 'closed';
+            $notes = trim($data['notes']);
 
-            $locked->forceFill([
-                'quantity_closed_missing' => $newClosed,
-                'status' => $nextStatus,
-            ])->save();
+            // Recompute the outstanding quantity in SQL so a newly approved or
+            // complementary quantity cannot be closed using a stale calculation.
+            $updated = DB::table('supplier_delivery_items')
+                ->where('id', $locked->id)
+                ->where('supplier_delivery_id', $delivery->id)
+                ->where('status', $locked->status)
+                ->where('quantity_delivered', $locked->quantity_delivered)
+                ->where('quantity_approved', $locked->quantity_approved)
+                ->where('quantity_closed_missing', $locked->quantity_closed_missing)
+                ->where('proposal_status', $locked->proposal_status)
+                ->whereRaw(
+                    "quantity_delivered - quantity_approved - quantity_closed_missing
+                        - COALESCE((
+                            SELECT SUM(quantity_delivered)
+                            FROM supplier_delivery_items AS complements
+                            WHERE complements.complements_item_id = supplier_delivery_items.id
+                                AND complements.status <> ?
+                        ), 0) = ?",
+                    ['returned', $toClose]
+                )
+                ->update([
+                    'quantity_closed_missing' => $newClosed,
+                    'status' => $nextStatus,
+                    'updated_at' => now(),
+                ]);
 
+            if ($updated !== 1) {
+                throw ValidationException::withMessages([
+                    'item' => 'La línea cambió mientras se cerraban las unidades faltantes. Actualiza la página e inténtalo nuevamente.',
+                ]);
+            }
+
+            $locked->refresh();
             $this->recordEvent(
                 $delivery,
                 $locked,
                 'shortage_closed',
                 $toClose,
-                trim($data['notes']),
+                $notes,
                 $before,
                 $this->itemSnapshot($locked)
             );
@@ -600,62 +648,6 @@ class SupplierDeliveryController extends Controller
         $this->syncDeliveryStatus($delivery);
 
         return back()->with('status', 'Las unidades faltantes se cerraron como no entregadas. El motivo quedó en el historial.');
-    }
-
-    private function validatedSubmission(Request $request): array
-    {
-        // Ignore untouched optional rows while keeping partially filled rows for validation errors.
-        $request->merge([
-            'items' => collect($request->input('items', []))
-                ->filter(function ($line): bool {
-                    if (! is_array($line)) {
-                        return false;
-                    }
-
-                    foreach ([
-                        'product_id',
-                        'complements_item_id',
-                        'proposed_name',
-                        'proposed_sku',
-                        'proposed_category',
-                        'quantity_delivered',
-                        'unit_cost',
-                    ] as $field) {
-                        if (filled($line[$field] ?? null)) {
-                            return true;
-                        }
-                    }
-
-                    return false;
-                })
-                ->values()
-                ->all(),
-        ]);
-
-        return $request->validate([
-            'reference' => ['nullable', 'string', 'max:80'],
-            'notes' => ['nullable', 'string', 'max:1000'],
-            'items' => ['required', 'array', 'min:1', 'max:10'],
-            'items.*.product_id' => ['nullable', 'integer', 'exists:products,id'],
-            'items.*.complements_item_id' => ['nullable', 'integer', 'exists:supplier_delivery_items,id'],
-            'items.*.proposed_name' => ['nullable', 'string', 'max:150'],
-            'items.*.proposed_sku' => ['nullable', 'alpha_dash', 'max:64'],
-            'items.*.proposed_category' => ['nullable', 'string', 'max:100'],
-            'items.*.quantity_delivered' => ['required', 'integer', 'min:1', 'max:1000000'],
-            'items.*.unit_cost' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
-        ]);
-    }
-
-    private function validatedLine(Request $request): array
-    {
-        return $request->validate([
-            'product_id' => ['nullable', 'integer', 'exists:products,id'],
-            'proposed_name' => ['nullable', 'string', 'max:150'],
-            'proposed_sku' => ['nullable', 'alpha_dash', 'max:64'],
-            'proposed_category' => ['nullable', 'string', 'max:100'],
-            'quantity_delivered' => ['required', 'integer', 'min:1', 'max:1000000'],
-            'unit_cost' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
-        ]);
     }
 
     private function resolveLineForSupplier(array $line, Supplier $supplier, ?int $fixedComplementId = null): array
