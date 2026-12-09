@@ -213,7 +213,7 @@ class ProductAuditTest extends TestCase
             ->assertSee('Leche entera 1 litro')
             ->assertSee('Actualización')
             ->assertSee('Exportar CSV')
-            ->assertSee(str_replace('&', '&amp;', route('product-audits.export', ['search' => 'LECHE', 'action' => 'updated']), false)
+            ->assertSee(str_replace('&', '&amp;', route('product-audits.export', ['search' => 'LECHE', 'action' => 'updated'])), false)
             ->assertDontSee('Jabón de baño');
 
         $employee = User::create([
