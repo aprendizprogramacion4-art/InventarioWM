@@ -90,7 +90,7 @@ class SupplierDeliveryExportTest extends TestCase
             'quantity_delivered' => 12,
             'quantity_approved' => 5,
             'quantity_closed_missing' => 2,
-            'unit_cost' => 2500,
+            'unit_cost' => 2500.99,
             'status' => 'partially_approved',
             'return_notes' => '@revisar',
         ]);
@@ -153,8 +153,8 @@ class SupplierDeliveryExportTest extends TestCase
         $this->assertSame('5', (string) $row[12]);
         $this->assertSame('2', (string) $row[13]);
         $this->assertSame('5', (string) $row[15]);
-        $this->assertSame('2500.00', $row[16]);
-        $this->assertSame('12500.00', $row[17]);
+        $this->assertSame('2500.99', $row[16]);
+        $this->assertSame('12504.95', $row[17]);
     }
 
     public function test_employee_cannot_export_supplier_delivery_history(): void
