@@ -612,13 +612,13 @@ class SupplierDeliveryController extends Controller
                 ->where('quantity_closed_missing', $locked->quantity_closed_missing)
                 ->where('proposal_status', $locked->proposal_status)
                 ->whereRaw(
-                    "quantity_delivered - quantity_approved - quantity_closed_missing
+                    'quantity_delivered - quantity_approved - quantity_closed_missing
                         - COALESCE((
                             SELECT SUM(quantity_delivered)
                             FROM supplier_delivery_items AS complements
                             WHERE complements.complements_item_id = supplier_delivery_items.id
                                 AND complements.status <> ?
-                        ), 0) = ?",
+                        ), 0) = ?',
                     ['returned', $toClose]
                 )
                 ->update([
