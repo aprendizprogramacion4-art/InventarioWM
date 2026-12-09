@@ -31,6 +31,9 @@ Route::middleware('admin')->group(function () {
     Route::get('/reports/products.xlsx', [ReportController::class, 'excel'])->middleware('throttle:5,1')->name('reports.excel');
 
     Route::middleware('inventory.role:admin')->group(function () {
+        Route::get('/stock-count/export.csv', [InventoryCountController::class, 'export'])
+            ->middleware('throttle:5,1')
+            ->name('stock-count.export');
         Route::get('/purchases/export.csv', [PurchaseOrderController::class, 'export'])->middleware('throttle:5,1')->name('purchases.export');
         Route::get('/purchases', [PurchaseOrderController::class, 'index'])->name('purchases.index');
         Route::get('/purchases/create', [PurchaseOrderController::class, 'create'])->name('purchases.create');

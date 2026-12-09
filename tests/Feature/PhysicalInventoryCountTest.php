@@ -620,7 +620,91 @@ class PhysicalInventoryCountTest extends TestCase
             ->assertSee('Producto de prueba')
             ->assertSee('admin')
             ->assertSee('Aprobado')
+            ->assertSee('Exportar historial CSV')
             ->assertDontSee('Otro producto');
+    }
+
+    public function test_admin_can_export_filtered_count_history_as_excel_friendly_csv(): void
+    {
+        $dangerousNote = '=HYPERLINK("https://example.com","Revisar")';
+
+        InventoryCount::create([
+            'sku' => 'CONTEO-CSV-001',
+            'product_name' => 'Arroz 500 gramos',
+            'stock_before' => 10,
+            'stock_counted' => 13,
+            'difference' => 3,
+            'counted_by' => '@auditor',
+            'notes' => $dangerousNote,
+            'status' => 'approved',
+            'reviewed_by' => 'admin.wm',
+            'reviewed_at' => now(),
+            'review_notes' => 'Verificado; lote confirmado',
+            'stock_before_adjustment' => 12,
+            'stock_after_adjustment' => 15,
+        ]);
+
+        InventoryCount::create([
+            'sku' => 'CONTEO-CSV-OTRO',
+            'product_name' => 'Producto fuera del filtro',
+            'stock_before' => 4,
+            'stock_counted' => 2,
+            'difference' => -2,
+            'counted_by' => 'otro.usuario',
+            'status' => 'rejected',
+            'reviewed_by' => 'admin.wm',
+            'reviewed_at' => now(),
+            'review_notes' => 'Conteo no validado',
+        ]);
+
+        $response = $this->withSession($this->adminSession())
+            ->get(route('stock-count.export', [
+                'search' => 'CONTEO-CSV-001',
+                'status' => 'approved',
+                'from' => now()->toDateString(),
+                'to' => now()->toDateString(),
+            ]))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8')
+            ->assertHeader('content-disposition', 'attachment; filename=conteos-fisicos-inventario-wm.csv');
+
+        $content = $response->streamedContent();
+
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
+        $this->assertStringContainsString("'=HYPERLINK", $content);
+        $this->assertStringContainsString("'@auditor", $content);
+        $this->assertStringNotContainsString('CONTEO-CSV-OTRO', $content);
+
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, substr($content, 3));
+        rewind($stream);
+
+        $headers = fgetcsv($stream, null, ';', '"', '');
+        $row = fgetcsv($stream, null, ';', '"', '');
+
+        fclose($stream);
+
+        $this->assertSame('Fecha del conteo', $headers[0]);
+        $this->assertSame('Stock del sistema al contar', $headers[3]);
+        $this->assertSame('Observación de revisión', $headers[13]);
+        $this->assertSame('CONTEO-CSV-001', $row[1]);
+        $this->assertSame('Arroz 500 gramos', $row[2]);
+        $this->assertSame('10', (string) $row[3]);
+        $this->assertSame('13', (string) $row[4]);
+        $this->assertSame('3', (string) $row[5]);
+        $this->assertSame('Aprobado', $row[6]);
+        $this->assertSame("'@auditor", $row[7]);
+        $this->assertSame("'=HYPERLINK(\"https://example.com\",\"Revisar\")", $row[8]);
+        $this->assertSame('admin.wm', $row[10]);
+        $this->assertSame('12', (string) $row[11]);
+        $this->assertSame('15', (string) $row[12]);
+        $this->assertSame('Verificado; lote confirmado', $row[13]);
+
+        $employee = $this->createEmployee();
+
+        $this->withSession($this->employeeSession($employee))
+            ->get(route('stock-count.export'))
+            ->assertForbidden();
     }
 
     public function test_count_snapshot_survives_product_deletion_after_approval(): void
