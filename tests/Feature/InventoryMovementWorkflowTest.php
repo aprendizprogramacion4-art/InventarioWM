@@ -7,6 +7,7 @@ use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -106,6 +107,40 @@ class InventoryMovementWorkflowTest extends TestCase
         $this->assertDatabaseMissing('inventory_movements', [
             'product_id' => $product->id,
             'notes' => 'Entrada por encima del límite',
+        ]);
+    }
+
+    public function test_manual_movement_is_rejected_when_stock_changes_after_it_was_read(): void
+    {
+        $product = $this->createProduct(stock: 5);
+        $stockChanged = false;
+
+        Product::retrieved(static function (Product $retrieved) use ($product, &$stockChanged): void {
+            if (! $stockChanged && $retrieved->getKey() === $product->getKey()) {
+                DB::table('products')
+                    ->where('id', $product->id)
+                    ->update(['stock' => 3]);
+
+                $stockChanged = true;
+            }
+        });
+
+        $this->from(route('dashboard'))
+            ->withSession($this->adminSession())
+            ->post(route('movements.store'), [
+                'product_id' => $product->id,
+                'type' => 'entry',
+                'quantity' => 2,
+                'notes' => 'Entrada con saldo desactualizado',
+            ])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasErrors('quantity');
+
+        $this->assertTrue($stockChanged);
+        $this->assertSame(3, $product->fresh()->stock);
+        $this->assertDatabaseMissing('inventory_movements', [
+            'product_id' => $product->id,
+            'notes' => 'Entrada con saldo desactualizado',
         ]);
     }
 
