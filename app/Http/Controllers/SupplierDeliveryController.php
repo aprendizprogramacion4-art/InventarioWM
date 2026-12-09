@@ -206,11 +206,49 @@ class SupplierDeliveryController extends Controller
             }
 
             $resolved = $this->resolveLineForSupplier($lineData, $supplier, $locked->complements_item_id);
-            $locked->fill($resolved);
-            $locked->status = 'pending';
-            $locked->return_notes = null;
-            $locked->save();
 
+            // SQLite does not enforce row-level locks. Claim the returned line
+            // only while every field used to build the correction is still current.
+            $updateQuery = DB::table('supplier_delivery_items')
+                ->where('id', $locked->id)
+                ->where('supplier_delivery_id', $delivery->id)
+                ->where('status', 'returned')
+                ->where('quantity_approved', 0);
+
+            foreach ([
+                'product_id',
+                'complements_item_id',
+                'proposed_name',
+                'proposed_sku',
+                'proposed_category',
+                'proposal_status',
+                'quantity_delivered',
+                'quantity_closed_missing',
+                'unit_cost',
+                'return_notes',
+            ] as $field) {
+                $originalValue = $locked->getRawOriginal($field);
+
+                if ($originalValue === null) {
+                    $updateQuery->whereNull($field);
+                } else {
+                    $updateQuery->where($field, $originalValue);
+                }
+            }
+
+            $updated = $updateQuery->update([
+                ...$resolved,
+                'return_notes' => null,
+                'updated_at' => now(),
+            ]);
+
+            if ($updated !== 1) {
+                throw ValidationException::withMessages([
+                    'item' => 'La línea cambió mientras se enviaba la corrección. Actualiza la página e inténtalo nuevamente.',
+                ]);
+            }
+
+            $locked->refresh();
             $this->recordEvent(
                 $delivery,
                 $locked,
