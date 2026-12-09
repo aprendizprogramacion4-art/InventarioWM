@@ -167,6 +167,48 @@ class InventoryCountController extends Controller
                 'inventory_username',
                 config('inventory.admin_username', 'admin')
             );
+            $reviewedAt = now();
+
+            // SQLite does not provide row-level locks for lockForUpdate().
+            // Compare-and-swap ensures the product still has the balance read
+            // above before this approval applies its adjustment.
+            $stockUpdated = DB::table('products')
+                ->where('id', $product->id)
+                ->where('stock', $currentStock)
+                ->update([
+                    'stock' => $adjustedStock,
+                    'updated_at' => now(),
+                ]);
+
+            if ($stockUpdated !== 1) {
+                throw ValidationException::withMessages([
+                    'review' => 'El stock cambió mientras se aprobaba el conteo. Actualiza la página y revisa nuevamente las existencias.',
+                ]);
+            }
+
+            // Only one request may transition this exact pending count into
+            // approved. If any reviewed value changed, rollback the stock update.
+            $countUpdated = DB::table('inventory_counts')
+                ->where('id', $lockedCount->id)
+                ->where('product_id', $product->id)
+                ->where('status', 'pending')
+                ->where('stock_before', $lockedCount->stock_before)
+                ->where('stock_counted', $lockedCount->stock_counted)
+                ->where('difference', $lockedCount->difference)
+                ->update([
+                    'status' => 'approved',
+                    'reviewed_by' => $actor,
+                    'reviewed_at' => $reviewedAt,
+                    'review_notes' => $data['review_notes'] ?? null,
+                    'stock_before_adjustment' => $currentStock,
+                    'stock_after_adjustment' => $adjustedStock,
+                ]);
+
+            if ($countUpdated !== 1) {
+                throw ValidationException::withMessages([
+                    'review' => 'El conteo cambió mientras se revisaba. Actualiza la página e inténtalo nuevamente.',
+                ]);
+            }
 
             if ((int) $lockedCount->difference !== 0) {
                 $movement = new InventoryMovement([
@@ -183,23 +225,6 @@ class InventoryCountController extends Controller
                 if (! $movement->save()) {
                     throw new RuntimeException('No se pudo registrar el movimiento de aprobación del conteo físico.');
                 }
-
-                $product->stock = $adjustedStock;
-
-                if (! $product->save()) {
-                    throw new RuntimeException('No se pudieron actualizar las existencias después de aprobar el conteo.');
-                }
-            }
-
-            $lockedCount->status = 'approved';
-            $lockedCount->reviewed_by = $actor;
-            $lockedCount->reviewed_at = now();
-            $lockedCount->review_notes = $data['review_notes'] ?? null;
-            $lockedCount->stock_before_adjustment = $currentStock;
-            $lockedCount->stock_after_adjustment = $adjustedStock;
-
-            if (! $lockedCount->save()) {
-                throw new RuntimeException('No se pudo guardar la decisión de aprobación del conteo.');
             }
 
             return [
