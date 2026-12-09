@@ -218,6 +218,26 @@ php artisan inventory:backup --keep=30
 
 También puedes cambiar la retención predeterminada mediante `INVENTORY_BACKUP_RETENTION` en `.env`. El comando rechaza bases de datos en memoria y no modifica la base original. Los archivos de respaldo están excluidos de Git para evitar publicar información del negocio.
 
+### Programación automática
+
+El proyecto programa una copia diaria a las **02:00, hora de Colombia (`America/Bogota`)**. La tarea evita iniciar otra ejecución mientras una copia anterior siga en curso.
+
+En Codespaces o durante el desarrollo local, abre una terminal adicional y ejecuta:
+
+```bash
+php artisan schedule:work
+```
+
+Mantén ese proceso activo para que Laravel compruebe y ejecute las tareas programadas. Si el Codespace se detiene o el proceso termina, no se ejecutarán copias automáticas durante ese tiempo.
+
+En un servidor Linux que permanezca encendido, configura el programador del sistema para ejecutar Laravel cada minuto:
+
+```cron
+* * * * * cd /ruta/a/InventarioWM && php artisan schedule:run >> /dev/null 2>&1
+```
+
+El respaldo manual `php artisan inventory:backup` continúa disponible en cualquier momento.
+
 **Importante al trabajar en Codespaces:** una copia guardada dentro del mismo Codespace no sustituye una copia externa. Descarga periódicamente los respaldos y guárdalos en un equipo o ubicación segura independiente.
 
 Para recuperar información, detén el servidor, conserva primero una copia del archivo actual `database/database.sqlite`, reemplázalo por el respaldo seleccionado manteniendo el nombre `database.sqlite` y verifica los productos y movimientos antes de continuar. Nunca uses `migrate:fresh` para recuperar una base que contiene información que deseas conservar.
