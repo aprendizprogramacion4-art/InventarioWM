@@ -215,8 +215,8 @@ class ReportController extends Controller
             'pending_line_count' => 0,
             'pending_proposal_count' => 0,
             'units_awaiting_approval' => 0,
+            'returned_line_count' => 0,
         ];
-        $returnedSupplierLineCount = 0;
         $supplierDeliveryPerformance = collect();
         $pendingSupplierDeliveries = collect();
 
@@ -241,10 +241,6 @@ class ReportController extends Controller
                 ->count();
     
             $pendingSupplierSummary = app(SupplierDeliveryPendingSummary::class)->build();
-    
-            $returnedSupplierLineCount = DB::table('supplier_delivery_items')
-                ->where('status', 'returned')
-                ->count();
     
             $supplierDeliveryPerformance = DB::table('supplier_delivery_events as events')
                 ->join('supplier_deliveries as deliveries', 'deliveries.id', '=', 'events.supplier_delivery_id')
@@ -311,7 +307,7 @@ class ReportController extends Controller
             'pendingSupplierLineCount' => (int) $pendingSupplierSummary->pending_line_count,
             'pendingSupplierProposalCount' => (int) $pendingSupplierSummary->pending_proposal_count,
             'supplierUnitsAwaitingApproval' => (int) $pendingSupplierSummary->units_awaiting_approval,
-            'returnedSupplierLineCount' => $returnedSupplierLineCount,
+            'returnedSupplierLineCount' => (int) $pendingSupplierSummary->returned_line_count,
             'supplierDeliveryPerformance' => $supplierDeliveryPerformance,
             'pendingSupplierDeliveries' => $pendingSupplierDeliveries,
             'fromDate' => $from->toDateString(),
