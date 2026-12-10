@@ -180,3 +180,11 @@ Se conservan los parámetros de búsqueda, nombres de campos, reglas de validaci
 ### Guía de inicio para nuevos usuarios
 
 El panel principal incorpora una guía desplegable de tres pasos. Su primer paso cambia según el rol: el administrador recibe el acceso al registro de productos y el empleado recibe orientación para consultar el catálogo y solicitar un alta al administrador. Todos los usuarios ven cómo registrar movimientos y cómo solicitar una verificación de existencias. La guía utiliza enlaces a las pantallas existentes y no agrega acciones ni permisos nuevos.
+
+
+### Guía por rol y claridad de compras
+
+- Se añade una prueba que confirma que el empleado recibe la guía de consulta, movimientos y verificación, pero no instrucciones para crear productos.
+- El formulario de órdenes de compra aclara qué proveedor, referencia, cantidad y costo debe registrar el administrador.
+- Las ayudas se enlazan a los controles para que puedan ser identificadas por lectores de pantalla y tecnologías de asistencia.
+- Se mantienen los nombres técnicos enviados al servidor y las validaciones existentes.
