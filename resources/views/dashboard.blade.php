@@ -236,14 +236,14 @@
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 xl:flex-row xl:items-end">
         <div><p class="eyebrow">03 / Catálogo</p><h2>Todos los productos</h2><p class="muted section-subtitle">Consulta el código, proveedor, estado y precios de cada artículo.</p></div>
         <form method="GET" action="{{ route('dashboard') }}" class="search">
-            <label class="sr-only" for="product-search">Buscar por producto, SKU, categoría o proveedor</label><input class="wm-control" id="product-search" name="search" value="{{ $search }}" placeholder="Buscar por nombre, SKU o categoría…">
+            <label class="sr-only" for="product-search">Buscar por producto, SKU, categoría o proveedor</label><input class="wm-control" id="product-search" name="search" value="{{ $search }}" placeholder="Buscar por nombre, código, categoría o proveedor…">
             <button class="button button-search wm-action" type="submit">Buscar</button>
             @if ($search !== '')<a class="button quiet wm-action" href="{{ route('dashboard') }}">Limpiar</a>@endif
         </form>
     </div>
 
     <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
-        <thead><tr><th scope="col">SKU</th><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col">Proveedor</th><th scope="col">Existencia</th><th scope="col">Estado</th><th scope="col">Mínimo</th><th scope="col">Compra</th><th scope="col">Venta</th>@if (session('inventory_role') === 'admin' || session('admin_authenticated'))<th scope="col">Acciones</th>@endif</tr></thead>
+        <thead><tr><th scope="col">Código (SKU)</th><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col">Proveedor</th><th scope="col">Unidades disponibles</th><th scope="col">Estado</th><th scope="col">Nivel mínimo</th><th scope="col">Compra por unidad</th><th scope="col">Venta por unidad</th>@if (session('inventory_role') === 'admin' || session('admin_authenticated'))<th scope="col">Acciones</th>@endif</tr></thead>
         <tbody>
             @forelse ($products as $product)
                 @php $status = $product->stock <= $product->minimum_stock ? 'Reponer' : 'Disponible'; $statusClass = $product->stock <= $product->minimum_stock ? 'badge-warning' : 'badge-good'; @endphp
