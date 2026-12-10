@@ -23,4 +23,24 @@ class NavigationLayoutTest extends TestCase
         $this->assertSame(2, substr_count($html, 'class="nav-group grid gap-2"'));
         $this->assertSame(2, substr_count($html, 'class="nav-items flex flex-wrap gap-1.5"'));
     }
+
+    public function test_authenticated_layout_has_a_skip_link_and_clear_navigation_labels(): void
+    {
+        $response = $this->withSession(['admin_authenticated' => true])
+            ->get(route('dashboard'));
+
+        $response->assertOk()
+            ->assertSee('Saltar al contenido principal')
+            ->assertSee('Entradas y salidas')
+            ->assertSee('Verificar existencias')
+            ->assertSee('Órdenes de compra')
+            ->assertSee('Revisar entregas')
+            ->assertSee('Historial de cambios');
+
+        $html = $response->getContent();
+
+        $this->assertStringContainsString('href="#main-content"', $html);
+        $this->assertMatchesRegularExpression('/<main id="main-content" tabindex="-1"/', $html);
+    }
+
 }
