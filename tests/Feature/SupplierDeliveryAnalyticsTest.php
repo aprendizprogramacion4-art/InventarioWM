@@ -8,7 +8,9 @@ use App\Models\SupplierDelivery;
 use App\Models\SupplierDeliveryEvent;
 use App\Models\SupplierDeliveryItem;
 use App\Models\User;
+use App\Services\SupplierDeliveryPendingSummary;
 use Carbon\Carbon;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -206,6 +208,22 @@ class SupplierDeliveryAnalyticsTest extends TestCase
             'quantity_delivered' => 1,
             'status' => 'returned',
         ]);
+
+        // Pending metrics and returned-line totals are served by one aggregate statement.
+        $summaryQueries = [];
+        DB::listen(function (QueryExecuted $query) use (&$summaryQueries): void {
+            if (str_contains($query->sql, 'supplier_delivery_items')) {
+                $summaryQueries[] = $query->sql;
+            }
+        });
+
+        $summary = app(SupplierDeliveryPendingSummary::class)->build();
+
+        $this->assertCount(1, $summaryQueries);
+        $this->assertSame(2, (int) $summary->pending_delivery_count);
+        $this->assertSame(2, (int) $summary->pending_line_count);
+        $this->assertSame(7, (int) $summary->units_awaiting_approval);
+        $this->assertSame(1, (int) $summary->returned_line_count);
 
         $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
             ->get(route('dashboard'))
