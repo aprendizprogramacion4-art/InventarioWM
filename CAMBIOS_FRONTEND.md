@@ -165,3 +165,13 @@ Se incorporaron ajustes graduales a la navegación y a los formularios, mantenie
 - El alta de productos y los movimientos utilizan instrucciones más descriptivas para reducir dudas durante el registro.
 
 No se modificaron rutas, permisos, nombres de campos enviados, métodos HTTP, controladores, modelos ni estructura de la base de datos.
+
+
+### Continuación de formularios operativos
+
+- Los filtros del historial de movimientos ahora tienen etiquetas asociadas, identificadores y ayudas de fecha/tipo para que sean más fáciles de completar.
+- La pantalla de conteo físico presenta el proceso como una verificación de existencias, con instrucciones más directas para contar y documentar diferencias.
+- Las ayudas de cantidad y observación están enlazadas a sus controles mediante atributos accesibles.
+- Se añadió una prueba Feature para comprobar las asociaciones de los filtros del historial.
+
+Se conservan los parámetros de búsqueda, nombres de campos, reglas de validación, rutas y comportamiento de aprobación.
