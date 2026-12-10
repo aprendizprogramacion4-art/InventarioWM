@@ -96,7 +96,7 @@
                 @csrf
 
                 <x-wm.field class="product-form-field" label="Código del producto (SKU)" for="product-sku" :required="true" hint="Es un identificador único para distinguir este producto." :error="$errors->first('sku')">
-                    <input class="wm-control" id="product-sku" name="sku" value="{{ old('sku') }}" required maxlength="64" pattern="[A-Za-z0-9_-]+" placeholder="Ej. WM-CAFE-500" @if ($errors->has('sku')) aria-invalid="true" aria-describedby="product-sku-error" @endif>
+                    <input class="wm-control" id="product-sku" name="sku" value="{{ old('sku') }}" required maxlength="64" pattern="[A-Za-z0-9_-]+" placeholder="Ej. WM-CAFE-500" @if ($errors->has('sku')) aria-invalid="true" aria-describedby="product-sku-hint product-sku-error" @else aria-describedby="product-sku-hint" @endif>
                 </x-wm.field>
 
                 <x-wm.field class="product-form-field" label="Nombre del producto" for="product-name" :required="true" :error="$errors->first('name')">
@@ -113,7 +113,7 @@
                 </x-wm.field>
 
                 <x-wm.field class="product-form-field" label="Proveedor (opcional)" for="product-supplier" hint="Selecciona quién suministra este producto." :error="$errors->first('supplier_id')">
-                    <select class="wm-control" id="product-supplier" name="supplier_id" @if ($errors->has('supplier_id')) aria-invalid="true" aria-describedby="product-supplier-error" @endif>
+                    <select class="wm-control" id="product-supplier" name="supplier_id" @if ($errors->has('supplier_id')) aria-invalid="true" aria-describedby="product-supplier-hint product-supplier-error" @else aria-describedby="product-supplier-hint" @endif>
                         <option value="">Sin proveedor asignado</option>
                         @foreach ($suppliers as $supplier)
                             <option value="{{ $supplier->id }}" @selected((string) old('supplier_id') === (string) $supplier->id)>{{ $supplier->name }}</option>
@@ -122,19 +122,19 @@
                 </x-wm.field>
 
                 <x-wm.field class="product-form-field" label="Cantidad inicial" for="product-stock" :required="true" hint="Unidades que tienes disponibles al registrar el producto." :error="$errors->first('stock')">
-                    <input class="wm-control" id="product-stock" type="number" name="stock" value="{{ old('stock', 0) }}" min="0" required @if ($errors->has('stock')) aria-invalid="true" aria-describedby="product-stock-error" @endif>
+                    <input class="wm-control" id="product-stock" type="number" name="stock" value="{{ old('stock', 0) }}" min="0" required @if ($errors->has('stock')) aria-invalid="true" aria-describedby="product-stock-hint product-stock-error" @else aria-describedby="product-stock-hint" @endif>
                 </x-wm.field>
 
                 <x-wm.field class="product-form-field" label="Nivel mínimo de existencias" for="product-minimum-stock" :required="true" hint="Recibirás una alerta cuando llegue a esta cantidad." :error="$errors->first('minimum_stock')">
-                    <input class="wm-control" id="product-minimum-stock" type="number" name="minimum_stock" value="{{ old('minimum_stock', 5) }}" min="0" required @if ($errors->has('minimum_stock')) aria-invalid="true" aria-describedby="product-minimum-stock-error" @endif>
+                    <input class="wm-control" id="product-minimum-stock" type="number" name="minimum_stock" value="{{ old('minimum_stock', 5) }}" min="0" required @if ($errors->has('minimum_stock')) aria-invalid="true" aria-describedby="product-minimum-stock-hint product-minimum-stock-error" @else aria-describedby="product-minimum-stock-hint" @endif>
                 </x-wm.field>
 
                 <x-wm.field class="product-form-field" label="Precio de compra por unidad" for="product-buy-price" :required="true" hint="Cuánto pagas por cada unidad." :error="$errors->first('buy_price')">
-                    <input class="wm-control" id="product-buy-price" type="number" name="buy_price" value="{{ old('buy_price', 0) }}" min="0" step="0.01" required @if ($errors->has('buy_price')) aria-invalid="true" aria-describedby="product-buy-price-error" @endif>
+                    <input class="wm-control" id="product-buy-price" type="number" name="buy_price" value="{{ old('buy_price', 0) }}" min="0" step="0.01" required @if ($errors->has('buy_price')) aria-invalid="true" aria-describedby="product-buy-price-hint product-buy-price-error" @else aria-describedby="product-buy-price-hint" @endif>
                 </x-wm.field>
 
                 <x-wm.field class="product-form-field" label="Precio de venta por unidad" for="product-sale-price" :required="true" hint="Cuánto cobras por cada unidad." :error="$errors->first('sale_price')">
-                    <input class="wm-control" id="product-sale-price" type="number" name="sale_price" value="{{ old('sale_price', 0) }}" min="0" step="0.01" required @if ($errors->has('sale_price')) aria-invalid="true" aria-describedby="product-sale-price-error" @endif>
+                    <input class="wm-control" id="product-sale-price" type="number" name="sale_price" value="{{ old('sale_price', 0) }}" min="0" step="0.01" required @if ($errors->has('sale_price')) aria-invalid="true" aria-describedby="product-sale-price-hint product-sale-price-error" @else aria-describedby="product-sale-price-hint" @endif>
                 </x-wm.field>
 
                 <button class="button button-dark wm-action" type="submit">Guardar producto <span aria-hidden="true">↗</span></button>
@@ -170,7 +170,7 @@
             </x-wm.field>
             <div class="form-grid movement-form-row">
                 <x-wm.field label="¿Qué deseas registrar?" for="movement-type" :required="true" hint="Elige si la mercancía entra o sale de tu inventario." :error="$errors->first('type')">
-                    <select class="wm-control" id="movement-type" name="type" required @if ($errors->has('type')) aria-invalid="true" aria-describedby="movement-type-error" @endif>
+                    <select class="wm-control" id="movement-type" name="type" required @if ($errors->has('type')) aria-invalid="true" aria-describedby="movement-type-hint movement-type-error" @else aria-describedby="movement-type-hint" @endif>
                         <option value="entry" @selected(old('type', 'entry') === 'entry')>＋ Entrada (recibiste mercancía)</option>
                         <option value="exit" @selected(old('type') === 'exit')>− Salida (venta o retiro)</option>
                     </select>
@@ -180,7 +180,7 @@
                 </x-wm.field>
             </div>
             <x-wm.field label="Motivo del movimiento" for="movement-notes" :required="true" hint="Ej. compra a proveedor, venta o ajuste de inventario." :error="$errors->first('notes')">
-                <input class="wm-control" id="movement-notes" name="notes" value="{{ old('notes') }}" maxlength="500" placeholder="Proveedor, venta o ajuste" required @if ($errors->has('notes')) aria-invalid="true" aria-describedby="movement-notes-error" @endif>
+                <input class="wm-control" id="movement-notes" name="notes" value="{{ old('notes') }}" maxlength="500" placeholder="Proveedor, venta o ajuste" required @if ($errors->has('notes')) aria-invalid="true" aria-describedby="movement-notes-hint movement-notes-error" @else aria-describedby="movement-notes-hint" @endif>
             </x-wm.field>
             <button class="button button-orange wm-action" type="submit">Guardar movimiento <span aria-hidden="true">↗</span></button>
         </form>
