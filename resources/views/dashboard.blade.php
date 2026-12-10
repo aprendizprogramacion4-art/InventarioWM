@@ -23,6 +23,51 @@
     <article class="stat stat-value min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10 transition hover:-translate-y-0.5"><div class="stat-top"><span class="stat-label text-[10px] font-semibold uppercase tracking-[0.12em] text-wm-muted">Valor del inventario</span><span class="stat-symbol" aria-hidden="true">$</span></div><div class="stat-content mt-3 flex flex-wrap items-baseline gap-2 text-wm-text"><strong>{{ '$' }}{{ number_format((float) $inventoryValue, 2) }}</strong><span>Calculado al precio de compra</span></div><div class="stat-foot"><span class="stat-line"></span> Capital en inventario</div></article>
 </section>
 
+<section class="quick-guide panel mb-8 rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6" aria-label="Guía de uso">
+    <details>
+        <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-wm-orange">
+            <div>
+                <p class="eyebrow">Ayuda rápida</p>
+                <h2 class="text-lg font-bold text-wm-text">¿Cómo usar Inventario WM?</h2>
+                <p class="muted text-sm text-wm-muted">Tres pasos para mantener los productos y las existencias al día.</p>
+            </div>
+            <span class="button button-outline wm-action" aria-hidden="true">Ver guía <span>⌄</span></span>
+        </summary>
+
+        <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+            @if (session('inventory_role') === 'admin' || session('admin_authenticated'))
+                <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+                    <span class="font-mono text-xs font-bold text-wm-orange-strong">PASO 01</span>
+                    <h3 class="mt-2 font-semibold text-wm-text">Registra tus productos</h3>
+                    <p class="mt-2 text-sm leading-6 text-wm-muted">Añade el nombre, código, categoría, cantidad disponible y nivel mínimo de cada artículo.</p>
+                    <a class="mt-3 inline-flex text-sm font-semibold text-wm-orange-strong" href="#nuevo-producto">Registrar producto →</a>
+                </article>
+            @else
+                <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+                    <span class="font-mono text-xs font-bold text-wm-orange-strong">PASO 01</span>
+                    <h3 class="mt-2 font-semibold text-wm-text">Consulta los productos</h3>
+                    <p class="mt-2 text-sm leading-6 text-wm-muted">Busca el artículo en el catálogo. Si no aparece, solicita al administrador que lo registre.</p>
+                    <a class="mt-3 inline-flex text-sm font-semibold text-wm-orange-strong" href="#productos">Ver catálogo →</a>
+                </article>
+            @endif
+
+            <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+                <span class="font-mono text-xs font-bold text-wm-orange-strong">PASO 02</span>
+                <h3 class="mt-2 font-semibold text-wm-text">Registra entradas y salidas</h3>
+                <p class="mt-2 text-sm leading-6 text-wm-muted">Cada vez que recibas, vendas o retires mercancía, registra el tipo, la cantidad y el motivo.</p>
+                <a class="mt-3 inline-flex text-sm font-semibold text-wm-orange-strong" href="#registrar-movimiento">Registrar movimiento →</a>
+            </article>
+
+            <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+                <span class="font-mono text-xs font-bold text-wm-orange-strong">PASO 03</span>
+                <h3 class="mt-2 font-semibold text-wm-text">Verifica las existencias</h3>
+                <p class="mt-2 text-sm leading-6 text-wm-muted">Cuenta las unidades que tienes físicamente. El ajuste queda pendiente hasta que un administrador lo revise.</p>
+                <a class="mt-3 inline-flex text-sm font-semibold text-wm-orange-strong" href="{{ route('stock-count.index') }}">Verificar existencias →</a>
+            </article>
+        </div>
+    </details>
+</section>
+
 @if ($canReviewSupplierDeliveries)
     <section class="panel supplier-review-dashboard mb-8 rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
         <div class="mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
@@ -89,7 +134,7 @@
 <div class="columns operation-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
 
     @if (session('inventory_role') === 'admin' || session('admin_authenticated'))
-        <section class="panel panel-form panel-create rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
+        <section id="nuevo-producto" class="panel panel-form panel-create rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
             <div class="panel-heading mb-2 flex items-center gap-3"><div class="panel-heading-icon grid size-10 shrink-0 place-items-center rounded-xl border border-wm-border bg-wm-panel-soft text-xl font-semibold text-wm-orange">＋</div><div><p class="eyebrow">Ampliar catálogo</p><h2 class="text-xl font-bold tracking-tight text-wm-text">Nuevo producto</h2></div></div>
             <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Registra el artículo con un código único y sus datos comerciales.</p>
             <form method="POST" action="{{ route('products.store') }}" class="form-grid product-form-grid gap-x-4 gap-y-4">
@@ -142,7 +187,7 @@
         </section>
     @endif
 
-    <section class="panel panel-form panel-movement rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
+    <section id="registrar-movimiento" class="panel panel-form panel-movement rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
         <div class="panel-heading mb-2 flex items-center gap-3"><div class="panel-heading-icon icon-orange grid size-10 shrink-0 place-items-center rounded-xl border border-wm-border bg-wm-orange-soft text-xl font-semibold text-wm-orange-strong">⇄</div><div><p class="eyebrow">Actualizar existencias</p><h2 class="text-xl font-bold tracking-tight text-wm-text">Registrar movimiento</h2></div></div>
         <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Registra mercancía que entra o sale de tu tienda.</p>
         <form method="POST" action="{{ route('movements.store') }}" class="form-stack gap-4">
