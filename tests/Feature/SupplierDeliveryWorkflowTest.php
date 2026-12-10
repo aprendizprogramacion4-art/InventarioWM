@@ -440,6 +440,49 @@ class SupplierDeliveryWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_supplier_delivery_approval_rolls_back_when_delivery_status_sync_fails(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Integridad Transaccional']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier, stock: 4);
+        [$delivery, $item] = $this->deliveryLine($supplier, $user, $product, 10);
+
+        // Simulate a failure in the derived delivery-status update. The stock,
+        // movement, audit and event must roll back with the approval itself.
+        DB::unprepared(<<<'SQL'
+            CREATE TRIGGER fail_supplier_delivery_status_update
+            BEFORE UPDATE OF status ON supplier_deliveries
+            FOR EACH ROW
+            BEGIN
+                SELECT RAISE(ABORT, 'Simulated delivery status update failure.');
+            END;
+        SQL);
+
+        $this->asAdmin()
+            ->post(route('supplier-deliveries.items.approve', [$delivery, $item]), [
+                'quantity' => 3,
+                'notes' => 'Prueba de atomicidad de la aprobación.',
+            ])
+            ->assertServerError();
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'stock' => 4,
+        ]);
+        $this->assertDatabaseHas('supplier_delivery_items', [
+            'id' => $item->id,
+            'quantity_approved' => 0,
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseHas('supplier_deliveries', [
+            'id' => $delivery->id,
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseCount('inventory_movements', 0);
+        $this->assertDatabaseCount('product_audits', 0);
+        $this->assertDatabaseCount('supplier_delivery_events', 1);
+    }
+
     public function test_proposed_product_must_be_approved_before_its_delivered_units_can_increase_stock(): void
     {
         $supplier = Supplier::create(['name' => 'Proveedor Propuestas']);

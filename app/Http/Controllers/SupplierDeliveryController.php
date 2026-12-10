@@ -262,9 +262,8 @@ class SupplierDeliveryController extends Controller
             );
 
             $delivery->forceFill(['submitted_at' => now()])->save();
+            $this->syncDeliveryStatus($delivery);
         });
-
-        $this->syncDeliveryStatus($delivery);
 
         return redirect()->route('supplier.deliveries.show', $delivery)
             ->with('status', 'La línea corregida fue enviada nuevamente para revisión.');
@@ -725,9 +724,8 @@ class SupplierDeliveryController extends Controller
                 ['quantity_approved' => $newApproved - $quantity, 'quantity_pending' => $pending, 'stock_before' => $stockBefore],
                 ['quantity_approved' => $newApproved, 'quantity_pending' => $newPending, 'stock_after' => $stockBefore + $quantity]
             );
+            $this->syncDeliveryStatus($delivery);
         });
-
-        $this->syncDeliveryStatus($delivery);
 
         return back()->with('status', 'Unidades aprobadas. El stock y el historial de movimientos se actualizaron.');
     }
@@ -795,9 +793,8 @@ class SupplierDeliveryController extends Controller
                 $before,
                 $this->itemSnapshot($locked)
             );
+            $this->syncDeliveryStatus($delivery);
         });
-
-        $this->syncDeliveryStatus($delivery);
 
         return back()->with('status', 'La línea fue devuelta al proveedor con observaciones. No se modificó el stock.');
     }
@@ -873,9 +870,8 @@ class SupplierDeliveryController extends Controller
                 $before,
                 $this->itemSnapshot($locked)
             );
+            $this->syncDeliveryStatus($delivery);
         });
-
-        $this->syncDeliveryStatus($delivery);
 
         return back()->with('status', 'Las unidades faltantes se cerraron como no entregadas. El motivo quedó en el historial.');
     }
