@@ -35,7 +35,9 @@ class NavigationLayoutTest extends TestCase
             ->assertSee('Verificar existencias')
             ->assertSee('Órdenes de compra')
             ->assertSee('Revisar entregas')
-            ->assertSee('Historial de cambios');
+            ->assertSee('Historial de cambios')
+            ->assertSee('¿Cómo usar Inventario WM?')
+            ->assertSee('Registra tus productos');
 
         $html = $response->getContent();
 
