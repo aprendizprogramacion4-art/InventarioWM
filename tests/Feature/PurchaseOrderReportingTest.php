@@ -112,12 +112,30 @@ class PurchaseOrderReportingTest extends TestCase
             'reference' => 'OC-DICIEMBRE',
             'created_by' => 'admin',
         ]);
-        $pendingOrder->items()->create([
+        $pendingItem = $pendingOrder->items()->create([
             'product_id' => $pendingProduct->id,
             'quantity' => 4,
             'quantity_received' => 0,
             'unit_cost' => 500,
         ]);
+
+        $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
+            ->post(route('purchases.receive', $pendingOrder), [
+                'received' => [$pendingItem->id => 1],
+            ])
+            ->assertRedirect(route('purchases.show', $pendingOrder));
+
+        $receiptQueries = [];
+        DB::listen(static function ($query) use (&$receiptQueries): void {
+            $sql = strtolower($query->sql);
+
+            if (
+                str_contains($sql, 'purchase_order_receipts')
+                && str_contains($sql, 'purchase_order_receipt_items')
+            ) {
+                $receiptQueries[] = $query->sql;
+            }
+        });
 
         $response = $this->withSession(['admin_authenticated' => true])
             ->get(route('reports.index', [
@@ -131,20 +149,26 @@ class PurchaseOrderReportingTest extends TestCase
             ->assertSee('Proveedor Pendiente')
             ->assertSee('OC-DICIEMBRE');
 
-        $response->assertViewHas('purchaseReceiptCount', 1);
-        $response->assertViewHas('purchaseReceivedUnits', 2);
-        $response->assertViewHas('purchaseReceivedValue', 2400.0);
-        $response->assertViewHas('purchaseOrdersCreated', 1);
+        $response->assertViewHas('purchaseReceiptCount', 2);
+        $response->assertViewHas('purchaseReceivedUnits', 3);
+        $response->assertViewHas('purchaseReceivedValue', 2900.0);
+        $response->assertViewHas('purchaseOrdersCreated', 2);
         $response->assertViewHas('pendingPurchaseOrderCount', 2);
-        $response->assertViewHas('pendingPurchaseUnits', 7);
-        $response->assertViewHas('pendingPurchaseValue', 5600.0);
-        $response->assertViewHas('purchaseSuppliers', function ($suppliers) use ($supplier): bool {
-            return $suppliers->count() === 1
-                && (int) $suppliers->first()->supplier_id === $supplier->id
-                && (int) $suppliers->first()->receipt_count === 1
-                && (int) $suppliers->first()->received_units === 2
-                && (float) $suppliers->first()->received_value === 2400.0;
+        $response->assertViewHas('pendingPurchaseUnits', 6);
+        $response->assertViewHas('pendingPurchaseValue', 5100.0);
+        $response->assertViewHas('purchaseSuppliers', function ($suppliers) use ($supplier, $pendingSupplier): bool {
+            return $suppliers->count() === 2
+                && (int) $suppliers->firstWhere('supplier_id', $supplier->id)->receipt_count === 1
+                && (int) $suppliers->firstWhere('supplier_id', $pendingSupplier->id)->receipt_count === 1
+                && $suppliers->sum('received_units') === 3
+                && (float) $suppliers->sum('received_value') === 2900.0;
         });
+
+        $this->assertCount(
+            1,
+            $receiptQueries,
+            'El informe debe obtener totales generales y proveedores con una sola lectura del historial de recepciones.'
+        );
     }
 
     public function test_purchase_receipt_history_cannot_be_modified_or_deleted(): void
