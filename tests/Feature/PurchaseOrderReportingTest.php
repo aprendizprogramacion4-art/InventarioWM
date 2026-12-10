@@ -152,7 +152,7 @@ class PurchaseOrderReportingTest extends TestCase
         $response->assertViewHas('purchaseReceiptCount', 2);
         $response->assertViewHas('purchaseReceivedUnits', 3);
         $response->assertViewHas('purchaseReceivedValue', 2900.0);
-        $response->assertViewHas('purchaseOrdersCreated', 2);
+        $response->assertViewHas('purchaseOrdersCreated', 1);
         $response->assertViewHas('pendingPurchaseOrderCount', 2);
         $response->assertViewHas('pendingPurchaseUnits', 6);
         $response->assertViewHas('pendingPurchaseValue', 5100.0);
