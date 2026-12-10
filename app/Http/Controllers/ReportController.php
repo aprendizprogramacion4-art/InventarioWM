@@ -236,13 +236,13 @@ class ReportController extends Controller
                     SUM(CASE WHEN action = 'product_proposal_approved' THEN 1 ELSE 0 END) AS approved_product_proposals"
                 )
                 ->first();
-    
+
             $supplierDeliveriesSubmitted = DB::table('supplier_deliveries')
                 ->whereBetween('submitted_at', [$from, $to])
                 ->count();
-    
+
             $pendingSupplierSummary = app(SupplierDeliveryPendingSummary::class)->build();
-    
+
             $supplierDeliveryPerformance = DB::table('supplier_delivery_events as events')
                 ->join('supplier_deliveries as deliveries', 'deliveries.id', '=', 'events.supplier_delivery_id')
                 ->join('suppliers', 'suppliers.id', '=', 'deliveries.supplier_id')
@@ -259,7 +259,7 @@ class ReportController extends Controller
                 ->orderBy('suppliers.name')
                 ->limit(10)
                 ->get();
-    
+
             $pendingSupplierDeliveries = SupplierDelivery::query()
                 ->whereIn('status', ['pending', 'partially_approved', 'returned'])
                 ->with('supplier:id,name')
@@ -270,8 +270,8 @@ class ReportController extends Controller
                 ->latest('submitted_at')
                 ->limit(10)
                 ->get();
-    
-            }
+
+        }
 
         return view('reports.index', [
             'categories' => $categories,
