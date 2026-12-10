@@ -52,7 +52,13 @@ class WmOperationalFormsIntegrationTest extends TestCase
             ->assertSee('name="items[0][product_id]"', false)
             ->assertSee('name="items[0][quantity]"', false)
             ->assertSee('name="items[0][unit_cost]"', false)
-            ->assertSee('for="purchase-notes"', false);
+            ->assertSee('for="purchase-notes"', false)
+            ->assertSee('id="purchase-supplier-hint"', false)
+            ->assertSee('aria-describedby="purchase-supplier-hint"', false)
+            ->assertSee('id="purchase-item-0-quantity-hint"', false)
+            ->assertSee('aria-describedby="purchase-item-0-quantity-hint"', false)
+            ->assertSee('id="purchase-item-0-unit-cost-hint"', false)
+            ->assertSee('aria-describedby="purchase-item-0-unit-cost-hint"', false);
 
         $this->withSession($session)
             ->get(route('purchases.show', $order))
