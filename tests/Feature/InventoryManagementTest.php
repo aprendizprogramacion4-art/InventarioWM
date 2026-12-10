@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\Supplier;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
 use Tests\TestCase;
@@ -88,7 +89,6 @@ class InventoryManagementTest extends TestCase
 
         $this->assertDatabaseCount('inventory_movements', 0);
     }
-
 
     public function test_product_sku_is_unique_without_case_duplicates(): void
     {
@@ -257,7 +257,7 @@ class InventoryManagementTest extends TestCase
 
     public function test_employee_can_use_the_authenticated_product_lookup(): void
     {
-        $employee = \App\Models\User::create([
+        $employee = User::create([
             'name' => 'Empleado de consulta',
             'username' => 'employee.lookup',
             'password' => 'employee-secret',
@@ -399,7 +399,6 @@ class InventoryManagementTest extends TestCase
 
         $this->assertDatabaseCount('inventory_movements', 0);
     }
-
 
     public function test_movement_requires_a_reason_or_observation(): void
     {
