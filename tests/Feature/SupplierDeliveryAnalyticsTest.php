@@ -10,6 +10,7 @@ use App\Models\SupplierDeliveryItem;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -209,7 +210,7 @@ class SupplierDeliveryAnalyticsTest extends TestCase
 
         // Pending metrics and returned-line totals are served by one aggregate statement.
         $summaryQueries = [];
-        DB::listen(function (\Illuminate\Database\Events\QueryExecuted $query) use (&$summaryQueries): void {
+        DB::listen(function (QueryExecuted $query) use (&$summaryQueries): void {
             if (str_contains($query->sql, 'supplier_delivery_items')) {
                 $summaryQueries[] = $query->sql;
             }
