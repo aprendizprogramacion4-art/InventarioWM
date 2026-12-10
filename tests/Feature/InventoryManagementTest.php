@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\InventoryMovement;
 use App\Models\Product;
+use App\Models\Supplier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
 use Tests\TestCase;
@@ -154,7 +155,7 @@ class InventoryManagementTest extends TestCase
 
     public function test_dashboard_search_matches_supplier_names_and_uses_clear_catalog_labels(): void
     {
-        $supplier = \App\Models\Supplier::create(['name' => 'Distribuciones La Central']);
+        $supplier = Supplier::create(['name' => 'Distribuciones La Central']);
 
         Product::create([
             'sku' => 'WM-SUPPLIER-001',
