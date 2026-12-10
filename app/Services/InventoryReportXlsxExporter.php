@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Product;
 use Illuminate\Support\Collection;
 
 class InventoryReportXlsxExporter
@@ -9,7 +10,7 @@ class InventoryReportXlsxExporter
     /**
      * Build a formatted XLSX workbook from the supplied product collection.
      *
-     * @param  Collection<int, \App\Models\Product>  $products
+     * @param  Collection<int, Product>  $products
      */
     public function build(Collection $products): string
     {
