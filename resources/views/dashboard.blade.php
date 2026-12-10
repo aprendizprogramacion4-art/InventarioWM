@@ -17,10 +17,55 @@
 </section>
 
 <section class="stats mb-9 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumen del inventario">
-    <article class="stat stat-products min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10 transition hover:-translate-y-0.5"><div class="stat-top"><span class="stat-label text-[10px] font-semibold uppercase tracking-[0.12em] text-wm-muted">Catálogo</span><span class="stat-symbol" aria-hidden="true">▦</span></div><div class="stat-content mt-3 flex flex-wrap items-baseline gap-2 text-wm-text"><strong class="text-3xl font-extrabold tracking-tight text-wm-text">{{ $totalProducts }}</strong><span>Productos registrados</span></div><div class="stat-foot"><span class="stat-line"></span> En tu catálogo</div></article>
-    <article class="stat stat-units min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10 transition hover:-translate-y-0.5"><div class="stat-top"><span class="stat-label text-[10px] font-semibold uppercase tracking-[0.12em] text-wm-muted">Existencias</span><span class="stat-symbol" aria-hidden="true">↗</span></div><div class="stat-content mt-3 flex flex-wrap items-baseline gap-2 text-wm-text"><strong class="text-3xl font-extrabold tracking-tight text-wm-text">{{ $totalUnits }}</strong><span>Unidades disponibles</span></div><div class="stat-foot"><span class="stat-line"></span> Stock actual</div></article>
-    <article class="stat stat-warning min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10 transition hover:-translate-y-0.5 {{ $lowStockCount > 0 ? 'has-alert' : '' }}"><div class="stat-top"><span class="stat-label text-[10px] font-semibold uppercase tracking-[0.12em] text-wm-muted">Atención</span><span class="stat-symbol" aria-hidden="true">!</span></div><div class="stat-content mt-3 flex flex-wrap items-baseline gap-2 text-wm-text"><strong class="text-3xl font-extrabold tracking-tight text-wm-text">{{ $lowStockCount }}</strong><span>Por debajo del mínimo</span></div><div class="stat-foot"><span class="stat-line"></span> Productos por reponer</div></article>
-    <article class="stat stat-value min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10 transition hover:-translate-y-0.5"><div class="stat-top"><span class="stat-label text-[10px] font-semibold uppercase tracking-[0.12em] text-wm-muted">Valor de compra</span><span class="stat-symbol" aria-hidden="true">$</span></div><div class="stat-content mt-3 flex flex-wrap items-baseline gap-2 text-wm-text"><strong>{{ '$' }}{{ number_format((float) $inventoryValue, 2) }}</strong><span>Valor al costo</span></div><div class="stat-foot"><span class="stat-line"></span> Capital en inventario</div></article>
+    <article class="stat stat-products min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10 transition hover:-translate-y-0.5"><div class="stat-top"><span class="stat-label text-[10px] font-semibold uppercase tracking-[0.12em] text-wm-muted">Productos</span><span class="stat-symbol" aria-hidden="true">▦</span></div><div class="stat-content mt-3 flex flex-wrap items-baseline gap-2 text-wm-text"><strong class="text-3xl font-extrabold tracking-tight text-wm-text">{{ $totalProducts }}</strong><span>Productos registrados</span></div><div class="stat-foot"><span class="stat-line"></span> En tu catálogo</div></article>
+    <article class="stat stat-units min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10 transition hover:-translate-y-0.5"><div class="stat-top"><span class="stat-label text-[10px] font-semibold uppercase tracking-[0.12em] text-wm-muted">Existencias</span><span class="stat-symbol" aria-hidden="true">↗</span></div><div class="stat-content mt-3 flex flex-wrap items-baseline gap-2 text-wm-text"><strong class="text-3xl font-extrabold tracking-tight text-wm-text">{{ $totalUnits }}</strong><span>Unidades en inventario</span></div><div class="stat-foot"><span class="stat-line"></span> Stock actual</div></article>
+    <article class="stat stat-warning min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10 transition hover:-translate-y-0.5 {{ $lowStockCount > 0 ? 'has-alert' : '' }}"><div class="stat-top"><span class="stat-label text-[10px] font-semibold uppercase tracking-[0.12em] text-wm-muted">Atención</span><span class="stat-symbol" aria-hidden="true">!</span></div><div class="stat-content mt-3 flex flex-wrap items-baseline gap-2 text-wm-text"><strong class="text-3xl font-extrabold tracking-tight text-wm-text">{{ $lowStockCount }}</strong><span>Necesitan reposición</span></div><div class="stat-foot"><span class="stat-line"></span> Productos por reponer</div></article>
+    <article class="stat stat-value min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10 transition hover:-translate-y-0.5"><div class="stat-top"><span class="stat-label text-[10px] font-semibold uppercase tracking-[0.12em] text-wm-muted">Valor del inventario</span><span class="stat-symbol" aria-hidden="true">$</span></div><div class="stat-content mt-3 flex flex-wrap items-baseline gap-2 text-wm-text"><strong>{{ '$' }}{{ number_format((float) $inventoryValue, 2) }}</strong><span>Calculado al precio de compra</span></div><div class="stat-foot"><span class="stat-line"></span> Capital en inventario</div></article>
+</section>
+
+<section class="quick-guide panel mb-8 rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6" aria-label="Guía de uso">
+    <details>
+        <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-wm-orange">
+            <div>
+                <p class="eyebrow">Ayuda rápida</p>
+                <h2 class="text-lg font-bold text-wm-text">¿Cómo usar Inventario WM?</h2>
+                <p class="muted text-sm text-wm-muted">Tres pasos para mantener los productos y las existencias al día.</p>
+            </div>
+            <span class="button button-outline wm-action" aria-hidden="true">Ver guía <span>⌄</span></span>
+        </summary>
+
+        <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+            @if (session('inventory_role') === 'admin' || session('admin_authenticated'))
+                <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+                    <span class="font-mono text-xs font-bold text-wm-orange-strong">PASO 01</span>
+                    <h3 class="mt-2 font-semibold text-wm-text">Registra tus productos</h3>
+                    <p class="mt-2 text-sm leading-6 text-wm-muted">Añade el nombre, código, categoría, cantidad disponible y nivel mínimo de cada artículo.</p>
+                    <a class="mt-3 inline-flex text-sm font-semibold text-wm-orange-strong" href="#nuevo-producto">Registrar producto →</a>
+                </article>
+            @else
+                <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+                    <span class="font-mono text-xs font-bold text-wm-orange-strong">PASO 01</span>
+                    <h3 class="mt-2 font-semibold text-wm-text">Consulta los productos</h3>
+                    <p class="mt-2 text-sm leading-6 text-wm-muted">Busca el artículo en el catálogo. Si no aparece, solicita al administrador que lo registre.</p>
+                    <a class="mt-3 inline-flex text-sm font-semibold text-wm-orange-strong" href="#productos">Ver catálogo →</a>
+                </article>
+            @endif
+
+            <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+                <span class="font-mono text-xs font-bold text-wm-orange-strong">PASO 02</span>
+                <h3 class="mt-2 font-semibold text-wm-text">Registra entradas y salidas</h3>
+                <p class="mt-2 text-sm leading-6 text-wm-muted">Cada vez que recibas, vendas o retires mercancía, registra el tipo, la cantidad y el motivo.</p>
+                <a class="mt-3 inline-flex text-sm font-semibold text-wm-orange-strong" href="#registrar-movimiento">Registrar movimiento →</a>
+            </article>
+
+            <article class="rounded-xl border border-wm-border bg-wm-panel-soft p-4">
+                <span class="font-mono text-xs font-bold text-wm-orange-strong">PASO 03</span>
+                <h3 class="mt-2 font-semibold text-wm-text">Verifica las existencias</h3>
+                <p class="mt-2 text-sm leading-6 text-wm-muted">Cuenta las unidades que tienes físicamente. El ajuste queda pendiente hasta que un administrador lo revise.</p>
+                <a class="mt-3 inline-flex text-sm font-semibold text-wm-orange-strong" href="{{ route('stock-count.index') }}">Verificar existencias →</a>
+            </article>
+        </div>
+    </details>
 </section>
 
 @if ($canReviewSupplierDeliveries)
@@ -89,14 +134,14 @@
 <div class="columns operation-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
 
     @if (session('inventory_role') === 'admin' || session('admin_authenticated'))
-        <section class="panel panel-form panel-create rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
+        <section id="nuevo-producto" class="panel panel-form panel-create rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
             <div class="panel-heading mb-2 flex items-center gap-3"><div class="panel-heading-icon grid size-10 shrink-0 place-items-center rounded-xl border border-wm-border bg-wm-panel-soft text-xl font-semibold text-wm-orange">＋</div><div><p class="eyebrow">Ampliar catálogo</p><h2 class="text-xl font-bold tracking-tight text-wm-text">Nuevo producto</h2></div></div>
             <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Registra el artículo con un código único y sus datos comerciales.</p>
             <form method="POST" action="{{ route('products.store') }}" class="form-grid product-form-grid gap-x-4 gap-y-4">
                 @csrf
 
-                <x-wm.field class="product-form-field" label="Código SKU" for="product-sku" :required="true" :error="$errors->first('sku')">
-                    <input class="wm-control" id="product-sku" name="sku" value="{{ old('sku') }}" required maxlength="64" pattern="[A-Za-z0-9_-]+" placeholder="Ej. WM-CAFE-500" @if ($errors->has('sku')) aria-invalid="true" aria-describedby="product-sku-error" @endif>
+                <x-wm.field class="product-form-field" label="Código del producto (SKU)" for="product-sku" :required="true" hint="Es un identificador único para distinguir este producto." :error="$errors->first('sku')">
+                    <input class="wm-control" id="product-sku" name="sku" value="{{ old('sku') }}" required maxlength="64" pattern="[A-Za-z0-9_-]+" placeholder="Ej. WM-CAFE-500" @if ($errors->has('sku')) aria-invalid="true" aria-describedby="product-sku-hint product-sku-error" @else aria-describedby="product-sku-hint" @endif>
                 </x-wm.field>
 
                 <x-wm.field class="product-form-field" label="Nombre del producto" for="product-name" :required="true" :error="$errors->first('name')">
@@ -112,8 +157,8 @@
                     </select>
                 </x-wm.field>
 
-                <x-wm.field class="product-form-field" label="Proveedor (opcional)" for="product-supplier" :error="$errors->first('supplier_id')">
-                    <select class="wm-control" id="product-supplier" name="supplier_id" @if ($errors->has('supplier_id')) aria-invalid="true" aria-describedby="product-supplier-error" @endif>
+                <x-wm.field class="product-form-field" label="Proveedor (opcional)" for="product-supplier" hint="Selecciona quién suministra este producto." :error="$errors->first('supplier_id')">
+                    <select class="wm-control" id="product-supplier" name="supplier_id" @if ($errors->has('supplier_id')) aria-invalid="true" aria-describedby="product-supplier-hint product-supplier-error" @else aria-describedby="product-supplier-hint" @endif>
                         <option value="">Sin proveedor asignado</option>
                         @foreach ($suppliers as $supplier)
                             <option value="{{ $supplier->id }}" @selected((string) old('supplier_id') === (string) $supplier->id)>{{ $supplier->name }}</option>
@@ -121,20 +166,20 @@
                     </select>
                 </x-wm.field>
 
-                <x-wm.field class="product-form-field" label="Existencia inicial" for="product-stock" :required="true" :error="$errors->first('stock')">
-                    <input class="wm-control" id="product-stock" type="number" name="stock" value="{{ old('stock', 0) }}" min="0" required @if ($errors->has('stock')) aria-invalid="true" aria-describedby="product-stock-error" @endif>
+                <x-wm.field class="product-form-field" label="Cantidad inicial" for="product-stock" :required="true" hint="Unidades que tienes disponibles al registrar el producto." :error="$errors->first('stock')">
+                    <input class="wm-control" id="product-stock" type="number" name="stock" value="{{ old('stock', 0) }}" min="0" required @if ($errors->has('stock')) aria-invalid="true" aria-describedby="product-stock-hint product-stock-error" @else aria-describedby="product-stock-hint" @endif>
                 </x-wm.field>
 
-                <x-wm.field class="product-form-field" label="Stock mínimo" for="product-minimum-stock" :required="true" :error="$errors->first('minimum_stock')">
-                    <input class="wm-control" id="product-minimum-stock" type="number" name="minimum_stock" value="{{ old('minimum_stock', 5) }}" min="0" required @if ($errors->has('minimum_stock')) aria-invalid="true" aria-describedby="product-minimum-stock-error" @endif>
+                <x-wm.field class="product-form-field" label="Nivel mínimo de existencias" for="product-minimum-stock" :required="true" hint="Recibirás una alerta cuando llegue a esta cantidad." :error="$errors->first('minimum_stock')">
+                    <input class="wm-control" id="product-minimum-stock" type="number" name="minimum_stock" value="{{ old('minimum_stock', 5) }}" min="0" required @if ($errors->has('minimum_stock')) aria-invalid="true" aria-describedby="product-minimum-stock-hint product-minimum-stock-error" @else aria-describedby="product-minimum-stock-hint" @endif>
                 </x-wm.field>
 
-                <x-wm.field class="product-form-field" label="Precio de compra" for="product-buy-price" :required="true" :error="$errors->first('buy_price')">
-                    <input class="wm-control" id="product-buy-price" type="number" name="buy_price" value="{{ old('buy_price', 0) }}" min="0" step="0.01" required @if ($errors->has('buy_price')) aria-invalid="true" aria-describedby="product-buy-price-error" @endif>
+                <x-wm.field class="product-form-field" label="Precio de compra por unidad" for="product-buy-price" :required="true" hint="Cuánto pagas por cada unidad." :error="$errors->first('buy_price')">
+                    <input class="wm-control" id="product-buy-price" type="number" name="buy_price" value="{{ old('buy_price', 0) }}" min="0" step="0.01" required @if ($errors->has('buy_price')) aria-invalid="true" aria-describedby="product-buy-price-hint product-buy-price-error" @else aria-describedby="product-buy-price-hint" @endif>
                 </x-wm.field>
 
-                <x-wm.field class="product-form-field" label="Precio de venta" for="product-sale-price" :required="true" :error="$errors->first('sale_price')">
-                    <input class="wm-control" id="product-sale-price" type="number" name="sale_price" value="{{ old('sale_price', 0) }}" min="0" step="0.01" required @if ($errors->has('sale_price')) aria-invalid="true" aria-describedby="product-sale-price-error" @endif>
+                <x-wm.field class="product-form-field" label="Precio de venta por unidad" for="product-sale-price" :required="true" hint="Cuánto cobras por cada unidad." :error="$errors->first('sale_price')">
+                    <input class="wm-control" id="product-sale-price" type="number" name="sale_price" value="{{ old('sale_price', 0) }}" min="0" step="0.01" required @if ($errors->has('sale_price')) aria-invalid="true" aria-describedby="product-sale-price-hint product-sale-price-error" @else aria-describedby="product-sale-price-hint" @endif>
                 </x-wm.field>
 
                 <button class="button button-dark wm-action" type="submit">Guardar producto <span aria-hidden="true">↗</span></button>
@@ -142,7 +187,7 @@
         </section>
     @endif
 
-    <section class="panel panel-form panel-movement rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
+    <section id="registrar-movimiento" class="panel panel-form panel-movement rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
         <div class="panel-heading mb-2 flex items-center gap-3"><div class="panel-heading-icon icon-orange grid size-10 shrink-0 place-items-center rounded-xl border border-wm-border bg-wm-orange-soft text-xl font-semibold text-wm-orange-strong">⇄</div><div><p class="eyebrow">Actualizar existencias</p><h2 class="text-xl font-bold tracking-tight text-wm-text">Registrar movimiento</h2></div></div>
         <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Registra mercancía que entra o sale de tu tienda.</p>
         <form method="POST" action="{{ route('movements.store') }}" class="form-stack gap-4">
@@ -169,18 +214,18 @@
                 <datalist id="movement-product-options"></datalist>
             </x-wm.field>
             <div class="form-grid movement-form-row">
-                <x-wm.field label="Tipo de movimiento" for="movement-type" :required="true" :error="$errors->first('type')">
-                    <select class="wm-control" id="movement-type" name="type" required @if ($errors->has('type')) aria-invalid="true" aria-describedby="movement-type-error" @endif>
-                        <option value="entry" @selected(old('type', 'entry') === 'entry')>＋ Entrada</option>
-                        <option value="exit" @selected(old('type') === 'exit')>− Salida / venta</option>
+                <x-wm.field label="¿Qué deseas registrar?" for="movement-type" :required="true" hint="Elige si la mercancía entra o sale de tu inventario." :error="$errors->first('type')">
+                    <select class="wm-control" id="movement-type" name="type" required @if ($errors->has('type')) aria-invalid="true" aria-describedby="movement-type-hint movement-type-error" @else aria-describedby="movement-type-hint" @endif>
+                        <option value="entry" @selected(old('type', 'entry') === 'entry')>＋ Entrada (recibiste mercancía)</option>
+                        <option value="exit" @selected(old('type') === 'exit')>− Salida (venta o retiro)</option>
                     </select>
                 </x-wm.field>
                 <x-wm.field label="Cantidad" for="movement-quantity" :required="true" :error="$errors->first('quantity')">
                     <input class="wm-control" id="movement-quantity" type="number" name="quantity" value="{{ old('quantity', 1) }}" min="1" required @if ($errors->has('quantity')) aria-invalid="true" aria-describedby="movement-quantity-error" @endif>
                 </x-wm.field>
             </div>
-            <x-wm.field label="Motivo u observación" for="movement-notes" :required="true" :error="$errors->first('notes')">
-                <input class="wm-control" id="movement-notes" name="notes" value="{{ old('notes') }}" maxlength="500" placeholder="Proveedor, venta o ajuste" required @if ($errors->has('notes')) aria-invalid="true" aria-describedby="movement-notes-error" @endif>
+            <x-wm.field label="Motivo del movimiento" for="movement-notes" :required="true" hint="Ej. compra a proveedor, venta o ajuste de inventario." :error="$errors->first('notes')">
+                <input class="wm-control" id="movement-notes" name="notes" value="{{ old('notes') }}" maxlength="500" placeholder="Proveedor, venta o ajuste" required @if ($errors->has('notes')) aria-invalid="true" aria-describedby="movement-notes-hint movement-notes-error" @else aria-describedby="movement-notes-hint" @endif>
             </x-wm.field>
             <button class="button button-orange wm-action" type="submit">Guardar movimiento <span aria-hidden="true">↗</span></button>
         </form>
@@ -191,14 +236,14 @@
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 xl:flex-row xl:items-end">
         <div><p class="eyebrow">03 / Catálogo</p><h2>Todos los productos</h2><p class="muted section-subtitle">Consulta el código, proveedor, estado y precios de cada artículo.</p></div>
         <form method="GET" action="{{ route('dashboard') }}" class="search">
-            <label class="sr-only" for="product-search">Buscar por producto, SKU, categoría o proveedor</label><input class="wm-control" id="product-search" name="search" value="{{ $search }}" placeholder="Buscar por nombre, SKU o categoría…">
+            <label class="sr-only" for="product-search">Buscar por producto, SKU, categoría o proveedor</label><input class="wm-control" id="product-search" name="search" value="{{ $search }}" placeholder="Buscar por nombre, código, categoría o proveedor…">
             <button class="button button-search wm-action" type="submit">Buscar</button>
             @if ($search !== '')<a class="button quiet wm-action" href="{{ route('dashboard') }}">Limpiar</a>@endif
         </form>
     </div>
 
     <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
-        <thead><tr><th scope="col">SKU</th><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col">Proveedor</th><th scope="col">Existencia</th><th scope="col">Estado</th><th scope="col">Mínimo</th><th scope="col">Compra</th><th scope="col">Venta</th>@if (session('inventory_role') === 'admin' || session('admin_authenticated'))<th scope="col">Acciones</th>@endif</tr></thead>
+        <thead><tr><th scope="col">Código (SKU)</th><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col">Proveedor</th><th scope="col">Unidades disponibles</th><th scope="col">Estado</th><th scope="col">Nivel mínimo</th><th scope="col">Compra por unidad</th><th scope="col">Venta por unidad</th>@if (session('inventory_role') === 'admin' || session('admin_authenticated'))<th scope="col">Acciones</th>@endif</tr></thead>
         <tbody>
             @forelse ($products as $product)
                 @php $status = $product->stock <= $product->minimum_stock ? 'Reponer' : 'Disponible'; $statusClass = $product->stock <= $product->minimum_stock ? 'badge-warning' : 'badge-good'; @endphp

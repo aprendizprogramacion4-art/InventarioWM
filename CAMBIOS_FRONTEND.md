@@ -149,3 +149,50 @@ Se extiende `<x-wm.field>` a los formularios de operación diaria:
 Los errores de validación quedan vinculados al campo correspondiente. Las ayudas de búsqueda siguen conectadas al autocompletado de productos y se mantienen los valores previos tras una validación fallida.
 
 No se alteran las reglas de stock, las transacciones, el historial, los nombres de los campos enviados, las rutas ni la estructura de SQLite.
+
+
+## Mejora de accesibilidad y facilidad de uso — etapa inicial
+
+Se incorporaron ajustes graduales a la navegación y a los formularios, manteniendo la identidad visual WM y los contratos existentes del backend:
+
+- Se añadió un enlace para saltar directamente al contenido principal mediante teclado.
+- El contenido principal tiene un identificador estable y puede recibir el foco.
+- Se aclararon las opciones del menú: entradas y salidas, verificación de existencias, informes, órdenes de compra, revisión de entregas e historial de cambios.
+- En pantallas pequeñas, la navegación conserva sus grupos y permite desplazamiento horizontal sin comprimir los enlaces.
+- Se mejoró la alineación vertical de las etiquetas y el espacio reservado para ayudas de formulario.
+- Se incorporó soporte para la preferencia del sistema de reducir animaciones.
+- El formulario de ingreso ahora asocia correctamente las etiquetas, ayudas y mensajes de validación con sus campos.
+- El alta de productos y los movimientos utilizan instrucciones más descriptivas para reducir dudas durante el registro.
+
+No se modificaron rutas, permisos, nombres de campos enviados, métodos HTTP, controladores, modelos ni estructura de la base de datos.
+
+
+### Continuación de formularios operativos
+
+- Los filtros del historial de movimientos ahora tienen etiquetas asociadas, identificadores y ayudas de fecha/tipo para que sean más fáciles de completar.
+- La pantalla de conteo físico presenta el proceso como una verificación de existencias, con instrucciones más directas para contar y documentar diferencias.
+- Las ayudas de cantidad y observación están enlazadas a sus controles mediante atributos accesibles.
+- Se añadió una prueba Feature para comprobar las asociaciones de los filtros del historial.
+
+Se conservan los parámetros de búsqueda, nombres de campos, reglas de validación, rutas y comportamiento de aprobación.
+
+
+### Guía de inicio para nuevos usuarios
+
+El panel principal incorpora una guía desplegable de tres pasos. Su primer paso cambia según el rol: el administrador recibe el acceso al registro de productos y el empleado recibe orientación para consultar el catálogo y solicitar un alta al administrador. Todos los usuarios ven cómo registrar movimientos y cómo solicitar una verificación de existencias. La guía utiliza enlaces a las pantallas existentes y no agrega acciones ni permisos nuevos.
+
+
+### Guía por rol y claridad de compras
+
+- Se añade una prueba que confirma que el empleado recibe la guía de consulta, movimientos y verificación, pero no instrucciones para crear productos.
+- El formulario de órdenes de compra aclara qué proveedor, referencia, cantidad y costo debe registrar el administrador.
+- Las ayudas se enlazan a los controles para que puedan ser identificadas por lectores de pantalla y tecnologías de asistencia.
+- Se mantienen los nombres técnicos enviados al servidor y las validaciones existentes.
+
+
+### Edición y consulta del catálogo
+
+- La edición de productos ahora explica la función del código, la categoría, el proveedor, el nivel mínimo y los precios por unidad.
+- El saldo actual se presenta como unidades disponibles y recuerda que los ajustes deben registrarse mediante entradas o salidas para conservar la trazabilidad.
+- Los encabezados de la tabla explican mejor qué representa cada dato y el buscador informa que también puede encontrar productos por proveedor.
+- Se añadieron pruebas para verificar la ayuda accesible de la edición y la búsqueda por nombre de proveedor.

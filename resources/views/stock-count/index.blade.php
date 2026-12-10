@@ -1,10 +1,10 @@
 @extends('layouts.app')
-@section('title', 'Conteo físico | Inventario WM')
+@section('title', 'Verificación de existencias | Inventario WM')
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
         <p class="eyebrow">Control de existencias / 04</p>
-        <h1>Conteo físico</h1>
+        <h1>Verificar existencias</h1>
         <p class="muted text-wm-muted">Registra las unidades encontradas y solicita la revisión del ajuste antes de modificar las existencias.</p>
     </div>
     <a class="button button-outline wm-action" href="{{ route('movements.index') }}"><span aria-hidden="true">↕</span> Ver movimientos</a>
@@ -15,7 +15,7 @@
         <div class="panel-heading-icon icon-orange">▣</div>
         <div>
             <p class="eyebrow">Registrar verificación</p>
-            <h2>Nuevo conteo</h2>
+            <h2>Registrar nueva verificación</h2>
         </div>
     </div>
     <p class="panel-description">Selecciona el producto, cuenta las unidades físicas y registra el resultado. El sistema calculará la diferencia y la dejará pendiente de aprobación.</p>
@@ -52,21 +52,21 @@
 
         @if ($selectedProduct)
             <div class="stock-count-current field-wide rounded-xl border border-wm-border bg-wm-panel-soft p-4">
-                <span>Stock actual mostrado</span>
+                <span>Existencias registradas en el sistema</span>
                 <strong>{{ number_format($selectedProduct->stock, 0, ',', '.') }} unidades</strong>
                 <small>Este saldo es una referencia. El stock no cambiará hasta que un administrador apruebe el conteo.</small>
             </div>
         @endif
 
-        <x-wm.field label="Cantidad física contada" for="stock-count-quantity" :required="true" :error="$errors->first('stock_counted')">
-            <input class="wm-control" id="stock-count-quantity" type="number" name="stock_counted" value="{{ old('stock_counted') }}" min="0" max="1000000" step="1" required placeholder="Ej. 18" @if ($errors->has('stock_counted')) aria-invalid="true" aria-describedby="stock-count-quantity-error" @endif>
+        <x-wm.field label="Unidades que encontraste" for="stock-count-quantity" :required="true" hint="Cuenta las unidades que tienes físicamente disponibles." :error="$errors->first('stock_counted')">
+            <input class="wm-control" id="stock-count-quantity" type="number" name="stock_counted" value="{{ old('stock_counted') }}" min="0" max="1000000" step="1" required placeholder="Ej. 18" @if ($errors->has('stock_counted')) aria-invalid="true" aria-describedby="stock-count-quantity-hint stock-count-quantity-error" @else aria-describedby="stock-count-quantity-hint" @endif>
         </x-wm.field>
 
-        <x-wm.field label="Observación (opcional)" for="stock-count-notes" :error="$errors->first('notes')">
-            <input class="wm-control" id="stock-count-notes" name="notes" value="{{ old('notes') }}" maxlength="450" placeholder="Ej. Conteo realizado en estantería" @if ($errors->has('notes')) aria-invalid="true" aria-describedby="stock-count-notes-error" @endif>
+        <x-wm.field label="Comentario adicional (opcional)" for="stock-count-notes" hint="Anota cualquier diferencia o detalle que ayude a revisar el conteo." :error="$errors->first('notes')">
+            <input class="wm-control" id="stock-count-notes" name="notes" value="{{ old('notes') }}" maxlength="450" placeholder="Ej. Conteo realizado en estantería" @if ($errors->has('notes')) aria-invalid="true" aria-describedby="stock-count-notes-hint stock-count-notes-error" @else aria-describedby="stock-count-notes-hint" @endif>
         </x-wm.field>
 
-        <button class="button button-orange wm-action" type="submit">Enviar conteo para aprobación <span aria-hidden="true">↗</span></button>
+        <button class="button button-orange wm-action" type="submit">Enviar verificación para revisión <span aria-hidden="true">↗</span></button>
     </form>
 
     <div class="stock-count-guidance mt-5 rounded-xl border border-wm-border bg-wm-panel-soft p-4">

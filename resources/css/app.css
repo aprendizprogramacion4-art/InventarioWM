@@ -404,3 +404,128 @@
         @apply text-xs leading-5 text-rose-300;
     }
 }
+
+
+/*
+ * Accessibility and usability improvements — responsive navigation and
+ * consistent form rhythm. These rules preserve the WM charcoal/orange theme.
+ */
+@layer components {
+    .skip-link {
+        position: absolute;
+        z-index: 100;
+        top: 0.75rem;
+        left: 0.75rem;
+        transform: translateY(-180%);
+        border: 1px solid var(--color-wm-orange);
+        border-radius: 0.625rem;
+        background: var(--color-wm-panel);
+        padding: 0.75rem 1rem;
+        color: var(--color-wm-text);
+        font-size: 0.875rem;
+        font-weight: 700;
+        transition: transform 160ms ease;
+    }
+
+    .skip-link:focus {
+        transform: translateY(0);
+        outline: 2px solid var(--color-wm-orange);
+        outline-offset: 3px;
+    }
+
+    body.app-shell .main-nav {
+        justify-content: flex-start;
+        scrollbar-color: var(--color-wm-border-strong) transparent;
+        scrollbar-width: thin;
+    }
+
+    body.app-shell .nav-link {
+        min-height: 2.75rem;
+        padding: 0.625rem 0.875rem;
+        font-size: 0.8125rem;
+        white-space: nowrap;
+    }
+
+    .app-shell .wm-field,
+    .auth-shell .wm-field {
+        min-width: 0;
+    }
+
+    .app-shell .wm-field .field-label,
+    .auth-shell .wm-field .field-label {
+        display: flex;
+        min-height: 2.5rem;
+        align-items: flex-end;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+    }
+
+    .app-shell .wm-field .field-hint,
+    .auth-shell .wm-field .field-hint {
+        min-height: 2.5rem;
+        line-height: 1.25rem;
+    }
+
+    .app-shell .wm-field .field-error,
+    .auth-shell .wm-field .field-error {
+        line-height: 1.25rem;
+    }
+
+    .app-shell input:focus-visible,
+    .app-shell select:focus-visible,
+    .app-shell textarea:focus-visible,
+    .auth-shell input:focus-visible,
+    .auth-shell select:focus-visible,
+    .auth-shell textarea:focus-visible {
+        outline: 2px solid var(--color-wm-orange);
+        outline-offset: 2px;
+    }
+
+    @media (max-width: 767px) {
+        body.app-shell .topbar-head {
+            flex-wrap: wrap;
+            padding: 0.75rem 1rem;
+        }
+
+        body.app-shell .main-nav {
+            flex-wrap: nowrap;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0 1rem 0.75rem;
+            overscroll-behavior-x: contain;
+        }
+
+        body.app-shell .nav-group {
+            flex: 0 0 auto;
+        }
+
+        body.app-shell .nav-items {
+            flex-wrap: nowrap;
+        }
+
+        body.app-shell .nav-separator {
+            align-self: stretch;
+            height: auto;
+        }
+
+        body.app-shell .topbar-account {
+            max-width: 100%;
+        }
+
+        body.app-shell .account-info strong {
+            max-width: 9rem;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            scroll-behavior: auto !important;
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}

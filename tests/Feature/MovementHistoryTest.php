@@ -158,6 +158,21 @@ class MovementHistoryTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
+    public function test_movement_filters_have_associated_labels_and_help_text(): void
+    {
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('movements.index'))
+            ->assertOk()
+            ->assertSee('for="movement-filter-type"', false)
+            ->assertSee('id="movement-filter-type"', false)
+            ->assertSee('id="movement-filter-type-hint"', false)
+            ->assertSee('aria-describedby="movement-filter-type-hint"', false)
+            ->assertSee('for="movement-filter-from"', false)
+            ->assertSee('aria-describedby="movement-filter-from-hint"', false)
+            ->assertSee('for="movement-filter-to"', false)
+            ->assertSee('aria-describedby="movement-filter-to-hint"', false);
+    }
+
     private function createProduct(string $name): Product
     {
         return Product::create([

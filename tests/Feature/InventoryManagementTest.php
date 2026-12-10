@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\InventoryMovement;
 use App\Models\Product;
+use App\Models\Supplier;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
 use Tests\TestCase;
@@ -88,7 +90,6 @@ class InventoryManagementTest extends TestCase
         $this->assertDatabaseCount('inventory_movements', 0);
     }
 
-
     public function test_product_sku_is_unique_without_case_duplicates(): void
     {
         $category = Category::create(['name' => 'Despensa']);
@@ -150,6 +151,32 @@ class InventoryManagementTest extends TestCase
 
         $this->assertDatabaseCount('products', 0);
         $this->assertDatabaseCount('inventory_movements', 0);
+    }
+
+    public function test_dashboard_search_matches_supplier_names_and_uses_clear_catalog_labels(): void
+    {
+        $supplier = Supplier::create(['name' => 'Distribuciones La Central']);
+
+        Product::create([
+            'sku' => 'WM-SUPPLIER-001',
+            'name' => 'Producto de ejemplo',
+            'category' => 'Abarrotes',
+            'supplier_id' => $supplier->id,
+            'stock' => 7,
+            'minimum_stock' => 2,
+            'buy_price' => 1200,
+            'sale_price' => 1800,
+        ]);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('dashboard', ['search' => 'La Central']))
+            ->assertOk()
+            ->assertSee('Distribuciones La Central')
+            ->assertSee('Buscar por nombre, código, categoría o proveedor…')
+            ->assertSee('Código (SKU)')
+            ->assertSee('Unidades disponibles')
+            ->assertSee('Compra por unidad')
+            ->assertSee('Venta por unidad');
     }
 
     public function test_dashboard_does_not_load_the_entire_catalog_for_movement_entry(): void
@@ -230,7 +257,7 @@ class InventoryManagementTest extends TestCase
 
     public function test_employee_can_use_the_authenticated_product_lookup(): void
     {
-        $employee = \App\Models\User::create([
+        $employee = User::create([
             'name' => 'Empleado de consulta',
             'username' => 'employee.lookup',
             'password' => 'employee-secret',
@@ -372,7 +399,6 @@ class InventoryManagementTest extends TestCase
 
         $this->assertDatabaseCount('inventory_movements', 0);
     }
-
 
     public function test_movement_requires_a_reason_or_observation(): void
     {
