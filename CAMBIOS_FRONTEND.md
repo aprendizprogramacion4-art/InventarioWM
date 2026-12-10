@@ -175,3 +175,8 @@ No se modificaron rutas, permisos, nombres de campos enviados, métodos HTTP, co
 - Se añadió una prueba Feature para comprobar las asociaciones de los filtros del historial.
 
 Se conservan los parámetros de búsqueda, nombres de campos, reglas de validación, rutas y comportamiento de aprobación.
+
+
+### Guía de inicio para nuevos usuarios
+
+El panel principal incorpora una guía desplegable de tres pasos. Su primer paso cambia según el rol: el administrador recibe el acceso al registro de productos y el empleado recibe orientación para consultar el catálogo y solicitar un alta al administrador. Todos los usuarios ven cómo registrar movimientos y cómo solicitar una verificación de existencias. La guía utiliza enlaces a las pantallas existentes y no agrega acciones ni permisos nuevos.
