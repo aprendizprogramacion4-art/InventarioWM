@@ -48,7 +48,6 @@ class SupplierDeliveryAdminReportService
             ));
     }
 
-
     public function export(array $filters): StreamedResponse
     {
         $deliveries = $this->query($filters)
