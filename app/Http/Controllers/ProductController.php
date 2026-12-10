@@ -92,10 +92,6 @@ class ProductController extends Controller
         if ($canReviewSupplierDeliveries) {
             $supplierReviewSummary = app(SupplierDeliveryPendingSummary::class)->build();
 
-            $supplierReviewSummary->returned_line_count = DB::table('supplier_delivery_items')
-                ->where('status', 'returned')
-                ->count();
-
             $supplierDeliveriesNeedingAttention = SupplierDelivery::query()
                 ->whereIn('status', ['pending', 'partially_approved', 'returned'])
                 ->with('supplier:id,name')
