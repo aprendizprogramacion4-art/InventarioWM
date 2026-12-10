@@ -42,5 +42,4 @@ class NavigationLayoutTest extends TestCase
         $this->assertStringContainsString('href="#main-content"', $html);
         $this->assertMatchesRegularExpression('/<main id="main-content" tabindex="-1"/', $html);
     }
-
 }
