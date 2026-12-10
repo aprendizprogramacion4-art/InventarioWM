@@ -78,12 +78,12 @@ jobs:
             mapfile -t php_files < <(git diff --name-only --diff-filter=ACMR "${BASE_SHA}...${HEAD_SHA}" -- '*.php')
           fi
 
-          if (("${#php_files[@]}" == 0)); then
+          if (( ${#php_files[@]} == 0 )); then
             echo "No tracked PHP files changed; skipping changed-file Pint check."
             exit 0
           fi
 
-          printf 'Checking %s changed PHP file(s)...\\n' "${#php_files[@]}"
+          printf 'Checking %s changed PHP file(s)...\n' "${#php_files[@]}"
           vendor/bin/pint --test "${php_files[@]}"
 
 
