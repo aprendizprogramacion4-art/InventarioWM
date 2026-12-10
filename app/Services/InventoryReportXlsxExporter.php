@@ -284,7 +284,7 @@ class InventoryReportXlsxExporter
 
             $archive .= pack(
                 'VvvvvvVVVvv',
-                0x04034b50,
+                0x04034B50,
                 20,
                 0,
                 0,
@@ -299,7 +299,7 @@ class InventoryReportXlsxExporter
 
             $centralDirectory .= pack(
                 'VvvvvvvVVVvvvvvVV',
-                0x02014b50,
+                0x02014B50,
                 20,
                 20,
                 0,
@@ -324,7 +324,7 @@ class InventoryReportXlsxExporter
 
         return $archive.$centralDirectory.pack(
             'VvvvvVVv',
-            0x06054b50,
+            0x06054B50,
             0,
             0,
             $fileCount,
