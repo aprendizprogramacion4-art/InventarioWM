@@ -891,5 +891,4 @@ class SupplierDeliveryController extends Controller
             'status' => $item->status,
         ];
     }
-
 }
