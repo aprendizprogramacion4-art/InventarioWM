@@ -152,6 +152,32 @@ class InventoryManagementTest extends TestCase
         $this->assertDatabaseCount('inventory_movements', 0);
     }
 
+    public function test_dashboard_search_matches_supplier_names_and_uses_clear_catalog_labels(): void
+    {
+        $supplier = \App\Models\Supplier::create(['name' => 'Distribuciones La Central']);
+
+        Product::create([
+            'sku' => 'WM-SUPPLIER-001',
+            'name' => 'Producto de ejemplo',
+            'category' => 'Abarrotes',
+            'supplier_id' => $supplier->id,
+            'stock' => 7,
+            'minimum_stock' => 2,
+            'buy_price' => 1200,
+            'sale_price' => 1800,
+        ]);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('dashboard', ['search' => 'La Central']))
+            ->assertOk()
+            ->assertSee('Distribuciones La Central')
+            ->assertSee('Buscar por nombre, código, categoría o proveedor…')
+            ->assertSee('Código (SKU)')
+            ->assertSee('Unidades disponibles')
+            ->assertSee('Compra por unidad')
+            ->assertSee('Venta por unidad');
+    }
+
     public function test_dashboard_does_not_load_the_entire_catalog_for_movement_entry(): void
     {
         foreach (range(1, 13) as $number) {
