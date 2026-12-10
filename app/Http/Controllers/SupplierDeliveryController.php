@@ -892,5 +892,4 @@ class SupplierDeliveryController extends Controller
         ];
     }
 
-
 }
