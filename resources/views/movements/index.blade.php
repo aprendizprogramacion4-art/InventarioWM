@@ -27,9 +27,19 @@
             <datalist id="movement-filter-options"></datalist>
             <small class="muted text-wm-muted" id="movement-filter-hint" aria-live="polite">Busca por nombre o SKU para filtrar un producto.</small>
         </label>
-        <label>Tipo de movimiento<select class="wm-control" name="type"><option value="">Entradas y salidas</option><option value="entry" @selected(($filters['type'] ?? '') === 'entry')>Entrada</option><option value="exit" @selected(($filters['type'] ?? '') === 'exit')>Salida</option></select></label>
-        <label>Desde<input class="wm-control" type="date" name="from" value="{{ $filters['from'] ?? '' }}"></label>
-        <label>Hasta<input class="wm-control" type="date" name="to" value="{{ $filters['to'] ?? '' }}"></label>
+        <x-wm.field label="Tipo de movimiento" for="movement-filter-type" hint="Elige qué movimientos quieres consultar.">
+            <select class="wm-control" id="movement-filter-type" name="type" aria-describedby="movement-filter-type-hint">
+                <option value="">Entradas y salidas</option>
+                <option value="entry" @selected(($filters['type'] ?? '') === 'entry')>Entrada</option>
+                <option value="exit" @selected(($filters['type'] ?? '') === 'exit')>Salida</option>
+            </select>
+        </x-wm.field>
+        <x-wm.field label="Desde" for="movement-filter-from" hint="Fecha inicial de la consulta.">
+            <input class="wm-control" id="movement-filter-from" type="date" name="from" value="{{ $filters['from'] ?? '' }}" aria-describedby="movement-filter-from-hint">
+        </x-wm.field>
+        <x-wm.field label="Hasta" for="movement-filter-to" hint="Fecha final de la consulta.">
+            <input class="wm-control" id="movement-filter-to" type="date" name="to" value="{{ $filters['to'] ?? '' }}" aria-describedby="movement-filter-to-hint">
+        </x-wm.field>
         <div class="filter-actions flex flex-wrap items-center gap-2 pt-2 min-w-0"><button class="button button-dark wm-action" type="submit">Aplicar filtros</button><a class="button quiet wm-action" href="{{ route('movements.index') }}">Limpiar</a></div>
     </form>
 </section>
