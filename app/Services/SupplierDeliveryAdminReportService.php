@@ -144,7 +144,7 @@ class SupplierDeliveryAdminReportService
             'Cache-Control' => 'no-store, no-cache, must-revalidate',
             'X-Content-Type-Options' => 'nosniff',
         ]);
-    
+
     }
 
     private function deliveryStatusLabel(string $status): string
