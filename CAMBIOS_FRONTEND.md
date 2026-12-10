@@ -188,3 +188,11 @@ El panel principal incorpora una guía desplegable de tres pasos. Su primer paso
 - El formulario de órdenes de compra aclara qué proveedor, referencia, cantidad y costo debe registrar el administrador.
 - Las ayudas se enlazan a los controles para que puedan ser identificadas por lectores de pantalla y tecnologías de asistencia.
 - Se mantienen los nombres técnicos enviados al servidor y las validaciones existentes.
+
+
+### Edición y consulta del catálogo
+
+- La edición de productos ahora explica la función del código, la categoría, el proveedor, el nivel mínimo y los precios por unidad.
+- El saldo actual se presenta como unidades disponibles y recuerda que los ajustes deben registrarse mediante entradas o salidas para conservar la trazabilidad.
+- Los encabezados de la tabla explican mejor qué representa cada dato y el buscador informa que también puede encontrar productos por proveedor.
+- Se añadieron pruebas para verificar la ayuda accesible de la edición y la búsqueda por nombre de proveedor.
