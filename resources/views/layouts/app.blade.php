@@ -13,6 +13,8 @@
     @endif
 </head>
 <body class="min-h-screen antialiased bg-wm-page text-wm-text @if (session('inventory_authenticated') || session('admin_authenticated')) app-shell @else auth-shell @endif">
+    <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+
     @if (session('inventory_authenticated') || session('admin_authenticated'))
         <header class="topbar relative z-30 border-b border-wm-border bg-wm-panel shadow-lg shadow-black/10">
             <div class="topbar-head mx-auto flex w-full max-w-[1320px] items-center justify-between gap-4">
@@ -56,13 +58,13 @@
                             <span class="nav-icon" aria-hidden="true">▦</span><span>Inventario</span>
                         </a>
                         <a class="nav-link" href="{{ route('movements.index') }}" @if (request()->routeIs('movements.*')) aria-current="page" @endif>
-                            <span class="nav-icon" aria-hidden="true">↕</span><span>Movimientos</span>
+                            <span class="nav-icon" aria-hidden="true">↕</span><span>Entradas y salidas</span>
                         </a>
                         <a class="nav-link" href="{{ route('stock-count.index') }}" @if (request()->routeIs('stock-count.*')) aria-current="page" @endif>
-                            <span class="nav-icon" aria-hidden="true">▣</span><span>Conteo físico</span>
+                            <span class="nav-icon" aria-hidden="true">▣</span><span>Verificar existencias</span>
                         </a>
                         <a class="nav-link" href="{{ route('reports.index') }}" @if (request()->routeIs('reports.*')) aria-current="page" @endif>
-                            <span class="nav-icon" aria-hidden="true">▤</span><span>Reportes</span>
+                            <span class="nav-icon" aria-hidden="true">▤</span><span>Informes</span>
                         </a>
                     </div>
                 </div>
@@ -78,16 +80,16 @@
                                 <span class="nav-icon" aria-hidden="true">▥</span><span>Categorías</span>
                             </a>
                             <a class="nav-link" href="{{ route('purchases.index') }}" @if (request()->routeIs('purchases.*')) aria-current="page" @endif>
-                                <span class="nav-icon" aria-hidden="true">↗</span><span>Compras</span>
+                                <span class="nav-icon" aria-hidden="true">↗</span><span>Órdenes de compra</span>
                             </a>
                             <a class="nav-link" href="{{ route('supplier-deliveries.index') }}" @if (request()->routeIs('supplier-deliveries.*')) aria-current="page" @endif>
-                                <span class="nav-icon" aria-hidden="true">▤</span><span>Entregas por aprobar</span>
+                                <span class="nav-icon" aria-hidden="true">▤</span><span>Revisar entregas</span>
                             </a>
                             <a class="nav-link" href="{{ route('suppliers.index') }}" @if (request()->routeIs('suppliers.*')) aria-current="page" @endif>
                                 <span class="nav-icon" aria-hidden="true">▣</span><span>Proveedores</span>
                             </a>
                             <a class="nav-link" href="{{ route('product-audits.index') }}" @if (request()->routeIs('product-audits.*')) aria-current="page" @endif>
-                                <span class="nav-icon" aria-hidden="true">◷</span><span>Bitácora</span>
+                                <span class="nav-icon" aria-hidden="true">◷</span><span>Historial de cambios</span>
                             </a>
                         </div>
                     </div>
@@ -97,7 +99,7 @@
         </header>
     @endif
 
-    <main class="container mx-auto w-full max-w-[1376px] px-4 pb-14 pt-7 sm:px-6 lg:px-7">
+    <main id="main-content" tabindex="-1" class="container mx-auto w-full max-w-[1376px] px-4 pb-14 pt-7 sm:px-6 lg:px-7">
         @if (session('status'))
             <div class="notice mb-5 flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-200" role="status"><span class="notice-mark" aria-hidden="true">✓</span><span>{{ session('status') }}</span></div>
         @endif
