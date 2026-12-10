@@ -334,6 +334,4 @@ class ReportController extends Controller
             'Cache-Control' => 'no-store, no-cache, must-revalidate',
         ]);
     }
-
-
 }
