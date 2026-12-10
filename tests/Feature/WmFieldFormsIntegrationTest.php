@@ -61,7 +61,11 @@ class WmFieldFormsIntegrationTest extends TestCase
             ->get(route('products.edit', $product))
             ->assertOk()
             ->assertSee('for="edit-product-sku"', false)
-            ->assertSee('for="edit-product-supplier"', false);
+            ->assertSee('for="edit-product-supplier"', false)
+            ->assertSee('id="edit-product-sku-hint"', false)
+            ->assertSee('aria-describedby="edit-product-sku-hint"', false)
+            ->assertSee('Nivel mínimo de existencias')
+            ->assertSee('Unidades disponibles actualmente');
 
         $this->withSession($adminSession)
             ->get(route('categories.index'))
