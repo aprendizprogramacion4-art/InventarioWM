@@ -15,8 +15,12 @@
             <p class="muted">Ingresa tus datos para continuar con el inventario.</p>
             <form method="POST" action="{{ route('login.store') }}" class="form-stack mt-5 gap-4">
                 @csrf
-                <label>Usuario<input class="wm-control" name="username" value="{{ old('username') }}" required maxlength="100" autocomplete="username" autofocus placeholder="Tu usuario"></label>
-                <label>Contraseña<input class="wm-control" type="password" name="password" required autocomplete="current-password" placeholder="Tu contraseña"></label>
+                <x-wm.field label="Usuario" for="login-username" :required="true" hint="Escribe el nombre de usuario que te asignaron." :error="$errors->first('username')">
+                    <input class="wm-control" id="login-username" name="username" value="{{ old('username') }}" required maxlength="100" autocomplete="username" autofocus placeholder="Ej. usuario.tienda" @if ($errors->has('username')) aria-invalid="true" aria-describedby="login-username-hint login-username-error" @else aria-describedby="login-username-hint" @endif>
+                </x-wm.field>
+                <x-wm.field label="Contraseña" for="login-password" :required="true" hint="Introduce tu contraseña de acceso." :error="$errors->first('password')">
+                    <input class="wm-control" id="login-password" type="password" name="password" required autocomplete="current-password" placeholder="Tu contraseña" @if ($errors->has('password')) aria-invalid="true" aria-describedby="login-password-hint login-password-error" @else aria-describedby="login-password-hint" @endif>
+                </x-wm.field>
                 <button class="button button-dark wm-action mt-2 w-full" type="submit">Entrar al inventario <span aria-hidden="true">↗</span></button>
             </form>
             <p class="small muted">El acceso está protegido. Las credenciales se configuran localmente.</p>
