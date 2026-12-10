@@ -805,6 +805,82 @@ class SupplierDeliveryWorkflowTest extends TestCase
         $this->assertDatabaseCount('inventory_movements', 2);
     }
 
+    public function test_complementary_status_sync_batches_parent_reads_and_updates_both_delivery_headers(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Estado Agrupado']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier, stock: 0);
+
+        $parentDelivery = SupplierDelivery::create([
+            'supplier_id' => $supplier->id,
+            'submitted_by_user_id' => $user->id,
+            'reference' => 'REM-PADRES-AGRUPADOS',
+            'status' => 'partially_approved',
+            'submitted_at' => now(),
+        ]);
+
+        $parentItems = collect(range(1, 10))->map(
+            fn (int $index) => $parentDelivery->items()->create([
+                'product_id' => $product->id,
+                'proposal_status' => 'not_applicable',
+                'quantity_delivered' => 2,
+                'quantity_approved' => 1,
+                'quantity_closed_missing' => 0,
+                'unit_cost' => 2400,
+                'status' => 'partially_approved',
+            ])
+        );
+
+        $complementDelivery = SupplierDelivery::create([
+            'supplier_id' => $supplier->id,
+            'submitted_by_user_id' => $user->id,
+            'reference' => 'REM-COMPLEMENTOS-AGRUPADOS',
+            'status' => 'pending',
+            'submitted_at' => now(),
+        ]);
+
+        $complementItems = $parentItems->map(
+            fn (SupplierDeliveryItem $parent) => $complementDelivery->items()->create([
+                'product_id' => $product->id,
+                'complements_item_id' => $parent->id,
+                'proposal_status' => 'not_applicable',
+                'quantity_delivered' => 1,
+                'quantity_approved' => 0,
+                'quantity_closed_missing' => 0,
+                'unit_cost' => 2400,
+                'status' => 'pending',
+            ])
+        );
+
+        $supplierDeliveryReads = [];
+        DB::listen(static function ($query) use (&$supplierDeliveryReads): void {
+            $sql = strtolower(ltrim($query->sql));
+
+            if (str_starts_with($sql, 'select') && str_contains($sql, 'supplier_delivery_items')) {
+                $supplierDeliveryReads[] = $query->sql;
+            }
+        });
+
+        $this->asAdmin()
+            ->post(route('supplier-deliveries.items.approve', [$complementDelivery, $complementItems->first()]), [
+                'quantity' => 1,
+            ])
+            ->assertRedirect();
+
+        $this->assertLessThanOrEqual(
+            8,
+            count($supplierDeliveryReads),
+            'La sincronización debe consultar en lote las líneas principales y los estados de ambas entregas.'
+        );
+
+        $this->assertSame('approved', $parentItems->first()->fresh()->status);
+        $this->assertSame('partially_approved', $parentItems->last()->fresh()->status);
+        $this->assertSame('partially_approved', $parentDelivery->fresh()->status);
+        $this->assertSame('partially_approved', $complementDelivery->fresh()->status);
+        $this->assertSame(1, $complementItems->first()->fresh()->quantity_approved);
+        $this->assertSame(1, $product->fresh()->stock);
+    }
+
     public function test_returned_complementary_delivery_releases_the_shortage_for_resubmission(): void
     {
         $supplier = Supplier::create(['name' => 'Proveedor Reenvio Complementario']);
