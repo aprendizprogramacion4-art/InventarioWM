@@ -207,6 +207,22 @@ class SupplierDeliveryAnalyticsTest extends TestCase
             'status' => 'returned',
         ]);
 
+        // Pending metrics and returned-line totals are served by one aggregate statement.
+        $summaryQueries = [];
+        DB::listen(function (\Illuminate\Database\Events\QueryExecuted $query) use (&$summaryQueries): void {
+            if (str_contains($query->sql, 'supplier_delivery_items')) {
+                $summaryQueries[] = $query->sql;
+            }
+        });
+
+        $summary = app(\App\Services\SupplierDeliveryPendingSummary::class)->build();
+
+        $this->assertCount(1, $summaryQueries);
+        $this->assertSame(2, (int) $summary->pending_delivery_count);
+        $this->assertSame(2, (int) $summary->pending_line_count);
+        $this->assertSame(7, (int) $summary->units_awaiting_approval);
+        $this->assertSame(1, (int) $summary->returned_line_count);
+
         $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
             ->get(route('dashboard'))
             ->assertOk()
