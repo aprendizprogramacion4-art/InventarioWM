@@ -61,20 +61,26 @@ class InventoryDatabaseBackupTest extends TestCase
 
     public function test_backup_creates_a_verified_snapshot_and_rotates_expired_copies(): void
     {
-        mkdir($this->backupDirectory, 0700, true);
+        $directory = $this->backupDirectory.' [tienda]';
+        config(['inventory.backup_directory' => $directory]);
+        mkdir($directory, 0700, true);
 
-        $oldBackup = $this->backupDirectory.DIRECTORY_SEPARATOR.'inventariowm_20260101_000000_000000.sqlite';
+        $oldBackup = $directory.DIRECTORY_SEPARATOR.'inventariowm_20260101_000000_000000.sqlite';
         file_put_contents($oldBackup, 'copia antigua');
 
         $this->artisan('inventory:backup', ['--keep' => 1])
             ->assertExitCode(0);
 
-        $backups = glob($this->backupDirectory.DIRECTORY_SEPARATOR.'inventariowm_*.sqlite') ?: [];
+        $backups = array_map(fn ($file) => $file->getPathname(), File::files($directory));
 
         $this->assertCount(1, $backups);
         $this->assertNotSame($oldBackup, $backups[0]);
         $this->assertFileDoesNotExist($oldBackup);
         $this->assertGreaterThan(0, filesize($backups[0]));
+
+        if (DIRECTORY_SEPARATOR !== '\\') {
+            $this->assertSame(0600, fileperms($backups[0]) & 0777);
+        }
 
         $backup = new PDO('sqlite:'.$backups[0], options: [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -139,6 +145,9 @@ class InventoryDatabaseBackupTest extends TestCase
 
     public function test_backup_rejects_databases_with_foreign_key_violations(): void
     {
+        $this->artisan('inventory:backup')->assertExitCode(0);
+        $previousFiles = scandir($this->backupDirectory);
+
         $database = new PDO('sqlite:'.$this->databasePath, options: [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         ]);
@@ -153,12 +162,40 @@ class InventoryDatabaseBackupTest extends TestCase
         $database->exec('INSERT INTO backup_delivery_refs (id, supplier_id) VALUES (1, 999)');
         $database = null;
 
+        $this->artisan('inventory:backup', ['--keep' => 1])->assertExitCode(1);
+
+        $this->assertSame($previousFiles, scandir($this->backupDirectory));
+    }
+
+    public function test_backup_skips_a_locked_directory_and_can_run_after_the_lock_is_released(): void
+    {
         mkdir($this->backupDirectory, 0700, true);
+        $lock = fopen($this->backupDirectory.DIRECTORY_SEPARATOR.'.inventariowm-backup.lock', 'c');
 
-        $this->artisan('inventory:backup')->assertExitCode(1);
+        try {
+            $this->assertTrue(flock($lock, LOCK_EX | LOCK_NB));
 
-        $backups = glob($this->backupDirectory.DIRECTORY_SEPARATOR.'inventariowm_*.sqlite') ?: [];
-        $this->assertSame([], $backups);
+            $this->artisan('inventory:backup')
+                ->expectsOutput('Ya hay una copia de seguridad en curso o no se pudo bloquear su carpeta.')
+                ->assertExitCode(1);
+
+            $this->assertSame([], File::files($this->backupDirectory));
+        } finally {
+            fclose($lock);
+        }
+
+        $this->artisan('inventory:backup')->assertExitCode(0);
+        $this->assertCount(1, File::files($this->backupDirectory));
+    }
+
+    public function test_backups_created_at_the_same_time_have_distinct_names(): void
+    {
+        $this->freezeTime(function (): void {
+            $this->artisan('inventory:backup', ['--keep' => 2])->assertExitCode(0);
+            $this->artisan('inventory:backup', ['--keep' => 2])->assertExitCode(0);
+        });
+
+        $this->assertCount(2, File::files($this->backupDirectory));
     }
 
     public function test_backup_rejects_an_in_memory_database(): void

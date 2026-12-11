@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use FilesystemIterator;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use PDO;
@@ -84,79 +85,132 @@ class BackupInventoryDatabase extends Command
             return self::FAILURE;
         }
 
-        if (! is_writable($backupDirectory)) {
+        $backupDirectory = realpath($backupDirectory);
+
+        if ($backupDirectory === false || ! is_writable($backupDirectory)) {
             $this->error('La carpeta de copias de seguridad no tiene permisos de escritura.');
 
             return self::FAILURE;
         }
 
-        $filename = 'inventariowm_'.now()->format('Ymd_His_u').'.sqlite';
-        $backupPath = $backupDirectory.DIRECTORY_SEPARATOR.$filename;
-        $pdo = $connection->getPdo();
-        $quotedBackupPath = $pdo->quote($backupPath);
+        $lock = @fopen($backupDirectory.DIRECTORY_SEPARATOR.'.inventariowm-backup.lock', 'c');
 
-        if (! is_string($quotedBackupPath)) {
-            $this->error('No se pudo preparar la ruta de destino de la copia.');
+        if ($lock === false) {
+            $this->error('No se pudo abrir el bloqueo de la carpeta de copias de seguridad.');
 
             return self::FAILURE;
         }
 
         try {
-            // VACUUM INTO creates a consistent SQLite snapshot, including committed
-            // data that may still be present in the WAL file.
-            $pdo->exec('VACUUM INTO '.$quotedBackupPath);
+            if (! flock($lock, LOCK_EX | LOCK_NB)) {
+                $this->error('Ya hay una copia de seguridad en curso o no se pudo bloquear su carpeta.');
 
-            if (! is_file($backupPath) || (filesize($backupPath) ?: 0) < 1) {
-                throw new RuntimeException('El archivo de respaldo quedó vacío o no se creó.');
+                return self::FAILURE;
             }
 
-            $verification = new PDO('sqlite:'.$backupPath, options: [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            ]);
-            $integrityResults = $verification->query('PRAGMA integrity_check')->fetchAll(PDO::FETCH_COLUMN);
-            $foreignKeyViolations = $verification->query('PRAGMA foreign_key_check')->fetchAll(PDO::FETCH_NUM);
-            $verification = null;
-
-            if ($integrityResults !== ['ok']) {
-                throw new RuntimeException('La verificación completa de integridad de la copia no fue satisfactoria.');
-            }
-
-            if ($foreignKeyViolations !== []) {
-                throw new RuntimeException('La copia contiene relaciones entre tablas que no son válidas.');
-            }
-
-            // Backups contain business data; limit access to the current OS user.
-            if (DIRECTORY_SEPARATOR !== '\\') {
-                @chmod($backupPath, 0600);
-            }
+            $backupPath = $this->createVerifiedBackup($connection->getPdo(), $backupDirectory);
+            $retained = $this->rotateBackups($backupDirectory, $backupPath, $keep);
         } catch (Throwable $exception) {
-            if (is_file($backupPath)) {
-                @unlink($backupPath);
-            }
-
-            $this->error('No se pudo crear o verificar la copia de seguridad: '.$exception->getMessage());
+            $this->error('No se pudo completar la copia de seguridad: '.$exception->getMessage());
 
             return self::FAILURE;
-        }
-
-        $backups = glob($backupDirectory.DIRECTORY_SEPARATOR.'inventariowm_*.sqlite') ?: [];
-        sort($backups, SORT_STRING);
-
-        $removed = 0;
-        $expiredBackups = array_slice($backups, 0, max(0, count($backups) - $keep));
-
-        foreach ($expiredBackups as $expiredBackup) {
-            if ($expiredBackup !== $backupPath && @unlink($expiredBackup)) {
-                $removed++;
-            } elseif ($expiredBackup !== $backupPath) {
-                $this->warn('No se pudo eliminar una copia antigua: '.basename($expiredBackup));
-            }
+        } finally {
+            fclose($lock);
         }
 
         $this->info('Copia de seguridad creada y verificada correctamente.');
-        $this->line('Archivo: storage/app/private/backups/'.$filename);
-        $this->line('Copias conservadas: '.(count($backups) - $removed));
+        $this->line('Archivo: '.$backupPath);
+        $this->line('Copias conservadas: '.$retained);
 
         return self::SUCCESS;
+    }
+
+    private function createVerifiedBackup(PDO $pdo, string $backupDirectory): string
+    {
+        // tempnam creates a private file and VACUUM INTO accepts an empty destination.
+        $temporaryPath = @tempnam($backupDirectory, '.inventariowm-');
+
+        if ($temporaryPath === false) {
+            throw new RuntimeException('No se pudo crear un archivo temporal para la copia.');
+        }
+
+        try {
+            if (realpath(dirname($temporaryPath)) !== $backupDirectory) {
+                throw new RuntimeException('No se pudo crear un archivo temporal en la carpeta de copias.');
+            }
+
+            $quotedPath = $pdo->quote($temporaryPath);
+
+            if (! is_string($quotedPath)) {
+                throw new RuntimeException('No se pudo preparar la ruta de destino de la copia.');
+            }
+
+            // VACUUM INTO includes committed data that may still be in the WAL file.
+            $pdo->exec('VACUUM INTO '.$quotedPath);
+            clearstatcache(true, $temporaryPath);
+
+            if ((filesize($temporaryPath) ?: 0) < 1) {
+                throw new RuntimeException('El archivo de respaldo quedó vacío.');
+            }
+
+            $this->verifyBackup($temporaryPath);
+
+            $filename = 'inventariowm_'.now()->format('Ymd_His_u').'_'.bin2hex(random_bytes(8)).'.sqlite';
+            $backupPath = $backupDirectory.DIRECTORY_SEPARATOR.$filename;
+
+            if (! @rename($temporaryPath, $backupPath)) {
+                throw new RuntimeException('No se pudo guardar la copia de seguridad verificada.');
+            }
+
+            return $backupPath;
+        } finally {
+            if (is_file($temporaryPath)) {
+                @unlink($temporaryPath);
+            }
+        }
+    }
+
+    private function verifyBackup(string $temporaryPath): void
+    {
+        $verification = new PDO('sqlite:'.$temporaryPath, options: [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+
+        if ($verification->query('PRAGMA integrity_check')->fetchAll(PDO::FETCH_COLUMN) !== ['ok']) {
+            throw new RuntimeException('La verificación completa de integridad de la copia no fue satisfactoria.');
+        }
+
+        if ($verification->query('PRAGMA foreign_key_check')->fetch(PDO::FETCH_NUM) !== false) {
+            throw new RuntimeException('La copia contiene relaciones entre tablas que no son válidas.');
+        }
+    }
+
+    private function rotateBackups(string $backupDirectory, string $backupPath, int $keep): int
+    {
+        $filename = basename($backupPath);
+        $previousBackups = [];
+
+        foreach (new FilesystemIterator($backupDirectory) as $file) {
+            $name = $file->getFilename();
+
+            if ($name !== $filename && str_starts_with($name, 'inventariowm_') && str_ends_with($name, '.sqlite') && $file->isFile()) {
+                $previousBackups[] = $name;
+            }
+        }
+
+        sort($previousBackups, SORT_STRING);
+
+        $removed = 0;
+        $expiredBackups = array_slice($previousBackups, 0, max(0, count($previousBackups) - ($keep - 1)));
+
+        foreach ($expiredBackups as $expiredBackup) {
+            if (@unlink($backupDirectory.DIRECTORY_SEPARATOR.$expiredBackup)) {
+                $removed++;
+            } else {
+                $this->warn('No se pudo eliminar una copia antigua: '.$expiredBackup);
+            }
+        }
+
+        return 1 + count($previousBackups) - $removed;
     }
 }

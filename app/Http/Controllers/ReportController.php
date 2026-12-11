@@ -39,9 +39,13 @@ class ReportController extends Controller
                 COALESCE(SUM(stock), 0) AS total_units,
                 COALESCE(SUM(CASE WHEN stock <= minimum_stock THEN 1 ELSE 0 END), 0) AS low_stock_count,
                 COALESCE(SUM(stock * buy_price), 0) AS inventory_cost,
-                COALESCE(SUM(stock * sale_price), 0) AS potential_sales_value'
+                COALESCE(SUM(stock * sale_price), 0) AS potential_sales_value,
+                COALESCE(SUM(CASE WHEN minimum_stock > stock THEN minimum_stock - stock ELSE 0 END), 0) AS replenishment_units,
+                COALESCE(SUM(CASE WHEN minimum_stock > stock THEN (minimum_stock - stock) * buy_price ELSE 0 END), 0) AS replenishment_cost'
             )
             ->first();
+
+        $lowStockCount = (int) $inventorySummary->low_stock_count;
 
         $categories = Product::query()
             ->selectRaw(
@@ -55,17 +59,6 @@ class ReportController extends Controller
             ->groupBy('category')
             ->orderBy('category')
             ->get();
-
-        // Suggest only the exact number of units needed to recover the configured
-        // minimum stock. This is an informational estimate, not a purchase order.
-        $replenishmentSummary = Product::query()
-            ->whereColumn('stock', '<=', 'minimum_stock')
-            ->selectRaw(
-                'COUNT(*) AS product_count,
-                COALESCE(SUM(CASE WHEN minimum_stock > stock THEN minimum_stock - stock ELSE 0 END), 0) AS suggested_units,
-                COALESCE(SUM(CASE WHEN minimum_stock > stock THEN (minimum_stock - stock) * buy_price ELSE 0 END), 0) AS estimated_cost'
-            )
-            ->first();
 
         $replenishment = Product::query()
             ->with('supplier:id,name')
@@ -84,7 +77,8 @@ class ReportController extends Controller
             ->selectRaw('CASE WHEN minimum_stock > stock THEN (minimum_stock - stock) * buy_price ELSE 0 END AS estimated_cost')
             ->orderByRaw('(minimum_stock - stock) DESC')
             ->orderBy('name')
-            ->paginate(20, ['*'], 'replenishment_page')
+            ->orderBy('id')
+            ->paginate(20, ['*'], 'replenishment_page', total: $lowStockCount)
             ->withQueryString();
 
         // Aggregate movements once for the selected interval. The left join keeps
@@ -276,13 +270,13 @@ class ReportController extends Controller
         return view('reports.index', [
             'categories' => $categories,
             'replenishment' => $replenishment,
-            'replenishmentProductCount' => (int) $replenishmentSummary->product_count,
-            'replenishmentUnits' => (int) $replenishmentSummary->suggested_units,
-            'replenishmentCost' => (float) $replenishmentSummary->estimated_cost,
+            'replenishmentProductCount' => $lowStockCount,
+            'replenishmentUnits' => (int) $inventorySummary->replenishment_units,
+            'replenishmentCost' => (float) $inventorySummary->replenishment_cost,
             'rotation' => $rotation,
             'totalProducts' => (int) $inventorySummary->total_products,
             'totalUnits' => (int) $inventorySummary->total_units,
-            'lowStockCount' => (int) $inventorySummary->low_stock_count,
+            'lowStockCount' => $lowStockCount,
             'inventoryCost' => (float) $inventorySummary->inventory_cost,
             'potentialSalesValue' => (float) $inventorySummary->potential_sales_value,
             'totalEntries' => (int) $movementTotals->entries,

@@ -37,7 +37,7 @@ Para generar un respaldo consistente:
 php artisan inventory:backup
 ```
 
-El comando almacena el respaldo en `storage/app/private/backups/` y ejecuta verificaciones de integridad de SQLite. La retención predeterminada es de 14 copias.
+El comando verifica la integridad y las claves foráneas de SQLite antes de guardar el respaldo definitivo en `storage/app/private/backups/`. Solo una ejecución puede usar la carpeta de respaldos a la vez. Las copias anteriores se conservan si falla la verificación. La retención predeterminada es de 14 copias.
 
 Para conservar 30 copias en una ejecución:
 

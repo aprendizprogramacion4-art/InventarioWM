@@ -216,6 +216,42 @@ class ReportDashboardTest extends TestCase
         $response->assertViewHas('replenishment', fn ($replenishment): bool => $replenishment->total() === 0);
     }
 
+    public function test_replenishment_reuses_inventory_totals_on_the_second_page(): void
+    {
+        $productIds = [];
+
+        foreach (range(1, 22) as $number) {
+            $productIds[] = $this->createProduct(
+                sku: 'REPOSICION-'.$number,
+                name: 'Producto de reposición',
+                category: 'General',
+                stock: 1,
+                minimumStock: 3,
+                buyPrice: 1000,
+                salePrice: 1500,
+            )->id;
+        }
+
+        $replenishmentQueries = [];
+        DB::listen(static function (QueryExecuted $query) use (&$replenishmentQueries): void {
+            if (str_contains($query->sql, 'where "stock" <= "minimum_stock"')) {
+                $replenishmentQueries[] = $query->sql;
+            }
+        });
+
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('reports.index', ['replenishment_page' => 2]))
+            ->assertOk()
+            ->assertViewHas('lowStockCount', 22)
+            ->assertViewHas('replenishmentProductCount', 22)
+            ->assertViewHas('replenishmentUnits', 44)
+            ->assertViewHas('replenishmentCost', 44000.0)
+            ->assertViewHas('replenishment', fn ($replenishment): bool => $replenishment->total() === 22
+                && $replenishment->getCollection()->pluck('id')->all() === array_slice($productIds, 20));
+
+        $this->assertCount(1, $replenishmentQueries);
+    }
+
     public function test_report_defaults_to_the_last_thirty_calendar_days(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-12-03 12:00:00'));
