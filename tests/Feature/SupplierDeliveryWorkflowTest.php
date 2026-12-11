@@ -732,6 +732,44 @@ class SupplierDeliveryWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_supplier_delivery_return_rolls_back_when_delivery_status_sync_fails(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Devolución Atómica']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier, stock: 4);
+        [$delivery, $item] = $this->deliveryLine($supplier, $user, $product, 5);
+
+        // The return event and line update must roll back if derived status sync fails.
+        DB::unprepared(<<<'SQL'
+            CREATE TRIGGER fail_supplier_delivery_status_update
+            BEFORE UPDATE OF status ON supplier_deliveries
+            FOR EACH ROW
+            BEGIN
+                SELECT RAISE(ABORT, 'Simulated delivery status update failure.');
+            END;
+        SQL);
+
+        $this->asAdmin()
+            ->post(route('supplier-deliveries.items.return', [$delivery, $item]), [
+                'notes' => 'La referencia necesita corrección.',
+            ])
+            ->assertServerError();
+
+        $this->assertDatabaseHas('supplier_delivery_items', [
+            'id' => $item->id,
+            'status' => 'pending',
+            'return_notes' => null,
+            'quantity_approved' => 0,
+        ]);
+        $this->assertDatabaseHas('supplier_deliveries', [
+            'id' => $delivery->id,
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseCount('supplier_delivery_events', 1);
+        $this->assertSame(4, $product->fresh()->stock);
+        $this->assertDatabaseCount('inventory_movements', 0);
+    }
+
     public function test_supplier_delivery_form_only_lists_shortages_with_units_still_to_deliver(): void
     {
         $supplier = Supplier::create(['name' => 'Proveedor Formulario Faltantes']);
