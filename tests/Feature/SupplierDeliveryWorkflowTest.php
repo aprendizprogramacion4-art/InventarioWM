@@ -423,6 +423,25 @@ class SupplierDeliveryWorkflowTest extends TestCase
             'stock_after' => 23,
         ]);
 
+        $approvalEvent = SupplierDeliveryEvent::query()
+            ->where('supplier_delivery_item_id', $item->id)
+            ->where('action', 'quantity_approved')
+            ->firstOrFail();
+
+        $this->assertNull($approvalEvent->actor_user_id);
+        $this->assertSame('admin', $approvalEvent->actor_name);
+        $this->assertSame('admin', $approvalEvent->actor_role);
+        $this->assertSame([
+            'quantity_approved' => 0,
+            'quantity_pending' => 20,
+            'stock_before' => 5,
+        ], $approvalEvent->before_data);
+        $this->assertSame([
+            'quantity_approved' => 18,
+            'quantity_pending' => 2,
+            'stock_after' => 23,
+        ], $approvalEvent->after_data);
+
         $this->post(route('supplier-deliveries.items.close-missing', [$delivery, $item]), [
             'notes' => 'Las dos unidades restantes no fueron entregadas por el proveedor.',
         ])->assertRedirect();
