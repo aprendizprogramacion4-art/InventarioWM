@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
-use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\ProductAudit;
 use App\Models\Supplier;
@@ -12,6 +11,7 @@ use App\Models\SupplierDeliveryItem;
 use App\Services\SupplierDeliveryAdminReportService;
 use App\Services\SupplierDeliveryEventRecorder;
 use App\Services\SupplierDeliveryStatusSynchronizer;
+use App\Services\SupplierDeliveryQuantityApprover;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -429,7 +429,7 @@ class SupplierDeliveryController extends Controller
         return back()->with('status', 'Producto aprobado y agregado al catálogo con stock cero. Ahora puedes aprobar las unidades recibidas.');
     }
 
-    public function approveQuantity(Request $request, SupplierDeliveryStatusSynchronizer $statusSynchronizer, SupplierDelivery $delivery, SupplierDeliveryItem $item): RedirectResponse
+    public function approveQuantity(Request $request, SupplierDeliveryQuantityApprover $quantityApprover, SupplierDelivery $delivery, SupplierDeliveryItem $item): RedirectResponse
     {
         abort_unless((int) $item->supplier_delivery_id === (int) $delivery->id, 404);
 
@@ -438,129 +438,15 @@ class SupplierDeliveryController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        DB::transaction(function () use ($delivery, $item, $data, $statusSynchronizer): void {
-            $locked = SupplierDeliveryItem::query()
-                ->whereKey($item->id)
-                ->where('supplier_delivery_id', $delivery->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if ($locked->product_id === null || $locked->proposal_status === 'pending') {
-                throw ValidationException::withMessages([
-                    'quantity' => 'Primero debes aprobar la propuesta de producto y vincularla al catálogo.',
-                ]);
-            }
-
-            if (! in_array($locked->status, ['pending', 'partially_approved'], true)) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'Esta línea no está disponible para aprobación.',
-                ]);
-            }
-
-            $quantity = (int) $data['quantity'];
-            $pending = $locked->quantityPending();
-
-            if ($quantity > $pending) {
-                throw ValidationException::withMessages([
-                    'quantity' => "Solo quedan {$pending} unidades pendientes de aprobación.",
-                ]);
-            }
-
-            $product = Product::query()->whereKey($locked->product_id)->lockForUpdate()->firstOrFail();
-            $stockBefore = (int) $product->stock;
-
-            if ($stockBefore > 1000000 - $quantity) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'La aprobación superaría el límite máximo de existencias del producto.',
-                ]);
-            }
-
-            $newApproved = (int) $locked->quantity_approved + $quantity;
-            $newPending = $pending - $quantity;
-            $nextStatus = $newPending > 0
-                ? 'partially_approved'
-                : ((int) $locked->quantity_closed_missing > 0 ? 'closed' : 'approved');
-
-            $updated = DB::table('supplier_delivery_items')
-                ->where('id', $locked->id)
-                ->where('supplier_delivery_id', $delivery->id)
-                ->where('status', $locked->status)
-                ->where('product_id', $locked->product_id)
-                ->where('proposal_status', $locked->proposal_status)
-                ->where('quantity_delivered', $locked->quantity_delivered)
-                ->where('quantity_approved', $locked->quantity_approved)
-                ->where('quantity_closed_missing', $locked->quantity_closed_missing)
-                ->whereRaw(
-                    "quantity_approved + ? + quantity_closed_missing + COALESCE((SELECT SUM(quantity_delivered) FROM supplier_delivery_items AS complements WHERE complements.complements_item_id = supplier_delivery_items.id AND complements.status <> 'returned'), 0) <= quantity_delivered",
-                    [$quantity]
-                )
-                ->update([
-                    'quantity_approved' => $newApproved,
-                    'status' => $nextStatus,
-                    'updated_at' => now(),
-                ]);
-
-            if ($updated !== 1) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'La línea cambió mientras se procesaba. Actualiza la página e inténtalo nuevamente.',
-                ]);
-            }
-
-            $unitCost = number_format((float) $locked->unit_cost, 2, '.', '');
-            $oldCost = number_format((float) $product->buy_price, 2, '.', '');
-            $stockUpdated = DB::table('products')
-                ->where('id', $product->id)
-                ->where('stock', $stockBefore)
-                ->where('stock', '<=', 1000000 - $quantity)
-                ->increment('stock', $quantity, [
-                    'buy_price' => $unitCost,
-                    'updated_at' => now(),
-                ]);
-
-            if ($stockUpdated !== 1) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'El stock cambió durante la aprobación. Actualiza la página e inténtalo nuevamente.',
-                ]);
-            }
-
-            $movement = new InventoryMovement([
-                'product_id' => $product->id,
-                'type' => 'entry',
-                'quantity' => $quantity,
-                'stock_before' => $stockBefore,
-                'stock_after' => $stockBefore + $quantity,
-                'notes' => 'Aprobación de entrega de proveedor #'.$delivery->id
-                    .($delivery->reference ? ' · '.$delivery->reference : ''),
-                'created_by' => $this->currentActor(),
-            ]);
-
-            if (! $movement->save()) {
-                throw new RuntimeException('No se pudo registrar el movimiento de la entrega aprobada.');
-            }
-
-            if ($oldCost !== $unitCost) {
-                ProductAudit::create([
-                    'product_id' => $product->id,
-                    'sku' => $product->sku,
-                    'product_name' => $product->name,
-                    'action' => 'updated',
-                    'changes' => ['buy_price' => ['old' => $oldCost, 'new' => $unitCost]],
-                    'changed_by' => $this->currentActor(),
-                ]);
-            }
-
-            $locked->refresh();
-            $this->recordEvent(
-                $delivery,
-                $locked,
-                'quantity_approved',
-                $quantity,
-                trim((string) ($data['notes'] ?? '')) ?: 'Unidades aprobadas por el administrador.',
-                ['quantity_approved' => $newApproved - $quantity, 'quantity_pending' => $pending, 'stock_before' => $stockBefore],
-                ['quantity_approved' => $newApproved, 'quantity_pending' => $newPending, 'stock_after' => $stockBefore + $quantity]
-            );
-            $statusSynchronizer->sync($delivery);
-        });
+        $quantityApprover->approve(
+            delivery: $delivery,
+            item: $item,
+            quantity: (int) $data['quantity'],
+            notes: $data['notes'] ?? null,
+            actorUserId: session('inventory_user_id') ?: null,
+            actorName: $this->currentActor(),
+            actorRole: (string) session('inventory_role', 'admin'),
+        );
 
         return back()->with('status', 'Unidades aprobadas. El stock y el historial de movimientos se actualizaron.');
     }
