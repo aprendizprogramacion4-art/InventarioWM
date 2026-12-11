@@ -10,8 +10,8 @@ use App\Models\Supplier;
 use App\Models\SupplierDelivery;
 use App\Models\SupplierDeliveryItem;
 use App\Services\SupplierDeliveryAdminReportService;
-use App\Services\SupplierDeliveryStatusSynchronizer;
 use App\Services\SupplierDeliveryEventRecorder;
+use App\Services\SupplierDeliveryStatusSynchronizer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -27,8 +27,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class SupplierDeliveryController extends Controller
 {
     public function __construct(
-        private readonly SupplierDeliveryEventRecorder $eventRecorder
-    ) {}
+        private readonly SupplierDeliveryEventRecorder $eventRecorder,
+    ) {
+    }
+
     public function index(): View
     {
         $supplier = $this->currentSupplier();
