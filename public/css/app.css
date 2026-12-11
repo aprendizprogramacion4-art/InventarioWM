@@ -1235,7 +1235,6 @@ body.app-shell .product-form-grid > .button {
 
 .product-form-grid .product-form-field > input,
 .product-form-grid .product-form-field > select {
-    display: block;
     width: 100%;
     min-width: 0;
     height: 46px;
@@ -1306,7 +1305,6 @@ body.app-shell .panel-create .product-form-grid > .product-form-field > label {
 
 body.app-shell .panel-create .product-form-grid > .product-form-field > input,
 body.app-shell .panel-create .product-form-grid > .product-form-field > select {
-    display: block;
     width: 100%;
     height: 46px;
     min-height: 46px;

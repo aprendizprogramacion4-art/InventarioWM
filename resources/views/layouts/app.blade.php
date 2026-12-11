@@ -10,8 +10,8 @@
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite('resources/css/app.css')
     @else
-        <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-        <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=3">
+        <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
+        <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=4">
     @endif
 </head>
 @php

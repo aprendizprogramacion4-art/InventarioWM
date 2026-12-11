@@ -253,48 +253,7 @@ body.app-shell {
 }
 
 .workspace-theme label { font-size: .875rem; font-weight: 650; }
-.workspace-theme select { min-width: 7.25rem; width: auto; color-scheme: inherit; }
-
-/* Native menus use the browser's text and surface colors together. */
-body:is(.app-shell,.auth-shell) .workspace-theme option {
-    color: CanvasText;
-    background-color: Canvas;
-}
-
-@supports (appearance: base-select) and selector(::picker(select)) {
-    .workspace-theme select,
-    .workspace-theme select::picker(select) {
-        appearance: base-select;
-    }
-
-    .workspace-theme select::picker(select) {
-        margin-block: .25rem;
-        padding: .22rem;
-        border: 1px solid var(--wm-control-border);
-        border-radius: .5rem;
-        color: var(--ui-text);
-        background: var(--ui-surface);
-        box-shadow: var(--wm-shadow);
-    }
-
-    body:is(.app-shell,.auth-shell) .workspace-theme option {
-        min-height: 2.5rem;
-        padding: .4rem .55rem;
-        border-radius: .32rem;
-        color: var(--ui-text);
-        background: var(--ui-surface);
-    }
-
-    body:is(.app-shell,.auth-shell) .workspace-theme option:checked {
-        background: var(--ui-accent-soft);
-    }
-
-    body:is(.app-shell,.auth-shell) .workspace-theme option:hover {
-        background: var(--ui-surface-hover);
-    }
-
-    .workspace-theme option:focus-visible { outline-offset: -3px; }
-}
+.workspace-theme select { min-width: 7.25rem; width: auto; }
 
 .workspace-main {
     width: 100%;
@@ -555,7 +514,6 @@ body.app-shell :is(.stat-content > span,.stock-note p,.stock-note > span) { colo
 body.app-shell :is(.purchase-pending-summary > div,.stat-warning.has-alert) { border-color: var(--ui-warning-border); background: var(--ui-warning-bg); }
 body.app-shell :is(.purchase-pending-summary strong,.stat-warning.has-alert .stat-content strong) { color: var(--ui-warning); }
 body.app-shell :is(.purchase-analytics-summary,.purchase-pending-summary,.replenishment-summary) span { font: 600 .86rem/1.4 var(--wm-font); text-transform: none; letter-spacing: 0; }
-body.app-shell select option { color: var(--ui-text); background: var(--ui-surface); }
 body.app-shell :is(.stat-symbol,.panel-heading-icon,.category-label) { color: var(--ui-accent); background: var(--ui-accent-soft); }
 
 body:is(.app-shell,.auth-shell) label { color: var(--ui-text-soft); }
@@ -565,6 +523,7 @@ body .wm-field .field-error { color: var(--ui-danger); font-size: .86rem; }
 body .wm-field .field-required { margin-inline-start: .2em; color: var(--ui-danger); }
 
 body.app-shell :is(input:not([type="hidden"]),select,textarea), body.auth-shell :is(.wm-control,.workspace-theme select) {
+    color-scheme: inherit;
     min-height: 2.8rem;
     max-width: 100%;
     padding: .55rem .7rem;
@@ -581,6 +540,53 @@ body .wm-control::placeholder { color: var(--ui-muted); }
 body .wm-control[aria-invalid=true] { border-color: var(--ui-danger); }
 body.app-shell :is(input:not([type="hidden"]),select,textarea):focus, body.auth-shell :is(.wm-control,.workspace-theme select):focus { background: var(--ui-surface); border-color: var(--wm-focus); }
 body.app-shell :is(input,textarea)::placeholder { color: var(--ui-muted); }
+
+/* Keep native popup foreground and background in the page's color scheme. */
+body:is(.app-shell,.auth-shell) select option {
+    color: CanvasText;
+    -webkit-text-fill-color: currentColor;
+    background-color: Canvas;
+}
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+    body:is(.app-shell,.auth-shell) select:not([multiple],[size]),
+    body:is(.app-shell,.auth-shell) select:not([multiple],[size])::picker(select) {
+        appearance: base-select;
+    }
+
+    body:is(.app-shell,.auth-shell) select:not([multiple],[size])::picker(select) {
+        max-inline-size: calc(100vw - 1rem);
+        margin-block: .25rem;
+        padding: .22rem;
+        border: 1px solid var(--wm-control-border);
+        border-radius: .5rem;
+        color: var(--ui-text);
+        background: var(--ui-surface);
+        box-shadow: var(--wm-shadow);
+    }
+
+    body:is(.app-shell,.auth-shell) select:not([multiple],[size]) option {
+        min-height: 2.5rem;
+        padding: .4rem .55rem;
+        border-radius: .32rem;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        color: var(--ui-text);
+        background: var(--ui-surface);
+    }
+
+    body:is(.app-shell,.auth-shell) select:not([multiple],[size]) option:checked {
+        background: var(--ui-accent-soft);
+    }
+
+    body:is(.app-shell,.auth-shell) select:not([multiple],[size]) option:hover {
+        background: var(--ui-surface-hover);
+    }
+
+    body:is(.app-shell,.auth-shell) select:not([multiple],[size]) option:focus-visible {
+        outline-offset: -3px;
+    }
+}
 
 body.app-shell .table-scroll { max-width: 100%; overflow-x: auto; border-color: var(--ui-border); background: var(--ui-surface); scrollbar-color: var(--wm-control-border) var(--ui-surface-soft); }
 body.app-shell .table-scroll table { color: var(--ui-text); }
