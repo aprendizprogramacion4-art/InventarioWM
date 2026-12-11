@@ -18,9 +18,9 @@
     </div>
     <div class="inventory-intro-actions">
         @if ($canManageCatalog)
-            <a class="button inventory-primary" href="#nuevo-producto"><span aria-hidden="true">+</span> Nuevo producto</a>
+            <a class="button button-dark" href="#nuevo-producto"><span aria-hidden="true">+</span> Nuevo producto</a>
         @endif
-        <a class="button inventory-secondary" href="#registrar-movimiento"><span aria-hidden="true">↕</span> Registrar movimiento</a>
+        <a class="button button-outline" href="#registrar-movimiento"><span aria-hidden="true">↕</span> Registrar movimiento</a>
     </div>
 </section>
 
