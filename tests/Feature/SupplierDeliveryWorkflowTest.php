@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductAudit;
 use App\Models\Supplier;
 use App\Models\SupplierDelivery;
 use App\Models\SupplierDeliveryEvent;
@@ -415,6 +416,7 @@ class SupplierDeliveryWorkflowTest extends TestCase
         $this->assertSame(2, $approved->quantityPending());
         $this->assertSame('partially_approved', $approved->status);
         $this->assertSame(23, $product->fresh()->stock);
+        $this->assertSame('2400.00', (string) $product->fresh()->buy_price);
         $this->assertDatabaseHas('inventory_movements', [
             'product_id' => $product->id,
             'type' => 'entry',
@@ -422,6 +424,16 @@ class SupplierDeliveryWorkflowTest extends TestCase
             'stock_before' => 5,
             'stock_after' => 23,
         ]);
+
+        $costAudit = ProductAudit::query()
+            ->where('product_id', $product->id)
+            ->where('action', 'updated')
+            ->firstOrFail();
+
+        $this->assertSame([
+            'buy_price' => ['old' => '2000.00', 'new' => '2400.00'],
+        ], $costAudit->changes);
+        $this->assertSame('admin', $costAudit->changed_by);
 
         $approvalEvent = SupplierDeliveryEvent::query()
             ->where('supplier_delivery_item_id', $item->id)
