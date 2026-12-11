@@ -39,7 +39,7 @@
                     <p class="mt-3 text-xs text-wm-muted">Esta línea complementa la entrega anterior #{{ $item->complements_item_id }}.</p>
                 @endif
                 @if ($item->return_notes)
-                    <div class="mt-4 rounded-lg border border-amber-500/20 bg-amber-950/20 p-3 text-sm text-amber-100">
+                    <div class="mt-4 rounded-lg border warning-note p-3 text-sm">
                         <strong>Observaciones del administrador:</strong> {{ $item->return_notes }}
                     </div>
                 @endif

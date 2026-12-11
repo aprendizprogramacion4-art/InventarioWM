@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "inventariowm/inventario-wm",
     "type": "project",
-    "description": "Sistema de inventario para una tienda pequeña, construido con Laravel.",
+    "description": "Sistema de inventario para negocios de distintos sectores, construido con Laravel.",
     "keywords": [
         "laravel",
         "inventario",

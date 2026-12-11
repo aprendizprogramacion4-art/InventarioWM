@@ -1,11 +1,11 @@
 # Inventario WM
 
-Sistema web para gestionar el inventario, los movimientos de stock, los conteos físicos, las compras y las entregas de proveedores de una tienda. La aplicación está construida con Laravel y SQLite y puede ejecutarse en Windows, Linux, macOS y GitHub Codespaces.
+Sistema web de inventario para negocios de venta, distribución, fabricación y servicios. Puedes controlar productos de venta y artículos de uso interno, como materiales o equipos, con categorías propias. Registra entradas y salidas, realiza conteos y, cuando tu operación lo requiera, gestiona compras y entregas de proveedores. La aplicación está construida con Laravel y SQLite y puede ejecutarse en Windows, Linux, macOS y GitHub Codespaces.
 
 ## Funcionalidades principales
 
 - **Acceso y usuarios:** inicio de sesión, perfiles de administrador y empleado, control de permisos y administración de cuentas.
-- **Catálogo:** productos con SKU único, categorías, proveedores y búsqueda por nombre, SKU o filtros.
+- **Catálogo:** productos con código (SKU) único, categorías propias, proveedores y búsqueda. El costo y el precio de venta son opcionales. Los importes en blanco se registran como cero para los informes.
 - **Inventario:** entradas, salidas, saldos, historial de movimientos y alertas de stock bajo.
 - **Conteo físico:** registro de cantidades encontradas y revisión administrativa antes de aplicar diferencias al inventario.
 - **Auditoría:** historial de cambios de las fichas de productos, con responsable y valores modificados.
@@ -138,3 +138,5 @@ Cada equipo debe instalar sus dependencias y configurar su propio `.env`. Si nec
 ## Seguridad
 
 El archivo `.env.example` contiene valores de referencia, no credenciales de producción. No publiques contraseñas, hashes, claves de aplicación, bases de datos ni respaldos. Antes de desplegar en Internet configura el entorno de producción, desactiva `APP_DEBUG`, habilita HTTPS y revisa las cuentas y permisos.
+
+Fotografía de la pantalla de acceso publicada en Unsplash. [Imagen original](https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d)

@@ -2,7 +2,7 @@
 @section('title', 'Compras | Inventario WM')
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-    <div><p class="eyebrow">Abastecimiento / Proveedores</p><h1>Órdenes de compra</h1><p class="muted text-wm-muted">Controla los pedidos y registra la mercancía cuando llegue a tu tienda.</p></div>
+    <div><p class="eyebrow">Abastecimiento / Proveedores</p><h1>Órdenes de compra</h1><p class="muted text-wm-muted">Consulta los pedidos y registra los artículos a medida que los recibas.</p></div>
     <a class="button button-orange wm-action" href="{{ route('purchases.create') }}">＋ Nueva compra</a>
 </section>
 <section class="panel filter-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">

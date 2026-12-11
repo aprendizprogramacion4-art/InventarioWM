@@ -2,7 +2,7 @@
 @section('title', 'Proveedores | Inventario WM')
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-    <div><p class="eyebrow">Administración / Catálogo</p><h1>Proveedores</h1><p class="muted text-wm-muted">Centraliza los datos de contacto de quienes abastecen tu tienda.</p></div>
+    <div><p class="eyebrow">Administración / Catálogo</p><h1>Proveedores</h1><p class="muted text-wm-muted">Organiza los datos de contacto de las personas y empresas que te abastecen.</p></div>
     <x-wm.button href="{{ route('dashboard') }}" variant="outline">Volver al inventario</x-wm.button>
 </section>
 

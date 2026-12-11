@@ -135,10 +135,12 @@ class ProductController extends Controller
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
             'stock' => ['required', 'integer', 'min:0', 'max:1000000'],
             'minimum_stock' => ['required', 'integer', 'min:0', 'max:1000000'],
-            'buy_price' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
-            'sale_price' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
+            'buy_price' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
+            'sale_price' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
         ]);
         $data['category'] = Category::findOrFail($data['category_id'])->name;
+        $data['buy_price'] ??= 0;
+        $data['sale_price'] ??= 0;
 
         $sku = DB::transaction(function () use ($data): string {
             $product = new Product($data);
@@ -197,10 +199,16 @@ class ProductController extends Controller
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
             'minimum_stock' => ['required', 'integer', 'min:0', 'max:1000000'],
-            'buy_price' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
-            'sale_price' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
+            'buy_price' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
+            'sale_price' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
         ]);
         $data['category'] = Category::findOrFail($data['category_id'])->name;
+
+        foreach (['buy_price', 'sale_price'] as $price) {
+            if (array_key_exists($price, $data)) {
+                $data[$price] ??= 0;
+            }
+        }
 
         DB::transaction(function () use ($product, $data): void {
             $lockedProduct = Product::query()
