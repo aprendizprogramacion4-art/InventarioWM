@@ -11,6 +11,7 @@ use App\Models\SupplierDelivery;
 use App\Models\SupplierDeliveryEvent;
 use App\Models\SupplierDeliveryItem;
 use App\Services\SupplierDeliveryAdminReportService;
+use App\Services\SupplierDeliveryStatusSynchronizer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -175,7 +176,7 @@ class SupplierDeliveryController extends Controller
         return view('supplier-portal.show', ['delivery' => $delivery]);
     }
 
-    public function resubmit(Request $request, SupplierDelivery $delivery, SupplierDeliveryItem $item): RedirectResponse
+    public function resubmit(Request $request, SupplierDeliveryStatusSynchronizer $statusSynchronizer, SupplierDelivery $delivery, SupplierDeliveryItem $item): RedirectResponse
     {
         $this->assertSupplierOwns($delivery);
         abort_unless((int) $item->supplier_delivery_id === (int) $delivery->id, 404);
@@ -184,7 +185,7 @@ class SupplierDeliveryController extends Controller
         $data = $this->validatedLine($request);
         $supplier = $this->currentSupplier();
 
-        DB::transaction(function () use ($delivery, $item, $data, $supplier): void {
+        DB::transaction(function () use ($delivery, $item, $data, $supplier, $statusSynchronizer): void {
             $locked = SupplierDeliveryItem::query()
                 ->whereKey($item->id)
                 ->where('supplier_delivery_id', $delivery->id)
@@ -262,7 +263,7 @@ class SupplierDeliveryController extends Controller
             );
 
             $delivery->forceFill(['submitted_at' => now()])->save();
-            $this->syncDeliveryStatus($delivery);
+            $statusSynchronizer->sync($delivery);
         });
 
         return redirect()->route('supplier.deliveries.show', $delivery)
@@ -421,7 +422,7 @@ class SupplierDeliveryController extends Controller
         return back()->with('status', 'Producto aprobado y agregado al catálogo con stock cero. Ahora puedes aprobar las unidades recibidas.');
     }
 
-    public function approveQuantity(Request $request, SupplierDelivery $delivery, SupplierDeliveryItem $item): RedirectResponse
+    public function approveQuantity(Request $request, SupplierDeliveryStatusSynchronizer $statusSynchronizer, SupplierDelivery $delivery, SupplierDeliveryItem $item): RedirectResponse
     {
         abort_unless((int) $item->supplier_delivery_id === (int) $delivery->id, 404);
 
@@ -430,7 +431,7 @@ class SupplierDeliveryController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        DB::transaction(function () use ($delivery, $item, $data): void {
+        DB::transaction(function () use ($delivery, $item, $data, $statusSynchronizer): void {
             $locked = SupplierDeliveryItem::query()
                 ->whereKey($item->id)
                 ->where('supplier_delivery_id', $delivery->id)
@@ -551,13 +552,13 @@ class SupplierDeliveryController extends Controller
                 ['quantity_approved' => $newApproved - $quantity, 'quantity_pending' => $pending, 'stock_before' => $stockBefore],
                 ['quantity_approved' => $newApproved, 'quantity_pending' => $newPending, 'stock_after' => $stockBefore + $quantity]
             );
-            $this->syncDeliveryStatus($delivery);
+            $statusSynchronizer->sync($delivery);
         });
 
         return back()->with('status', 'Unidades aprobadas. El stock y el historial de movimientos se actualizaron.');
     }
 
-    public function returnItem(Request $request, SupplierDelivery $delivery, SupplierDeliveryItem $item): RedirectResponse
+    public function returnItem(Request $request, SupplierDeliveryStatusSynchronizer $statusSynchronizer, SupplierDelivery $delivery, SupplierDeliveryItem $item): RedirectResponse
     {
         abort_unless((int) $item->supplier_delivery_id === (int) $delivery->id, 404);
 
@@ -565,7 +566,7 @@ class SupplierDeliveryController extends Controller
             'notes' => ['required', 'string', 'min:3', 'max:500'],
         ]);
 
-        DB::transaction(function () use ($delivery, $item, $data): void {
+        DB::transaction(function () use ($delivery, $item, $data, $statusSynchronizer): void {
             $locked = SupplierDeliveryItem::query()
                 ->whereKey($item->id)
                 ->where('supplier_delivery_id', $delivery->id)
@@ -620,13 +621,13 @@ class SupplierDeliveryController extends Controller
                 $before,
                 $this->itemSnapshot($locked)
             );
-            $this->syncDeliveryStatus($delivery);
+            $statusSynchronizer->sync($delivery);
         });
 
         return back()->with('status', 'La línea fue devuelta al proveedor con observaciones. No se modificó el stock.');
     }
 
-    public function closeMissing(Request $request, SupplierDelivery $delivery, SupplierDeliveryItem $item): RedirectResponse
+    public function closeMissing(Request $request, SupplierDeliveryStatusSynchronizer $statusSynchronizer, SupplierDelivery $delivery, SupplierDeliveryItem $item): RedirectResponse
     {
         abort_unless((int) $item->supplier_delivery_id === (int) $delivery->id, 404);
 
@@ -634,7 +635,7 @@ class SupplierDeliveryController extends Controller
             'notes' => ['required', 'string', 'min:3', 'max:500'],
         ]);
 
-        DB::transaction(function () use ($delivery, $item, $data): void {
+        DB::transaction(function () use ($delivery, $item, $data, $statusSynchronizer): void {
             $locked = SupplierDeliveryItem::query()
                 ->whereKey($item->id)
                 ->where('supplier_delivery_id', $delivery->id)
@@ -697,7 +698,7 @@ class SupplierDeliveryController extends Controller
                 $before,
                 $this->itemSnapshot($locked)
             );
-            $this->syncDeliveryStatus($delivery);
+            $statusSynchronizer->sync($delivery);
         });
 
         return back()->with('status', 'Las unidades faltantes se cerraron como no entregadas. El motivo quedó en el historial.');
@@ -889,95 +890,5 @@ class SupplierDeliveryController extends Controller
             'quantity_closed_missing' => (int) $item->quantity_closed_missing,
             'status' => $item->status,
         ];
-    }
-
-    private function syncDeliveryStatus(SupplierDelivery $delivery): void
-    {
-        $delivery->load([
-            'items:id,supplier_delivery_id,complements_item_id',
-        ]);
-
-        $parentIds = $delivery->items
-            ->pluck('complements_item_id')
-            ->filter()
-            ->unique()
-            ->values();
-
-        $affectedDeliveryIds = collect([$delivery->id]);
-
-        if ($parentIds->isNotEmpty()) {
-            // Resolve every distinct parent in one query. The previous loop
-            // reloaded the same parent and its complementary items for each line.
-            $parents = SupplierDeliveryItem::query()
-                ->whereIn('id', $parentIds)
-                ->withSum([
-                    'complementaryItems as active_complementary_approved_units' => fn ($query) => $query
-                        ->where('status', '<>', 'returned'),
-                ], 'quantity_approved')
-                ->withSum([
-                    'complementaryItems as active_complementary_closed_units' => fn ($query) => $query
-                        ->where('status', '<>', 'returned'),
-                ], 'quantity_closed_missing')
-                ->get([
-                    'id',
-                    'supplier_delivery_id',
-                    'quantity_delivered',
-                    'quantity_approved',
-                    'quantity_closed_missing',
-                ]);
-
-            foreach ($parents as $parent) {
-                $accepted = (int) $parent->quantity_approved
-                    + (int) $parent->active_complementary_approved_units;
-                $closed = (int) $parent->quantity_closed_missing
-                    + (int) $parent->active_complementary_closed_units;
-
-                $parentStatus = $accepted + $closed >= (int) $parent->quantity_delivered
-                    ? ($closed > 0 ? 'closed' : 'approved')
-                    : ($accepted > 0 ? 'partially_approved' : 'pending');
-
-                $parent->forceFill(['status' => $parentStatus])->save();
-                $affectedDeliveryIds->push($parent->supplier_delivery_id);
-            }
-        }
-
-        $deliveryIds = $affectedDeliveryIds->unique()->values();
-
-        // Aggregate all line states together instead of issuing one status
-        // query for each affected delivery header.
-        $summaries = DB::table('supplier_delivery_items')
-            ->whereIn('supplier_delivery_id', $deliveryIds)
-            ->select('supplier_delivery_id')
-            ->selectRaw('COUNT(*) AS total_items')
-            ->selectRaw("SUM(CASE WHEN status IN ('approved', 'closed') THEN 1 ELSE 0 END) AS completed_items")
-            ->selectRaw("SUM(CASE WHEN status = 'closed' THEN 1 ELSE 0 END) AS closed_items")
-            ->selectRaw("SUM(CASE WHEN status IN ('approved', 'partially_approved', 'closed') THEN 1 ELSE 0 END) AS started_items")
-            ->selectRaw("SUM(CASE WHEN status = 'returned' THEN 1 ELSE 0 END) AS returned_items")
-            ->groupBy('supplier_delivery_id')
-            ->get()
-            ->keyBy('supplier_delivery_id');
-
-        foreach ($deliveryIds as $deliveryId) {
-            $summary = $summaries->get($deliveryId);
-
-            if ($summary === null) {
-                $status = 'pending';
-            } elseif ((int) $summary->completed_items === (int) $summary->total_items) {
-                $status = (int) $summary->closed_items > 0 ? 'closed' : 'approved';
-            } elseif ((int) $summary->started_items > 0) {
-                $status = 'partially_approved';
-            } elseif ((int) $summary->returned_items === (int) $summary->total_items) {
-                $status = 'returned';
-            } else {
-                $status = 'pending';
-            }
-
-            DB::table('supplier_deliveries')
-                ->where('id', $deliveryId)
-                ->update([
-                    'status' => $status,
-                    'updated_at' => now(),
-                ]);
-        }
     }
 }
