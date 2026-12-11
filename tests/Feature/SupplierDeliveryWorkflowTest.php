@@ -515,6 +515,43 @@ class SupplierDeliveryWorkflowTest extends TestCase
         $this->assertDatabaseCount('supplier_delivery_events', 1);
     }
 
+    public function test_supplier_delivery_missing_quantity_closure_rolls_back_when_status_sync_fails(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor Cierre Atómico']);
+        $user = $this->supplierUser($supplier);
+        $product = $this->product($supplier, stock: 4);
+        [$delivery, $item] = $this->deliveryLine($supplier, $user, $product, 5);
+
+        // The shortage closure and audit event must roll back if status sync fails.
+        DB::unprepared(<<<'SQL'
+            CREATE TRIGGER fail_supplier_delivery_status_update
+            BEFORE UPDATE OF status ON supplier_deliveries
+            FOR EACH ROW
+            BEGIN
+                SELECT RAISE(ABORT, 'Simulated delivery status update failure.');
+            END;
+        SQL);
+
+        $this->asAdmin()
+            ->post(route('supplier-deliveries.items.close-missing', [$delivery, $item]), [
+                'notes' => 'Las unidades pendientes no fueron recibidas.',
+            ])
+            ->assertServerError();
+
+        $this->assertDatabaseHas('supplier_delivery_items', [
+            'id' => $item->id,
+            'quantity_closed_missing' => 0,
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseHas('supplier_deliveries', [
+            'id' => $delivery->id,
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseCount('supplier_delivery_events', 1);
+        $this->assertSame(4, $product->fresh()->stock);
+        $this->assertDatabaseCount('inventory_movements', 0);
+    }
+
     public function test_proposed_product_must_be_approved_before_its_delivered_units_can_increase_stock(): void
     {
         $supplier = Supplier::create(['name' => 'Proveedor Propuestas']);
