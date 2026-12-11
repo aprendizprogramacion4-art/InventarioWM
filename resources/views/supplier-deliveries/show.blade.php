@@ -35,11 +35,11 @@
             <p class="mt-3 text-xs text-wm-muted">Entrega complementaria de la línea #{{ $item->complements_item_id }}.</p>
         @endif
         @if ($item->return_notes)
-            <div class="mt-4 rounded-lg border border-amber-500/20 bg-amber-950/20 p-3 text-sm text-amber-100"><strong>Devolución anterior:</strong> {{ $item->return_notes }}</div>
+            <div class="mt-4 rounded-lg border warning-note p-3 text-sm"><strong>Devolución anterior:</strong> {{ $item->return_notes }}</div>
         @endif
 
         @if ($item->product_id === null && $item->proposal_status === 'pending')
-            <div class="mt-5 rounded-xl border border-amber-500/20 bg-amber-950/10 p-4">
+            <div class="mt-5 rounded-xl border warning-note p-4">
                 <h3 class="mb-2 font-semibold text-wm-text">Aprobar propuesta de producto</h3>
                 <p class="mb-3 text-sm text-wm-muted">Al aprobar, el producto se agregará al catálogo con stock cero. La existencia solo aumentará cuando apruebes las unidades de esta entrega.</p>
                 <form method="POST" action="{{ route('supplier-deliveries.items.approve-product', [$delivery, $item]) }}" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

@@ -10,19 +10,18 @@ class NavigationLayoutTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_administration_navigation_uses_the_same_stacked_layout_as_operations(): void
+    public function test_navigation_groups_operations_and_administration_in_the_same_mobile_menu(): void
     {
         $response = $this->withSession(['admin_authenticated' => true])
             ->get(route('dashboard'));
 
         $response->assertOk()
-            ->assertSee('OPERACIÓN')
-            ->assertSee('ADMINISTRACIÓN');
-
-        $html = $response->getContent();
-
-        $this->assertSame(2, substr_count($html, 'class="nav-group grid gap-2"'));
-        $this->assertSame(2, substr_count($html, 'class="nav-items flex flex-wrap gap-1.5"'));
+            ->assertSee('Operación')
+            ->assertSee('Administración')
+            ->assertSee('id="workspace-navigation"', false)
+            ->assertSee('aria-controls="workspace-navigation"', false)
+            ->assertSee('aria-expanded="false"', false)
+            ->assertSee('aria-current="page"', false);
     }
 
     public function test_employee_dashboard_shows_guidance_for_their_permissions(): void
@@ -48,7 +47,9 @@ class NavigationLayoutTest extends TestCase
             ->assertSee('Consulta los productos')
             ->assertSee('Registra entradas y salidas')
             ->assertSee('Verificar existencias')
-            ->assertDontSee('Registra tus productos');
+            ->assertDontSee('Registra tus productos')
+            ->assertDontSee('Nuevo producto')
+            ->assertDontSee('Órdenes de compra');
     }
 
     public function test_authenticated_layout_has_a_skip_link_and_clear_navigation_labels(): void

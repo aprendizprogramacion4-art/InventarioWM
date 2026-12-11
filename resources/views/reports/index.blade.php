@@ -3,8 +3,8 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
-        <p class="eyebrow">Lectura del negocio / 03</p>
-        <h1>Los números hablan.</h1>
+
+        <h1>Informes de inventario</h1>
         <p class="muted text-wm-muted">Analiza el valor actual de tus existencias, las alertas de stock y la salida de productos durante un periodo.</p>
     </div>
     <a class="button button-orange wm-action" href="{{ route('reports.excel') }}"><span aria-hidden="true">↓</span> Descargar inventario Excel</a>
@@ -380,12 +380,12 @@
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-            <p class="eyebrow">Ritmo de la tienda</p>
+
             <h2>Productos con menor salida</h2>
             <p class="muted section-subtitle text-wm-muted">Los 20 primeros, ordenados desde menos unidades de salida hasta más, según el periodo seleccionado.</p>
         </div>
     </div>
-    <p class="muted report-explainer text-wm-muted">Los productos sin salidas aparecen primero. Esto es una señal para revisar, no una conclusión automática de que el producto no se vende: depende del tiempo analizado y del tipo de negocio. La cobertura se estima con el stock actual y el promedio diario de salidas del periodo; supone que ese ritmo se mantiene y no es una predicción garantizada.</p>
+    <p class="muted report-explainer text-wm-muted">Los productos sin salidas aparecen primero. Revisa si esas unidades se necesitan o si puedes ajustar la próxima reposición. La cobertura se estima con el stock actual y el promedio diario de salidas del periodo; supone que ese ritmo se mantiene y no es una predicción garantizada.</p>
     <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
         <table>
             <thead>

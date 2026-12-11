@@ -90,6 +90,62 @@ class InventoryManagementTest extends TestCase
         $this->assertDatabaseCount('inventory_movements', 0);
     }
 
+    public function test_internal_items_can_be_created_without_prices(): void
+    {
+        $category = Category::create(['name' => 'Equipos']);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('products.store'), [
+                'sku' => 'EQ-001',
+                'name' => 'Taladro de uso interno',
+                'category_id' => $category->id,
+                'stock' => 3,
+                'minimum_stock' => 1,
+                'buy_price' => '',
+            ])
+            ->assertRedirect(route('dashboard'));
+
+        $this->assertDatabaseHas('products', [
+            'sku' => 'EQ-001',
+            'stock' => 3,
+            'buy_price' => 0,
+            'sale_price' => 0,
+        ]);
+    }
+
+    public function test_updating_a_product_can_clear_one_price_without_affecting_the_other(): void
+    {
+        $category = Category::create(['name' => 'Insumos']);
+        $product = Product::create([
+            'sku' => 'INS-001',
+            'name' => 'Papel',
+            'category' => $category->name,
+            'category_id' => $category->id,
+            'stock' => 4,
+            'minimum_stock' => 1,
+            'buy_price' => 3500,
+            'sale_price' => 4500,
+        ]);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->put(route('products.update', $product), [
+                'sku' => $product->sku,
+                'name' => $product->name,
+                'category_id' => $category->id,
+                'minimum_stock' => 1,
+                'sale_price' => '',
+            ])
+            ->assertRedirect(route('dashboard'));
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'stock' => 4,
+            'buy_price' => 3500,
+            'sale_price' => 0,
+        ]);
+        $this->assertDatabaseCount('inventory_movements', 0);
+    }
+
     public function test_product_sku_is_unique_without_case_duplicates(): void
     {
         $category = Category::create(['name' => 'Despensa']);
@@ -172,11 +228,11 @@ class InventoryManagementTest extends TestCase
             ->get(route('dashboard', ['search' => 'La Central']))
             ->assertOk()
             ->assertSee('Distribuciones La Central')
-            ->assertSee('Buscar por nombre, código, categoría o proveedor…')
-            ->assertSee('Código (SKU)')
+            ->assertSee('Nombre, código, categoría o proveedor')
+            ->assertSee('Producto y código')
             ->assertSee('Unidades disponibles')
-            ->assertSee('Compra por unidad')
-            ->assertSee('Venta por unidad');
+            ->assertSee('Costo unitario')
+            ->assertSee('Precio de venta');
     }
 
     public function test_dashboard_does_not_load_the_entire_catalog_for_movement_entry(): void

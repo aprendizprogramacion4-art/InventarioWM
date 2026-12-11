@@ -11,7 +11,7 @@
 </section>
 
 <section class="panel panel-form rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
-    <div class="mb-5 rounded-xl border border-amber-500/20 bg-amber-950/20 p-4 text-sm text-amber-100">
+    <div class="mb-5 rounded-xl border warning-note p-4 text-sm">
         <strong>Importante:</strong> registrar una entrega no modifica las existencias. El stock solo se actualizará cuando el administrador apruebe las unidades recibidas.
     </div>
     <form method="POST" action="{{ route('supplier.deliveries.store') }}" class="form-stack grid gap-5">
