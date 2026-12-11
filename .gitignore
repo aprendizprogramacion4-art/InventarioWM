@@ -23,6 +23,7 @@
 /database/*.sqlite-journal
 /storage/app/private/backups/*.sqlite
 /storage/app/private/backups/*.sqlite-*
+/storage/app/private/test-runs/
 
 # Tests
 /.phpunit.cache/

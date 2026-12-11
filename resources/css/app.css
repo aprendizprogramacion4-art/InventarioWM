@@ -18,8 +18,8 @@
     --color-wm-text: var(--ui-text);
     --color-wm-text-soft: var(--ui-text-soft);
     --color-wm-muted: var(--ui-muted);
-    --color-wm-orange: var(--wm-pine);
-    --color-wm-orange-strong: var(--wm-pine);
+    --color-wm-orange: var(--ui-accent);
+    --color-wm-orange-strong: var(--ui-accent);
     --color-wm-orange-soft: var(--ui-accent-soft);
     --color-wm-success: var(--ui-success);
     --color-wm-warning: var(--ui-warning);

@@ -94,6 +94,8 @@ npm audit --audit-level=high
 
 La configuración de pruebas usa SQLite en memoria. La suite no debe modificar la base de datos local `database/database.sqlite`.
 
+Para probar la aplicación manualmente desde cero, ejecuta `php artisan inventory:test` y abre [http://127.0.0.1:8010](http://127.0.0.1:8010). La terminal muestra el usuario y la contraseña temporal. Cada ejecución crea una base vacía y conserva las pruebas anteriores en carpetas independientes. Para repetir la prueba, detén el servidor con `Ctrl+C` y vuelve a ejecutar el comando. En Codespaces puedes usar `php artisan inventory:test --host=0.0.0.0` y abrir el puerto privado `8010` desde **Ports**.
+
 La integración continua también revisa el estilo PHP en los archivos seleccionados del proyecto, ejecuta las pruebas Feature con PHP 8.4 y 8.5, compila el frontend y audita las dependencias. Consulta [Pruebas y calidad](docs/PRUEBAS_Y_CALIDAD.md) para los comandos y las pruebas por módulo.
 
 ## Estructura del repositorio
