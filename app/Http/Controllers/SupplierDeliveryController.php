@@ -8,10 +8,10 @@ use App\Models\Product;
 use App\Models\ProductAudit;
 use App\Models\Supplier;
 use App\Models\SupplierDelivery;
-use App\Models\SupplierDeliveryEvent;
 use App\Models\SupplierDeliveryItem;
 use App\Services\SupplierDeliveryAdminReportService;
 use App\Services\SupplierDeliveryStatusSynchronizer;
+use App\Services\SupplierDeliveryEventRecorder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +26,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SupplierDeliveryController extends Controller
 {
+    public function __construct(
+        private readonly SupplierDeliveryEventRecorder $eventRecorder
+    ) {}
     public function index(): View
     {
         $supplier = $this->currentSupplier();
@@ -862,33 +865,22 @@ class SupplierDeliveryController extends Controller
         ?array $before,
         ?array $after
     ): void {
-        SupplierDeliveryEvent::create([
-            'supplier_delivery_id' => $delivery->id,
-            'supplier_delivery_item_id' => $item?->id,
-            'actor_user_id' => session('inventory_user_id') ?: null,
-            'actor_name' => $this->currentActor(),
-            'actor_role' => (string) session('inventory_role', 'admin'),
-            'action' => $action,
-            'quantity' => $quantity,
-            'notes' => $notes,
-            'before_data' => $before,
-            'after_data' => $after,
-            'created_at' => now(),
-        ]);
+        $this->eventRecorder->record(
+            delivery: $delivery,
+            item: $item,
+            action: $action,
+            quantity: $quantity,
+            notes: $notes,
+            before: $before,
+            after: $after,
+            actorUserId: session('inventory_user_id') ?: null,
+            actorName: $this->currentActor(),
+            actorRole: (string) session('inventory_role', 'admin'),
+        );
     }
 
     private function itemSnapshot(SupplierDeliveryItem $item): array
     {
-        return [
-            'product_id' => $item->product_id,
-            'proposed_name' => $item->proposed_name,
-            'proposed_sku' => $item->proposed_sku,
-            'proposed_category' => $item->proposed_category,
-            'proposal_status' => $item->proposal_status,
-            'quantity_delivered' => (int) $item->quantity_delivered,
-            'quantity_approved' => (int) $item->quantity_approved,
-            'quantity_closed_missing' => (int) $item->quantity_closed_missing,
-            'status' => $item->status,
-        ];
+        return $this->eventRecorder->snapshot($item);
     }
 }
