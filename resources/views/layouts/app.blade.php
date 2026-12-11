@@ -3,15 +3,15 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#163b2f">
+    <meta name="theme-color" content="#47352b">
     <meta name="description" content="Gestiona productos, materiales y existencias de cualquier tipo de negocio con Inventario WM.">
     <title>@yield('title', 'Inventario WM')</title>
     <script src="{{ asset('js/workspace-theme.js') }}?v=1"></script>
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite('resources/css/app.css')
     @else
-        <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
-        <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=4">
+        <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=5">
+        <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=5">
     @endif
 </head>
 @php

@@ -488,7 +488,7 @@ body { background: var(--paper); color: var(--ink); }
 .stat-value { border-top-color: var(--orange); }
 .stat-warning.has-alert { background: #241c18; border-color: #68412d; }
 .stat-warning.has-alert .stat-content strong { color: #ffb17e; }
-.stat-line { background: var(--orange); }
+.stat-line { background: var(--ui-accent, var(--orange)); }
 .section-kicker { color: #9da79f; }
 .section-kicker i { background: #3b433e; }
 .panel-heading h2, .section-heading h2 { color: #f0f2ed; }
@@ -840,7 +840,7 @@ body.app-shell select:focus-visible,
 body.app-shell textarea:focus-visible,
 body.app-shell button:focus-visible,
 body.app-shell a:focus-visible {
-    outline: 2px solid #8fa99a;
+    outline: 2px solid var(--wm-focus, var(--ui-accent));
     outline-offset: 2px;
 }
 
@@ -973,7 +973,8 @@ body.app-shell .actions a {
 }
 
 body.app-shell .actions a:hover {
-    color: #ffc09f;
+    color: var(--ui-accent);
+    text-decoration: underline;
 }
 
 body.app-shell .text-danger {
