@@ -11,7 +11,7 @@
         @vite('resources/css/app.css')
     @else
         <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-        <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=2">
+        <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=3">
     @endif
 </head>
 @php
