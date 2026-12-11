@@ -500,6 +500,7 @@ class SupplierDeliveryWorkflowTest extends TestCase
             'id' => $product->id,
             'stock' => 4,
         ]);
+        $this->assertSame('2000.00', (string) $product->fresh()->buy_price);
         $this->assertDatabaseHas('supplier_delivery_items', [
             'id' => $item->id,
             'quantity_approved' => 0,
