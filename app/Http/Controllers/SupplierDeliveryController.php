@@ -26,9 +26,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SupplierDeliveryController extends Controller
 {
-    public function __construct(
-        private readonly SupplierDeliveryEventRecorder $eventRecorder,
-    ) {
+    private readonly SupplierDeliveryEventRecorder $eventRecorder;
+
+    public function __construct(SupplierDeliveryEventRecorder $eventRecorder)
+    {
+        $this->eventRecorder = $eventRecorder;
     }
 
     public function index(): View
