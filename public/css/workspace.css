@@ -1,29 +1,29 @@
 :root {
     color-scheme: light;
     --wm-font: "Inter", "Segoe UI", system-ui, sans-serif;
-    --wm-sidebar: #47352b;
-    --wm-sidebar-hover: #58453a;
-    --wm-sidebar-active: #634d40;
-    --wm-sidebar-text: #f5ede3;
-    --wm-sidebar-muted: #dbcbbc;
-    --wm-sidebar-border: #b6a08f;
-    --wm-mark: #dec3a9;
-    --wm-primary: #765040;
-    --wm-primary-hover: #604135;
-    --wm-on-primary: #faf3e9;
-    --wm-control-border: #8f7b69;
-    --wm-focus: #7a4d36;
-    --ui-page: #f2ece3;
-    --ui-surface: #faf6ef;
-    --ui-surface-soft: #f1e8dc;
-    --ui-surface-hover: #ece0d2;
-    --ui-surface-striped: #f5efe7;
-    --ui-border: #d8cabe;
-    --ui-text: #33271f;
-    --ui-text-soft: #514238;
-    --ui-muted: #64554a;
-    --ui-accent: #6c4939;
-    --ui-accent-soft: #ede0d3;
+    --wm-sidebar: #1d2b3a;
+    --wm-sidebar-hover: #2c4156;
+    --wm-sidebar-active: #324b63;
+    --wm-sidebar-text: #f2f5f8;
+    --wm-sidebar-muted: #bfcbda;
+    --wm-sidebar-border: #8194a7;
+    --wm-mark: #c1d3e3;
+    --wm-primary: #345b7d;
+    --wm-primary-hover: #284764;
+    --wm-on-primary: #f7fafc;
+    --wm-control-border: #718296;
+    --wm-focus: #315e88;
+    --ui-page: #f0f3f6;
+    --ui-surface: #fafbfd;
+    --ui-surface-soft: #eaf0f5;
+    --ui-surface-hover: #e0e9f1;
+    --ui-surface-striped: #f3f6f9;
+    --ui-border: #ced7e1;
+    --ui-text: #161d26;
+    --ui-text-soft: #364555;
+    --ui-muted: #4f5d6d;
+    --ui-accent: #315a7e;
+    --ui-accent-soft: #e4ecf4;
     --ui-success: #3e5342;
     --ui-success-bg: #e8ede3;
     --ui-success-border: #b7c2b1;
@@ -33,30 +33,30 @@
     --ui-danger: #873b38;
     --ui-danger-bg: #f3e4e0;
     --ui-danger-border: #d9b3ad;
-    --wm-shadow: 0 2px 6px rgb(51 39 31 / 6%);
+    --wm-shadow: 0 2px 6px rgb(22 29 38 / 6%);
 }
 
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --wm-sidebar: #30241e;
-    --wm-sidebar-hover: #43342b;
-    --wm-sidebar-active: #543e34;
-    --wm-primary: #c69f87;
-    --wm-primary-hover: #d6af96;
-    --wm-on-primary: #2a1e19;
-    --wm-control-border: #a18b7b;
-    --wm-focus: #e9c7aa;
-    --ui-page: #211b17;
-    --ui-surface: #2a221d;
-    --ui-surface-soft: #322823;
-    --ui-surface-hover: #40332b;
-    --ui-surface-striped: #2d2520;
-    --ui-border: #57473c;
-    --ui-text: #f0e5d8;
-    --ui-text-soft: #e0d0c2;
-    --ui-muted: #c8b5a6;
-    --ui-accent: #dfbaa2;
-    --ui-accent-soft: #3a2d26;
+    --wm-sidebar: #162030;
+    --wm-sidebar-hover: #233548;
+    --wm-sidebar-active: #2a4056;
+    --wm-primary: #9cbad4;
+    --wm-primary-hover: #b4cbe0;
+    --wm-on-primary: #141f2d;
+    --wm-control-border: #8297ad;
+    --wm-focus: #b8d3ed;
+    --ui-page: #12171e;
+    --ui-surface: #1a222d;
+    --ui-surface-soft: #222d3a;
+    --ui-surface-hover: #2e3c4d;
+    --ui-surface-striped: #1e2733;
+    --ui-border: #39495a;
+    --ui-text: #edf2f7;
+    --ui-text-soft: #d5e0eb;
+    --ui-muted: #b2c0cf;
+    --ui-accent: #aac4de;
+    --ui-accent-soft: #25394d;
     --ui-success: #c5d6c7;
     --ui-success-bg: #293a32;
     --ui-success-border: #5f7565;
@@ -282,10 +282,10 @@ body.app-shell {
 .test-instance {
     margin: 0 0 1rem;
     padding: .65rem .85rem;
-    border: 1px solid var(--ui-warning-border);
+    border: 1px solid var(--ui-border);
     border-radius: .5rem;
-    color: var(--ui-warning);
-    background: var(--ui-warning-bg);
+    color: var(--ui-accent);
+    background: var(--ui-accent-soft);
     font-size: .875rem;
 }
 
@@ -443,7 +443,7 @@ body.app-shell .inventory-intro h1 {
     min-height: 0;
     object-fit: cover;
     object-position: 52% 55%;
-    filter: saturate(.62);
+    filter: grayscale(1);
 }
 
 .public-feature-copy { padding: clamp(1.2rem, 3.1vw, 2.6rem); }
