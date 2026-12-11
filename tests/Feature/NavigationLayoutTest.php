@@ -72,4 +72,15 @@ class NavigationLayoutTest extends TestCase
         $this->assertStringContainsString('href="#main-content"', $html);
         $this->assertMatchesRegularExpression('/<main id="main-content" tabindex="-1"/', $html);
     }
+
+    public function test_theme_picker_is_available_before_and_after_signing_in(): void
+    {
+        foreach ([$this->get(route('login')), $this->withSession(['admin_authenticated' => true])->get(route('dashboard'))] as $response) {
+            $response->assertOk()
+                ->assertSee('for="workspace-theme"', false)
+                ->assertSee('<option value="system">Sistema</option>', false)
+                ->assertSee('<option value="light">Claro</option>', false)
+                ->assertSee('<option value="dark">Oscuro</option>', false);
+        }
+    }
 }

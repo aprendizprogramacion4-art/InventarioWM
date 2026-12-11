@@ -3,9 +3,12 @@
 @section('content')
 <div class="public-layout">
     <section class="public-access" aria-labelledby="access-title">
-        <div class="workspace-brand public-brand">
-            <span class="workspace-logo" aria-hidden="true">W</span>
-            <span>Inventario <strong>WM</strong></span>
+        <div class="public-access-head">
+            <div class="workspace-brand public-brand">
+                <span class="workspace-logo" aria-hidden="true">W</span>
+                <span>Inventario <strong>WM</strong></span>
+            </div>
+            <x-wm.theme-picker />
         </div>
 
         <div class="public-form">

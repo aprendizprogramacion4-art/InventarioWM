@@ -6,11 +6,12 @@
     <meta name="theme-color" content="#163b2f">
     <meta name="description" content="Gestiona productos, materiales y existencias de cualquier tipo de negocio con Inventario WM.">
     <title>@yield('title', 'Inventario WM')</title>
+    <script src="{{ asset('js/workspace-theme.js') }}?v=1"></script>
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite('resources/css/app.css')
     @else
         <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-        <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=1">
+        <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=2">
     @endif
 </head>
 @php
@@ -18,6 +19,7 @@
     $supplier = session('inventory_role') === 'supplier';
     $admin = session('inventory_role') === 'admin' || session('admin_authenticated');
     $home = $supplier ? 'supplier.dashboard' : 'dashboard';
+    $username = session('inventory_username', 'Administrador');
 @endphp
 <body class="{{ $signedIn ? 'app-shell' : 'auth-shell' }}">
     <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
@@ -73,18 +75,24 @@
             </nav>
         </header>
         <div class="workspace-account">
-            <div class="workspace-account-user">
-                <span class="workspace-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(session('inventory_username', 'Administrador'), 0, 1)) }}</span>
-                <span>{{ session('inventory_username', 'Administrador') }}</span>
+            <x-wm.theme-picker />
+            <div class="workspace-session">
+                <div class="workspace-account-user">
+                    <span class="workspace-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($username, 0, 1)) }}</span>
+                    <span class="workspace-username" title="{{ $username }}">{{ $username }}</span>
+                </div>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button class="button button-outline" type="submit">Cerrar sesión</button>
+                </form>
             </div>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button class="button button-outline" type="submit">Cerrar sesión</button>
-            </form>
         </div>
     @endif
 
     <main id="main-content" tabindex="-1" class="{{ $signedIn ? 'workspace-main' : 'public-main' }}">
+        @env('inventory-test')
+            <p class="test-instance"><strong>Entorno de pruebas</strong> · Los cambios se guardan en una base de datos independiente.</p>
+        @endenv
         @if (session('status'))
             <div class="notice" role="status"><span class="notice-mark" aria-hidden="true">✓</span><span>{{ session('status') }}</span></div>
         @endif
