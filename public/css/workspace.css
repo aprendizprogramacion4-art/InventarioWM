@@ -253,7 +253,48 @@ body.app-shell {
 }
 
 .workspace-theme label { font-size: .875rem; font-weight: 650; }
-.workspace-theme select { min-width: 7.25rem; width: auto; }
+.workspace-theme select { min-width: 7.25rem; width: auto; color-scheme: inherit; }
+
+/* Native menus use the browser's text and surface colors together. */
+body:is(.app-shell,.auth-shell) .workspace-theme option {
+    color: CanvasText;
+    background-color: Canvas;
+}
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+    .workspace-theme select,
+    .workspace-theme select::picker(select) {
+        appearance: base-select;
+    }
+
+    .workspace-theme select::picker(select) {
+        margin-block: .25rem;
+        padding: .22rem;
+        border: 1px solid var(--wm-control-border);
+        border-radius: .5rem;
+        color: var(--ui-text);
+        background: var(--ui-surface);
+        box-shadow: var(--wm-shadow);
+    }
+
+    body:is(.app-shell,.auth-shell) .workspace-theme option {
+        min-height: 2.5rem;
+        padding: .4rem .55rem;
+        border-radius: .32rem;
+        color: var(--ui-text);
+        background: var(--ui-surface);
+    }
+
+    body:is(.app-shell,.auth-shell) .workspace-theme option:checked {
+        background: var(--ui-accent-soft);
+    }
+
+    body:is(.app-shell,.auth-shell) .workspace-theme option:hover {
+        background: var(--ui-surface-hover);
+    }
+
+    .workspace-theme option:focus-visible { outline-offset: -3px; }
+}
 
 .workspace-main {
     width: 100%;
