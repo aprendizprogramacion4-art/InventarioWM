@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\InventoryMovement;
 use App\Models\Product;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,30 +17,10 @@ class InventoryMovementController extends Controller
 {
     public function index(Request $request): View
     {
-        $filters = $request->validate([
-            'product_id' => ['nullable', 'integer', 'exists:products,id'],
-            'type' => ['nullable', 'in:entry,exit'],
-            'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date', 'after_or_equal:from'],
-        ]);
+        $filters = $this->validatedFilters($request);
 
-        $movements = InventoryMovement::query()
+        $movements = $this->historyQuery($filters)
             ->with('product:id,name')
-            ->when($filters['product_id'] ?? null, fn ($query, $productId) => $query->where('product_id', $productId))
-            ->when($filters['type'] ?? null, fn ($query, $type) => $query->where('type', $type))
-            // Range comparisons keep the created_at index usable; whereDate()
-            // wraps the column in a SQL function and can prevent index usage.
-            ->when($filters['from'] ?? null, fn ($query, $date) => $query->where(
-                'created_at',
-                '>=',
-                Carbon::parse($date)->startOfDay()
-            ))
-            ->when($filters['to'] ?? null, fn ($query, $date) => $query->where(
-                'created_at',
-                '<=',
-                Carbon::parse($date)->endOfDay()
-            ))
-            ->latest()
             ->paginate(15)
             ->withQueryString();
 
@@ -56,40 +37,20 @@ class InventoryMovementController extends Controller
 
     public function export(Request $request): StreamedResponse
     {
-        $filters = $request->validate([
-            'product_id' => ['nullable', 'integer', 'exists:products,id'],
-            'type' => ['nullable', 'in:entry,exit'],
-            'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date', 'after_or_equal:from'],
-        ]);
-
-        $movements = DB::table('inventory_movements as movements')
-            ->leftJoin('products', 'products.id', '=', 'movements.product_id')
-            ->when($filters['product_id'] ?? null, fn ($query, $productId) => $query->where('movements.product_id', $productId))
-            ->when($filters['type'] ?? null, fn ($query, $type) => $query->where('movements.type', $type))
-            ->when($filters['from'] ?? null, fn ($query, $date) => $query->where(
-                'movements.created_at',
-                '>=',
-                Carbon::parse($date)->startOfDay()
-            ))
-            ->when($filters['to'] ?? null, fn ($query, $date) => $query->where(
-                'movements.created_at',
-                '<=',
-                Carbon::parse($date)->endOfDay()
-            ))
-            ->orderByDesc('movements.created_at')
-            ->orderByDesc('movements.id')
+        $movements = $this->historyQuery($this->validatedFilters($request))
+            ->toBase()
+            ->leftJoin('products', 'products.id', '=', 'inventory_movements.product_id')
             ->select([
-                'movements.created_at',
+                'inventory_movements.created_at',
                 'products.sku',
                 'products.name as product_name',
                 'products.category',
-                'movements.type',
-                'movements.quantity',
-                'movements.stock_before',
-                'movements.stock_after',
-                'movements.notes',
-                'movements.created_by',
+                'inventory_movements.type',
+                'inventory_movements.quantity',
+                'inventory_movements.stock_before',
+                'inventory_movements.stock_after',
+                'inventory_movements.notes',
+                'inventory_movements.created_by',
             ]);
 
         return response()->streamDownload(function () use ($movements): void {
@@ -136,6 +97,36 @@ class InventoryMovementController extends Controller
             'Cache-Control' => 'no-store, no-cache, must-revalidate',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    private function validatedFilters(Request $request): array
+    {
+        return $request->validate([
+            'product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'type' => ['nullable', 'in:entry,exit'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+    }
+
+    private function historyQuery(array $filters): Builder
+    {
+        return InventoryMovement::query()
+            ->when($filters['product_id'] ?? null, fn ($query, $productId) => $query->where('inventory_movements.product_id', $productId))
+            ->when($filters['type'] ?? null, fn ($query, $type) => $query->where('inventory_movements.type', $type))
+            // Range comparisons keep the created_at index usable.
+            ->when($filters['from'] ?? null, fn ($query, $date) => $query->where(
+                'inventory_movements.created_at',
+                '>=',
+                Carbon::parse($date)->startOfDay()
+            ))
+            ->when($filters['to'] ?? null, fn ($query, $date) => $query->where(
+                'inventory_movements.created_at',
+                '<=',
+                Carbon::parse($date)->endOfDay()
+            ))
+            ->orderByDesc('inventory_movements.created_at')
+            ->orderByDesc('inventory_movements.id');
     }
 
     private function safeCsvText(?string $value): string

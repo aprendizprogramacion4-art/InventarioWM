@@ -134,6 +134,42 @@ class MovementHistoryTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
+    public function test_history_and_export_order_movements_with_the_same_timestamp_identically(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 3)->setTime(12, 0));
+        $product = $this->createProduct('Café');
+        $notes = [];
+
+        foreach (range(1, 16) as $number) {
+            $note = sprintf('Movimiento %02d', $number);
+            InventoryMovement::create([
+                'product_id' => $product->id,
+                'type' => 'entry',
+                'quantity' => 1,
+                'notes' => $note,
+            ]);
+            $notes[] = $note;
+        }
+
+        $expectedOrder = array_reverse($notes);
+        $filters = ['product_id' => $product->id, 'type' => 'entry', 'from' => '2026-12-03', 'to' => '2026-12-03'];
+
+        $this->withSession(['admin_authenticated' => true]);
+
+        $this->get(route('movements.index', $filters))
+            ->assertOk()
+            ->assertViewHas('movements', fn ($movements): bool => $movements->getCollection()->pluck('notes')->all() === array_slice($expectedOrder, 0, 15));
+
+        $this->get(route('movements.index', $filters + ['page' => 2]))
+            ->assertOk()
+            ->assertViewHas('movements', fn ($movements): bool => $movements->getCollection()->pluck('notes')->all() === array_slice($expectedOrder, 15));
+
+        $csv = $this->get(route('movements.export', $filters))->assertOk()->streamedContent();
+        preg_match_all('/Movimiento \d{2}/', $csv, $matches);
+
+        $this->assertSame($expectedOrder, $matches[0]);
+    }
+
     public function test_legacy_movements_without_balance_snapshots_remain_readable(): void
     {
         $product = $this->createProduct('Producto histórico');
