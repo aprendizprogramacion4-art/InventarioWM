@@ -11,6 +11,7 @@ use App\Models\SupplierDeliveryItem;
 use App\Services\SupplierDeliveryAdminReportService;
 use App\Services\SupplierDeliveryEventRecorder;
 use App\Services\SupplierDeliveryItemReturner;
+use App\Services\SupplierDeliveryMissingQuantityCloser;
 use App\Services\SupplierDeliveryQuantityApprover;
 use App\Services\SupplierDeliveryStatusSynchronizer;
 use Illuminate\Database\Eloquent\Builder;
@@ -471,7 +472,7 @@ class SupplierDeliveryController extends Controller
         return back()->with('status', 'La línea fue devuelta al proveedor con observaciones. No se modificó el stock.');
     }
 
-    public function closeMissing(Request $request, SupplierDeliveryStatusSynchronizer $statusSynchronizer, SupplierDelivery $delivery, SupplierDeliveryItem $item): RedirectResponse
+    public function closeMissing(Request $request, SupplierDeliveryMissingQuantityCloser $missingQuantityCloser, SupplierDelivery $delivery, SupplierDeliveryItem $item): RedirectResponse
     {
         abort_unless((int) $item->supplier_delivery_id === (int) $delivery->id, 404);
 
@@ -479,71 +480,14 @@ class SupplierDeliveryController extends Controller
             'notes' => ['required', 'string', 'min:3', 'max:500'],
         ]);
 
-        DB::transaction(function () use ($delivery, $item, $data, $statusSynchronizer): void {
-            $locked = SupplierDeliveryItem::query()
-                ->whereKey($item->id)
-                ->where('supplier_delivery_id', $delivery->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            $toClose = $locked->quantityToDeliver();
-
-            if ($toClose < 1 || ! in_array($locked->status, ['pending', 'partially_approved'], true)) {
-                throw ValidationException::withMessages([
-                    'item' => 'No hay unidades faltantes disponibles para cerrar en esta línea.',
-                ]);
-            }
-
-            $before = $this->itemSnapshot($locked);
-            $newClosed = (int) $locked->quantity_closed_missing + $toClose;
-            $newPending = $locked->quantityPending() - $toClose;
-            $nextStatus = $newPending > 0 ? 'partially_approved' : 'closed';
-            $notes = trim($data['notes']);
-
-            // Recompute the outstanding quantity in SQL so a newly approved or
-            // complementary quantity cannot be closed using a stale calculation.
-            $updated = DB::table('supplier_delivery_items')
-                ->where('id', $locked->id)
-                ->where('supplier_delivery_id', $delivery->id)
-                ->where('status', $locked->status)
-                ->where('quantity_delivered', $locked->quantity_delivered)
-                ->where('quantity_approved', $locked->quantity_approved)
-                ->where('quantity_closed_missing', $locked->quantity_closed_missing)
-                ->where('proposal_status', $locked->proposal_status)
-                ->whereRaw(
-                    'quantity_delivered - quantity_approved - quantity_closed_missing
-                        - COALESCE((
-                            SELECT SUM(quantity_delivered)
-                            FROM supplier_delivery_items AS complements
-                            WHERE complements.complements_item_id = supplier_delivery_items.id
-                                AND complements.status <> ?
-                        ), 0) = ?',
-                    ['returned', $toClose]
-                )
-                ->update([
-                    'quantity_closed_missing' => $newClosed,
-                    'status' => $nextStatus,
-                    'updated_at' => now(),
-                ]);
-
-            if ($updated !== 1) {
-                throw ValidationException::withMessages([
-                    'item' => 'La línea cambió mientras se cerraban las unidades faltantes. Actualiza la página e inténtalo nuevamente.',
-                ]);
-            }
-
-            $locked->refresh();
-            $this->recordEvent(
-                $delivery,
-                $locked,
-                'shortage_closed',
-                $toClose,
-                $notes,
-                $before,
-                $this->itemSnapshot($locked)
-            );
-            $statusSynchronizer->sync($delivery);
-        });
+        $missingQuantityCloser->closeMissing(
+            delivery: $delivery,
+            item: $item,
+            notes: $data['notes'],
+            actorUserId: session('inventory_user_id') ?: null,
+            actorName: $this->currentActor(),
+            actorRole: (string) session('inventory_role', 'admin'),
+        );
 
         return back()->with('status', 'Las unidades faltantes se cerraron como no entregadas. El motivo quedó en el historial.');
     }
