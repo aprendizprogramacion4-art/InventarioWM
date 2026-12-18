@@ -1,87 +1,82 @@
-# Arquitectura y módulos de Inventario WM
+# Arquitectura de Inventario WM
 
-## 1. Visión general
+[Documentación](README.md) · [Permisos por perfil](GUIA_DE_USO.md#permisos-por-perfil) · [Pruebas y calidad](PRUEBAS_Y_CALIDAD.md)
 
-Inventario WM es una aplicación Laravel organizada por módulos. Laravel atiende las rutas web, los controladores validan y coordinan las operaciones, los modelos Eloquent representan los datos y SQLite conserva la información. Las vistas Blade presentan la interfaz y Tailwind CSS 4 define el sistema visual.
+La aplicación sirve HTML desde Laravel 13. Los formularios Blade envían solicitudes web con sesión y protección CSRF. Los buscadores de producto consultan rutas que devuelven JSON. Eloquent y el constructor de consultas de Laravel leen y escriben en SQLite.
 
-La aplicación no necesita un servidor MySQL ni Docker. Cada instalación utiliza su propia base SQLite.
+El [prototipo Flask](../legacy/flask/README.md) se conserva como referencia histórica. El punto de entrada web de Laravel es [`public/index.php`](../public/index.php).
 
-## 2. Capas principales
+## Recorrido de una solicitud
 
-| Ubicación | Responsabilidad |
-|---|---|
-| `app/Http/Controllers/` | Recibir solicitudes, validar entradas y coordinar los casos de uso. |
-| `app/Http/Middleware/` | Proteger sesiones, roles y cabeceras de seguridad. |
-| `app/Models/` | Modelos Eloquent, relaciones y reglas del modelo. |
-| `app/Services/` | Servicios reutilizables de lógica de dominio y agregación. |
-| `routes/web.php` | Definir las rutas web y sus middleware. |
-| `routes/console.php` | Definir comandos y tareas programadas. |
-| `resources/views/` | Plantillas Blade y componentes visuales. |
-| `resources/css/` | Entrada de Tailwind CSS y estilos de la interfaz. |
-| `database/migrations/` | Crear y evolucionar el esquema SQLite. |
-| `tests/Feature/` | Verificar el comportamiento de los módulos mediante solicitudes y operaciones de aplicación. |
+```mermaid
+flowchart LR
+    A[Navegador] --> B[Rutas web]
+    B --> C[Sesión y permisos]
+    C --> D[Controlador]
+    D --> E[Servicios de dominio]
+    D --> F[Eloquent y consultas]
+    E --> F
+    F --> G[(SQLite)]
+    D --> H[Blade, JSON o descarga]
+    H --> A
+```
 
-## 3. Módulos funcionales
+1. [`bootstrap/app.php`](../bootstrap/app.php) registra los alias de middleware, las rutas y la configuración del proxy. [`routes/web.php`](../routes/web.php) define los métodos HTTP y los límites de frecuencia.
+2. [`AuthController`](../app/Http/Controllers/AuthController.php) comprueba la cuenta administrativa mediante [`config/inventory.php`](../config/inventory.php). Para empleados y proveedores consulta `users`. La sesión conserva el rol, el nombre de usuario y, cuando corresponde, la versión de acceso y el proveedor.
+3. El alias [`admin`](../app/Http/Middleware/EnsureAdminAuthenticated.php) comprueba la sesión de los tres perfiles y restringe al proveedor a `supplier.*`. Las acciones reservadas al administrador añaden [`inventory.role:admin`](../app/Http/Middleware/EnsureInventoryRole.php). El portal requiere `inventory.role:supplier`. El menú en [`layouts/app.blade.php`](../resources/views/layouts/app.blade.php) refleja estos permisos.
+4. Los [controladores](../app/Http/Controllers) validan los datos, coordinan las transacciones o delegan operaciones en [servicios](../app/Services). Las [vistas](../resources/views) y los componentes Blade muestran el resultado. [Vite](../vite.config.js) compila [`resources/css/app.css`](../resources/css/app.css) con Tailwind CSS 4.
 
-### Autenticación y usuarios
+## Mapa del código
 
-El sistema admite administradores, empleados y cuentas de proveedores. El administrador gestiona las cuentas de empleados y el acceso al portal de proveedores. Los cambios relevantes de credenciales o estado invalidan sesiones anteriores.
+Usa `php artisan route:list -v` para consultar las rutas y sus protecciones. La tabla recoge las entradas más útiles para seguir un caso desde la interfaz hasta su prueba.
 
-### Catálogo
+| Caso | Ruta o comando | Implementación | Prueba de referencia |
+|---|---|---|---|
+| Inicio de sesión | `POST /login` | [AuthController](../app/Http/Controllers/AuthController.php) | [AuthenticationTest](../tests/Feature/AuthenticationTest.php) |
+| Cuentas de empleados | `/users` | [UserController](../app/Http/Controllers/UserController.php) | [UserManagementTest](../tests/Feature/UserManagementTest.php) |
+| Catálogo y búsqueda | `/`, `/products/lookup` | [ProductController](../app/Http/Controllers/ProductController.php) | [InventoryManagementTest](../tests/Feature/InventoryManagementTest.php) |
+| Registrar movimientos | `POST /movements` | [InventoryMovementController](../app/Http/Controllers/InventoryMovementController.php) | [InventoryMovementWorkflowTest](../tests/Feature/InventoryMovementWorkflowTest.php) |
+| Revisar conteos | `/stock-count` | [InventoryCountController](../app/Http/Controllers/InventoryCountController.php) | [PhysicalInventoryCountTest](../tests/Feature/PhysicalInventoryCountTest.php) |
+| Auditar fichas | `/product-audits` | [ProductAuditController](../app/Http/Controllers/ProductAuditController.php) | [ProductAuditTest](../tests/Feature/ProductAuditTest.php) |
+| Recibir compras | `POST /purchases/{purchase}/receive` | [PurchaseOrderController](../app/Http/Controllers/PurchaseOrderController.php) | [PurchaseOrderTest](../tests/Feature/PurchaseOrderTest.php) |
+| Enviar y revisar entregas | `/supplier`, `/supplier-deliveries` | [SupplierDeliveryController](../app/Http/Controllers/SupplierDeliveryController.php) | [SupplierDeliveryWorkflowTest](../tests/Feature/SupplierDeliveryWorkflowTest.php) |
+| Informes y Excel | `/reports`, `/reports/products.xlsx` | [ReportController](../app/Http/Controllers/ReportController.php) y [exportador XLSX](../app/Services/InventoryReportXlsxExporter.php) | [ReportDashboardTest](../tests/Feature/ReportDashboardTest.php) y [ReportExportTest](../tests/Feature/ReportExportTest.php) |
+| Copia de SQLite | `php artisan inventory:backup` | [BackupInventoryDatabase](../app/Console/Commands/BackupInventoryDatabase.php) | [InventoryDatabaseBackupTest](../tests/Feature/InventoryDatabaseBackupTest.php) |
 
-Administra productos con SKU único, categorías y proveedores. Los productos pueden buscarse y relacionarse con su categoría y, opcionalmente, con un proveedor. Las operaciones de creación, edición y eliminación están sujetas a permisos y restricciones de integridad.
+## Modelo de datos
 
-### Movimientos e inventario
+El diagrama resume las relaciones principales. La columna `category_id` admite valores nulos en el esquema, aunque los formularios actuales exigen una categoría. Las [migraciones](../database/migrations) definen las claves, los índices y los disparadores. Los [modelos](../app/Models) declaran las relaciones que usa la aplicación.
 
-Registra entradas y salidas, mantiene las existencias y conserva el responsable de cada operación. Los movimientos nuevos guardan los saldos anterior y posterior. Las salidas no pueden superar las unidades disponibles.
+```mermaid
+erDiagram
+    categories |o--o{ products : clasifica
+    suppliers |o--o{ products : suministra
+    products ||--o{ inventory_movements : registra
+    products |o--o{ inventory_counts : verifica
+    products |o--o{ product_audits : identifica
+    suppliers ||--o{ purchase_orders : recibe
+    purchase_orders ||--|{ purchase_order_items : contiene
+    products ||--o{ purchase_order_items : figura
+    purchase_orders ||--o{ purchase_order_receipts : acumula
+    purchase_order_receipts ||--|{ purchase_order_receipt_items : detalla
+    purchase_order_items ||--o{ purchase_order_receipt_items : cubre
+    suppliers |o--o| users : vincula
+    users ||--o{ supplier_deliveries : envia
+    suppliers ||--o{ supplier_deliveries : declara
+    supplier_deliveries ||--|{ supplier_delivery_items : contiene
+    products |o--o{ supplier_delivery_items : identifica
+    supplier_delivery_items |o--o{ supplier_delivery_items : complementa
+    supplier_deliveries ||--o{ supplier_delivery_events : conserva
+```
 
-### Conteo físico
+- **Catálogo.** `products.stock` guarda el saldo vigente. `inventory_movements` registra entradas y salidas. `product_audits` conserva cambios de ficha, incluso si se elimina la ficha de un producto sin operaciones que impidan su borrado. Los conteos conservan el nombre y el SKU capturados.
+- **Compras.** Cada recepción tiene su propia fecha, responsable y detalle. Una misma línea de pedido puede estar en varias recepciones. Un disparador de SQLite recalcula el estado de la orden al cambiar la cantidad recibida.
+- **Entregas.** Una propuesta puede tener `product_id` vacío hasta su aprobación. `complements_item_id` vincula una línea complementaria con la original. Los eventos registran el actor, la acción y los valores anteriores y posteriores. Los [dos flujos de abastecimiento](ABASTECIMIENTO.md) funcionan de forma independiente.
 
-El usuario registra el saldo encontrado y el sistema calcula la diferencia respecto al saldo de referencia. El conteo queda pendiente y no modifica existencias hasta la revisión administrativa. El flujo completo se explica en [Flujo de conteo físico](FLUJO_CONTEO_FISICO.md).
+## Integridad de los saldos
 
-### Auditoría de productos
+SQLite no ofrece bloqueos por fila mediante `lockForUpdate()`. Las operaciones de saldo combinan transacciones con actualizaciones condicionales. Por ejemplo, al [aprobar un conteo](FLUJO_CONTEO_FISICO.md), la actualización exige que el saldo siga siendo el leído y el conteo siga pendiente. Si falla la creación del movimiento, la transacción revierte el ajuste.
 
-Conserva el responsable y los cambios realizados sobre las fichas de producto. Las existencias se siguen trazando mediante el historial de movimientos.
+En una [aprobación de unidades](../app/Services/SupplierDeliveryQuantityApprover.php), la transacción comprueba la cantidad disponible, actualiza el saldo y el costo, guarda el movimiento, audita un posible cambio de costo y registra el evento. El [sincronizador de estados](../app/Services/SupplierDeliveryStatusSynchronizer.php) actualiza también la entrega original cuando hay complementos. [Devolver una línea](../app/Services/SupplierDeliveryItemReturner.php) y [cerrar faltantes](../app/Services/SupplierDeliveryMissingQuantityCloser.php) generan eventos sin sumar existencias.
 
-### Compras y recepciones
-
-Las órdenes de compra registran proveedor, referencia, productos, cantidades y costos acordados. Crear una orden no modifica el stock. Las recepciones parciales o totales actualizan las existencias mediante operaciones transaccionales y conservan un historial independiente.
-
-### Portal y entregas de proveedores
-
-Cada proveedor consulta y administra únicamente sus propias entregas desde el portal independiente. Puede proponer productos, registrar líneas y enviar correcciones o entregas complementarias cuando corresponda. La aprobación administrativa de productos y cantidades controla cuándo las unidades ingresan al inventario.
-
-### Reportes y exportaciones
-
-Los reportes presentan valoración del inventario, alertas, rotación y análisis de abastecimiento. Los módulos incluyen exportaciones CSV o Excel según la información disponible y sus permisos. Las exportaciones CSV incorporan medidas de compatibilidad con Excel y protección frente a fórmulas en datos de texto.
-
-### Copias de seguridad
-
-El comando `inventory:backup` genera copias de SQLite y verifica su integridad. Una tarea programada solicita una copia diaria a las 02:00, hora de Colombia. El proceso automático requiere que el programador de Laravel esté activo.
-
-## 4. Roles y responsabilidades
-
-| Rol | Capacidades principales | Restricciones principales |
-|---|---|---|
-| Administrador | Gestiona catálogo, usuarios, categorías, proveedores, compras, conteos, aprobaciones, reportes y auditoría. | Debe proteger las credenciales y revisar las operaciones administrativas. |
-| Empleado | Consulta inventario, registra movimientos y conteos y consulta la información habilitada. | No gestiona usuarios ni catálogo y no aprueba ni rechaza conteos. |
-| Proveedor | Registra y consulta sus propias entregas, y responde a líneas devueltas para corrección. | No ve el inventario general ni las entregas de otros proveedores; no aprueba sus propias cantidades. |
-
-Las autorizaciones se aplican en las rutas y middleware del backend; ocultar una opción de la interfaz no sustituye la autorización del servidor.
-
-## 5. Integridad y transacciones
-
-Las operaciones que afectan simultáneamente existencias, movimientos e historiales deben mantenerse consistentes. El proyecto utiliza transacciones de base de datos y restricciones de SQLite para impedir saldos, cantidades y relaciones incoherentes.
-
-No se deben modificar manualmente los saldos ni los historiales directamente en SQLite. Usa las pantallas y operaciones de la aplicación.
-
-## 6. Archivos útiles al investigar un módulo
-
-- Rutas: `routes/web.php`.
-- Controladores: `app/Http/Controllers/`.
-- Modelos: `app/Models/`.
-- Migraciones: `database/migrations/`.
-- Vistas: `resources/views/`.
-- Pruebas: `tests/Feature/`.
-
-Para entender un comportamiento, sigue el recorrido desde la ruta hasta el controlador, revisa el modelo y la migración correspondiente y finalmente consulta la prueba Feature del módulo.
+Antes de modificar estas operaciones, revisa las [pruebas de integridad](../tests/Feature/InventoryDatabaseIntegrityTest.php), las pruebas del módulo y los disparadores de SQLite. El cambio de motor de base de datos exigiría adaptar las migraciones y los [respaldos](SEGURIDAD_Y_RESPALDOS.md).

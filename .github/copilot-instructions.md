@@ -1,8 +1,8 @@
 # Copilot instructions for InventarioWM
 
 ## Project context
-- This repository is a Laravel 12 inventory-management application.
-- Runtime requirements are PHP 8.2+ and SQLite.
+- This repository is a Laravel 13 inventory-management application.
+- Runtime requirements are PHP `^8.4.1` and SQLite. See [composer.json](../composer.json) and the [setup guide](../README.md#requisitos).
 - The active application is Laravel. The code under `legacy/flask/` is historical reference code and must not be treated as the active application.
 
 ## Before changing code
@@ -24,7 +24,7 @@
 - Do not silently change stock through ordinary product editing. Stock changes must be traceable through movements or a specifically designed adjustment workflow.
 - A product with movement history must not be hard-deleted.
 - Preserve support for initial stock being recorded as an initial entry.
-- Future multi-product deliveries must support independent review of each product line; do not make approval of one line depend on every other line.
+- Multi-product supplier deliveries must support independent review of each product line; do not make approval of one line depend on every other line.
 
 ## Security and data integrity
 - Keep server-side validation for all user-controlled input.

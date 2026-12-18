@@ -1,8 +1,25 @@
 # Cambios del front-end — Inventario WM
 
+## Interfaz actual
+
+La aplicación usa una paleta azul con modos claro y oscuro. El selector **Tema** permite elegir **Sistema**, **Claro** u **Oscuro**. El navegador guarda la preferencia en `localStorage` si está disponible. La opción **Sistema** sigue los cambios del dispositivo.
+
+| Para modificar | Archivo de referencia |
+|---|---|
+| Navegación, menú por perfil y cabecera | [Plantilla principal](resources/views/layouts/app.blade.php) |
+| Colores, superficies y estilos adaptables | [Estilos del área de trabajo](public/css/workspace.css) |
+| Entrada de Tailwind y archivos CSS importados | [Hoja principal](resources/css/app.css) |
+| Selector de tema y persistencia | [Componente Blade](resources/views/components/wm/theme-picker.blade.php) y [script del navegador](public/js/workspace-theme.js) |
+
+Después de cambiar los estilos ejecuta `npm run build`. Para comprobar la navegación y los formularios, consulta las [pruebas del proyecto](docs/PRUEBAS_Y_CALIDAD.md) y la [guía de uso](docs/GUIA_DE_USO.md).
+
+## Historial de rediseños
+
+Las secciones siguientes describen etapas anteriores de la interfaz. Las paletas, pantallas y componentes citados corresponden a cada etapa.
+
 Se actualizó la presentación visual de la aplicación sin cambiar la lógica del inventario, los controladores, los modelos, las rutas ni la estructura de la base de datos.
 
-## Dirección visual
+### Dirección visual inicial
 
 - Paleta propia: verde tinta, marfil y mandarina.
 - Tipografía y jerarquía editorial con títulos más expresivos y textos auxiliares discretos.

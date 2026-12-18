@@ -2,36 +2,34 @@
 
 ## Objetivo
 
-El conteo físico permite comparar las existencias registradas en Inventario WM con las unidades que se encuentran realmente en la tienda. A partir de esta mejora, registrar el resultado no modifica inmediatamente el inventario: primero queda pendiente de revisión administrativa.
-
-La finalidad es evitar que una diferencia se convierta en un ajuste de stock sin una segunda revisión.
+En **Verificar existencias**, compara el saldo registrado con las unidades que encontraste. Al enviar el conteo, queda pendiente y el saldo se conserva hasta la aprobación. Puedes [probar el flujo con un producto de ejemplo](GUIA_DE_USO.md#revisar-un-conteo-físico).
 
 ## Roles
 
-- **Empleado:** puede registrar el conteo de un producto y consultar su estado. No puede aprobar ni rechazar el ajuste.
-- **Administrador:** puede registrar conteos y, además, aprobarlos o rechazarlos. El rechazo exige un motivo.
+- El **empleado** puede registrar el conteo de un producto y consultar su estado. No puede aprobar ni rechazar el ajuste.
+- El **administrador** puede registrar conteos y, además, aprobarlos o rechazarlos. El rechazo exige un motivo.
 
 Las acciones de aprobación y rechazo están protegidas por el middleware de rol de administrador.
 
 ## Ciclo de vida de un conteo
 
-1. El usuario busca y selecciona un producto.
-2. El sistema obtiene el saldo vigente del producto y lo conserva como saldo de referencia del conteo.
-3. El usuario introduce la cantidad que encontró físicamente y, opcionalmente, una observación.
-4. El sistema calcula la diferencia:
+1. En **Verificar existencias**, busca y selecciona un producto.
+2. Indica la cantidad física total, entre 0 y 1.000.000 de unidades enteras. Puedes añadir una observación.
+3. Pulsa **Enviar verificación para revisión**. Al guardar el conteo, el sistema consulta el saldo vigente del producto y lo conserva como referencia.
+4. El sistema calcula la diferencia mediante esta fórmula.
 
    `diferencia = cantidad física contada - stock al momento del conteo`
 
 5. El registro queda en estado **Pendiente**. En este momento no se actualiza el producto y no se crea un movimiento.
-6. El administrador revisa el registro y decide:
-   - **Aprobar:** se aplica la diferencia al stock vigente y se registra el movimiento correspondiente.
-   - **Rechazar:** debe indicar un motivo de al menos cinco caracteres. El stock permanece sin cambios.
+6. El administrador despliega **Revisar conteo** en la fila pendiente y elige una acción.
+   - **Aprobar ajuste** aplica la diferencia al saldo vigente. Solo crea un movimiento cuando la diferencia es distinta de cero.
+   - **Rechazar conteo** exige un motivo de 5 a 450 caracteres. El stock permanece sin cambios.
 
 Después de un rechazo es posible realizar un nuevo conteo para el mismo producto. Mientras exista un conteo pendiente, el sistema no permite enviar otro para ese producto.
 
 ## Cómo se aplica una aprobación
 
-La aprobación no reemplaza ciegamente el stock actual por la cantidad física capturada. Aplica la diferencia que se calculó al contar sobre el saldo que existe en el momento de la aprobación:
+El sistema aplica la diferencia calculada al contar sobre el saldo vigente al aprobar.
 
 `stock ajustado = stock vigente al aprobar + diferencia capturada`
 
@@ -39,12 +37,7 @@ Esta regla conserva los movimientos legítimos que se hayan registrado después 
 
 ### Ejemplo con una diferencia negativa
 
-- Stock registrado cuando se hizo el conteo: 50 unidades.
-- Cantidad encontrada: 46 unidades.
-- Diferencia guardada: -4 unidades.
-- Antes de la revisión se registra una entrada posterior de 5 unidades; el stock vigente pasa a 55.
-- Al aprobar, el sistema aplica -4 sobre las 55 unidades.
-- Nuevo stock: 51 unidades.
+El sistema muestra 50 unidades y encuentras 46. La diferencia guardada es de −4. Antes de la revisión llega una entrada de 5 unidades que eleva el saldo a 55. Al aprobar el conteo, el sistema resta 4 a las 55 vigentes. Quedan **51 unidades**.
 
 El movimiento de ajuste conserva como saldo anterior 55 y saldo posterior 51. La entrada posterior al conteo no se pierde ni se sobrescribe.
 
@@ -56,7 +49,7 @@ El movimiento de ajuste conserva como saldo anterior 55 y saldo posterior 51. La
 | 50 | 53 | +3 | Se registra una entrada de 3 unidades. |
 | 50 | 46 | -4 | Se registra una salida de 4 unidades. |
 
-Si aplicar la diferencia al saldo vigente produciría un stock negativo o superior al límite permitido, el sistema no aprueba el ajuste. El administrador debe revisar los movimientos posteriores o solicitar un nuevo conteo.
+Si aplicar la diferencia al saldo vigente produciría un stock negativo o superior al límite permitido, el sistema no aprueba el ajuste. El conteo sigue pendiente. Revisa las entradas y salidas posteriores. Si necesitas repetir el conteo, rechaza el pendiente con un motivo antes de registrar el nuevo.
 
 ## Estados del registro
 
@@ -71,7 +64,7 @@ Los registros históricos se conservan y no se reinterpretan como pendientes.
 
 ## Información de trazabilidad
 
-Cada registro conserva:
+El administrador puede filtrar por fechas, estado o texto y pulsar **Exportar historial CSV**. El archivo incluye los datos del conteo y de la revisión.
 
 - Producto, SKU y nombre guardados como referencia histórica.
 - Stock registrado al momento del conteo.
@@ -95,16 +88,16 @@ Los movimientos de ajuste también se guardan en el historial general de movimie
 
 ## Archivos principales
 
-- Controlador: `app/Http/Controllers/InventoryCountController.php`
-- Modelo: `app/Models/InventoryCount.php`
-- Vista: `resources/views/stock-count/index.blade.php`
-- Rutas: `routes/web.php`
-- Migración del flujo: `database/migrations/2026_12_07_000003_add_review_workflow_to_inventory_counts_table.php`
-- Pruebas: `tests/Feature/PhysicalInventoryCountTest.php`
+- [Controlador](../app/Http/Controllers/InventoryCountController.php)
+- [Modelo](../app/Models/InventoryCount.php)
+- [Vista](../resources/views/stock-count/index.blade.php)
+- [Rutas](../routes/web.php)
+- [Migración del flujo](../database/migrations/2026_12_07_000003_add_review_workflow_to_inventory_counts_table.php)
+- [Pruebas](../tests/Feature/PhysicalInventoryCountTest.php)
 
 ## Pruebas relacionadas
 
-La prueba `PhysicalInventoryCountTest` valida, entre otros escenarios:
+La clase `PhysicalInventoryCountTest` verifica las principales reglas del flujo.
 
 - Registro pendiente sin modificar existencias.
 - Aprobación de diferencias positivas, negativas y cero.
@@ -115,13 +108,13 @@ La prueba `PhysicalInventoryCountTest` valida, entre otros escenarios:
 - Protección contra eliminación de productos con conteos pendientes.
 - Reversión transaccional cuando falla la creación del movimiento.
 
-Para ejecutar las pruebas:
+Para ejecutar solo las pruebas de conteo, usa este filtro.
 
 ```bash
 php artisan test --filter=PhysicalInventoryCountTest
 ```
 
-Para ejecutar toda la suite:
+Para comprobar los demás módulos, ejecuta la [suite completa](PRUEBAS_Y_CALIDAD.md).
 
 ```bash
 php artisan test
