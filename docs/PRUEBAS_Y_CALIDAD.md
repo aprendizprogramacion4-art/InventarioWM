@@ -2,35 +2,43 @@
 
 ## 1. Antes de ejecutar las pruebas
 
-Desde la raíz del repositorio, instala las dependencias:
+Trabaja en una copia de desarrollo. Desde la raíz del repositorio, instala las dependencias y limpia la configuración en caché.
 
 ```bash
 composer install
 npm ci
+php artisan config:clear
 ```
 
-Comprueba que PHP tenga habilitadas las extensiones SQLite requeridas por el proyecto.
+Comprueba con `php -m` que PHP tenga habilitadas las extensiones SQLite. Si falta `.env`, crea una copia de `.env.example` como se indica en la [instalación local](../README.md#1-crear-los-archivos-locales).
+
+**Protege la base local.** [phpunit.xml](../phpunit.xml) fija `APP_ENV=testing` y define `DB_CONNECTION=sqlite` y `DB_DATABASE=:memory:`. Las dos variables de base de datos admiten valores externos. Antes de ejecutar pruebas, revisa si la terminal tiene definidas `DB_CONNECTION`, `DB_DATABASE` o `DB_URL`. Si apuntan a datos reales, usa una terminal limpia, sin esas variables exportadas. Varias pruebas reconstruyen el esquema con `RefreshDatabase`.
 
 ## 2. Suite automatizada de Laravel
 
-Ejecuta toda la suite:
+Ejecuta la suite desde la raíz del repositorio.
 
 ```bash
 php artisan test
 ```
 
-La configuración de `phpunit.xml` fuerza el entorno de pruebas y utiliza SQLite en memoria (`:memory:`). Por eso, las pruebas no deben escribir sobre `database/database.sqlite`.
+La suite ejecuta las clases de [tests/Feature](../tests/Feature). El comando `php artisan inventory:test` sirve para una [demostración interactiva](../README.md#iniciar-una-demo-local) y conserva archivos por sesión. No ejecuta PHPUnit.
 
-Para ejecutar una prueba concreta:
+Para ejecutar una prueba concreta, sustituye el nombre del ejemplo por la clase o método que quieres comprobar.
 
 ```bash
 php artisan test --filter=NombreDeLaPrueba
 ```
 
-Ejemplos de pruebas existentes:
+Elige el filtro según el módulo que modificaste.
 
 | Módulo | Comando |
 |---|---|
+| Aislamiento de la demo | `php artisan test --filter=StartInventoryTestCommandTest` |
+| Acceso y permisos | `php artisan test --filter=AuthenticationAuthorizationTest` |
+| Catálogo y saldos | `php artisan test --filter=InventoryManagementTest` |
+| Historial de movimientos | `php artisan test --filter=MovementHistoryTest` |
+| Auditoría de fichas | `php artisan test --filter=ProductAuditTest` |
 | Conteo físico | `php artisan test --filter=PhysicalInventoryCountTest` |
 | Entregas de proveedores | `php artisan test --filter=SupplierDeliveryWorkflowTest` |
 | Analítica de entregas | `php artisan test --filter=SupplierDeliveryAnalyticsTest` |
@@ -38,9 +46,11 @@ Ejemplos de pruebas existentes:
 | Órdenes de compra | `php artisan test --filter=PurchaseOrderTest` |
 | Reportes | `php artisan test --filter=ReportDashboardTest` |
 | Usuarios | `php artisan test --filter=UserManagementTest` |
+| Descarga de Excel | `php artisan test --filter=ReportExportTest` |
+| Respaldo y retención | `php artisan test --filter=InventoryDatabaseBackupTest` |
 | Integridad de la base de datos | `php artisan test --filter=InventoryDatabaseIntegrityTest` |
 
-El filtro busca pruebas por nombre de clase o método; si el nombre no coincide, revisa los archivos de `tests/Feature/`.
+El filtro busca por nombre de clase o método. Comprueba el número de pruebas ejecutadas en el resumen.
 
 ## 3. Compilación frontend
 
@@ -65,13 +75,13 @@ Estos comandos revisan la configuración de Composer y reportan avisos de seguri
 
 Laravel Pint revisa el formato del código. La integración continua ejecuta `vendor/bin/pint --test` sobre una lista de archivos PHP seleccionados del proyecto.
 
-Para revisar archivos concretos sin modificarlos:
+Usa la opción `--test` para revisar archivos sin modificarlos.
 
 ```bash
 vendor/bin/pint --test app/Http/Controllers/SupplierDeliveryController.php tests/Feature/SupplierDeliveryWorkflowTest.php
 ```
 
-Para aplicar formato a esos archivos, omite `--test` y revisa los cambios con Git antes de confirmarlos:
+Para aplicar formato, omite `--test` y revisa los cambios con Git antes de confirmarlos.
 
 ```bash
 vendor/bin/pint app/Http/Controllers/SupplierDeliveryController.php tests/Feature/SupplierDeliveryWorkflowTest.php
@@ -80,24 +90,22 @@ git diff
 
 ## 6. Integración continua
 
-El workflow está definido en `.github/workflows/tests.yml` y contempla:
+El [flujo de GitHub Actions](../.github/workflows/tests.yml) se ejecuta para las solicitudes de incorporación a `main` y al publicar cambios en las ramas configuradas.
 
-- Frontend: instala dependencias con npm, ejecuta `npm run build` y `npm audit --audit-level=high`.
-- Backend: ejecuta Composer validate, instala dependencias, revisa el estilo PHP, ejecuta `php artisan test` y `composer audit --locked`.
-- Matriz PHP: 8.4 y 8.5.
-- Pull requests dirigidos a `main` y pushes a las ramas configuradas en el workflow.
+- Con Node.js 22.16.0 instala dependencias, compila los estilos y audita npm.
+- Con PHP 8.4 y 8.5 valida Composer, instala dependencias, ejecuta Pint sobre la lista fija y sobre los archivos PHP añadidos o modificados, corre las pruebas y audita las dependencias bloqueadas.
 
 La validación local no reemplaza el resultado de GitHub Actions. Antes de integrar una mejora, revisa que el workflow del pull request termine correctamente.
 
-## 7. Orden recomendado antes de una ronda de pruebas manuales
+## 7. Prueba manual de extremo a extremo
 
-1. Actualiza el código desde la rama que vas a validar y confirma `git status`.
-2. Ejecuta `composer install` y `npm ci` si hubo cambios en dependencias.
-3. Ejecuta `php artisan migrate:status` y revisa las migraciones pendientes.
-4. Ejecuta la prueba Feature del módulo que cambió.
-5. Ejecuta `php artisan test`.
-6. Ejecuta `npm run build` y las auditorías de dependencias.
-7. Inicia la aplicación, verifica inicio de sesión y recorre los flujos manuales con datos de prueba controlados.
-8. Revisa `git status` y `git diff` para confirmar que las pruebas no dejaron cambios inesperados.
+Inicia `php artisan inventory:test` después de compilar los estilos. Utiliza datos ficticios y sigue la secuencia en una misma sesión. Para probar con otro rol, usa otro perfil del navegador o cierra la sesión y vuelve a entrar con la cuenta correspondiente.
 
-No uses datos reales de negocio para pruebas destructivas. Mantén una copia de seguridad antes de probar operaciones sobre una base SQLite que contenga información que debas conservar.
+| Paso | Resultado que se debe comprobar |
+|---|---|
+| [Producto y movimientos](GUIA_DE_USO.md#registrar-entradas-y-salidas) | De 0 a 12 y luego a 8. Una salida de 9 se rechaza sin crear movimiento. |
+| [Conteo y entrada posterior](GUIA_DE_USO.md#revisar-un-conteo-físico) | Contar 6 deja una diferencia de −2. Tras ingresar 3 y aprobar, el saldo es 9. |
+| [Recepciones parciales](ABASTECIMIENTO.md#recibir-una-orden-de-compra) | Recibir 6 y luego 4 lleva el saldo a 19. La orden queda recibida. |
+| [Entrega independiente](ABASTECIMIENTO.md#ejemplo-con-entrega-parcial-y-complemento), si hay cuenta de proveedor | Aprobar 6 y un complemento de 2 deja 27. Cerrar 2 faltantes conserva ese saldo. |
+
+Si detectas una diferencia, registra el commit (`git log -1 --oneline`), el perfil usado, los pasos mínimos, los saldos esperado y observado y la prueba relacionada. Omite contraseñas, hashes, datos reales y capturas con información privada. Revisa `git status` antes de compartir los cambios.

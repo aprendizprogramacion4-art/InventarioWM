@@ -1,144 +1,107 @@
 # Inventario WM
 
-Sistema web de inventario para negocios de venta, distribución, fabricación y servicios. Puedes controlar productos de venta y artículos de uso interno, como materiales o equipos, con categorías propias. Registra entradas y salidas, realiza conteos y, cuando tu operación lo requiera, gestiona compras y entregas de proveedores. La aplicación está construida con Laravel y SQLite y puede ejecutarse en Windows, Linux, macOS y GitHub Codespaces.
+Inventario WM es una aplicación web para controlar productos de venta, materiales y equipos de uso interno. Permite saber cuántas unidades quedan, quién registró cada cambio y qué mercancía falta por recibir. Funciona con Laravel 13, SQLite, Blade y Tailwind CSS 4.
 
-## Funcionalidades principales
-
-- **Acceso y usuarios:** inicio de sesión, perfiles de administrador y empleado, control de permisos y administración de cuentas.
-- **Catálogo:** productos con código (SKU) único, categorías propias, proveedores y búsqueda. El costo y el precio de venta son opcionales. Los importes en blanco se registran como cero para los informes.
-- **Inventario:** entradas, salidas, saldos, historial de movimientos y alertas de stock bajo.
-- **Conteo físico:** registro de cantidades encontradas y revisión administrativa antes de aplicar diferencias al inventario.
-- **Auditoría:** historial de cambios de las fichas de productos, con responsable y valores modificados.
-- **Compras:** órdenes de compra, recepción parcial o total e historial de recepciones.
-- **Portal de proveedores:** registro de entregas, propuestas de productos, entregas complementarias, devoluciones y aprobación administrativa por línea y cantidad.
-- **Reportes y exportaciones:** indicadores del inventario, análisis de abastecimiento y exportaciones CSV/Excel.
-- **Copias de seguridad:** respaldos de SQLite con verificación de integridad y retención configurable.
-
-## Tecnologías
-
-| Componente | Tecnología |
+| Quiero… | Por dónde empezar |
 |---|---|
-| Backend | Laravel 13 |
-| Lenguaje | PHP 8.4.1 o superior |
-| Base de datos | SQLite |
-| Interfaz | Blade y Tailwind CSS 4 |
-| Herramientas frontend | Vite 8 y Node.js |
-| Pruebas | PHPUnit 13 y pruebas Feature de Laravel |
-| Integración continua | GitHub Actions, PHP 8.4 y 8.5 |
+| Probar la aplicación con datos ficticios | [Iniciar una demo local](#iniciar-una-demo-local) y [registrar el primer producto](docs/GUIA_DE_USO.md#primer-recorrido) |
+| Conservar los datos entre sesiones | [Preparar una instalación local](#preparar-una-instalación-local) |
+| Corregir una diferencia de inventario | [Conteo físico y aprobación](docs/FLUJO_CONTEO_FISICO.md) |
+| Recibir mercancía sin duplicar entradas | [Órdenes de compra y entregas de proveedores](docs/ABASTECIMIENTO.md) |
+| Entender el proyecto o contribuir | [Documento maestro en Word](docs/InventarioWM_Documentacion.docx) · [Arquitectura](docs/ARQUITECTURA.md) · [Pruebas](docs/PRUEBAS_Y_CALIDAD.md) |
 
-No se requiere Docker ni un servidor de base de datos independiente. SQLite se utiliza mediante las extensiones de PHP.
+## Qué permite hacer
 
-## Requisitos para desarrollo local
+- **Administrador.** Gestiona el catálogo, las categorías, los proveedores y las cuentas de empleados. Revisa conteos, recibe compras, aprueba entregas y consulta cambios en las fichas de producto.
+- **Empleado.** Consulta existencias e informes, registra entradas y salidas con motivo y envía conteos para revisión.
+- **Proveedor con acceso activo.** Consulta sus propias entregas, propone productos y envía correcciones o complementos. El [estado del alta de cuentas del portal](docs/ABASTECIMIENTO.md#acceso-al-portal) se explica en la guía de abastecimiento.
 
-- Git.
-- PHP 8.4.1 o superior con `pdo_sqlite`, `sqlite3`, `openssl`, `mbstring`, `tokenizer`, `xml`, `dom`, `xmlwriter`, `ctype`, `fileinfo` y `json`.
-- Composer 2.
-- Node.js 20.19 o superior, o 22.12 o superior, y npm.
-- Visual Studio Code u otro editor compatible (opcional).
+El historial de movimientos muestra los saldos antes y después de cada operación nueva. Los informes incluyen alertas de reposición, valoración en pesos colombianos y descarga del inventario actual en Excel. Las [exportaciones CSV](docs/GUIA_DE_USO.md#informes-y-descargas) dependen del módulo y del rol.
 
-## Instalación rápida en Windows
+## Requisitos
 
-Abre PowerShell en la carpeta donde guardarás el proyecto.
+- Git, Composer 2 y PHP 8.4.1 o posterior de la serie 8.x. La integración continua prueba PHP 8.4 y 8.5.
+- PHP con PDO, `pdo_sqlite`, `sqlite3`, `openssl`, `mbstring`, `tokenizer`, `xml`, `dom`, `xmlwriter`, `ctype`, `fileinfo` y `json`. Se recomienda habilitar `curl` y `zip` como en un entorno de desarrollo completo.
+- Node.js con npm, en una versión compatible con [package.json](package.json) (`^20.19.0 || >=22.12.0`). El flujo de integración usa Node.js 22.16.0.
 
-```powershell
+SQLite funciona en un archivo local. Puedes trabajar sin Docker ni un servidor de base de datos independiente.
+
+## Iniciar una demo local
+
+Desde PowerShell o una terminal de Linux, macOS o Codespaces, prepara una copia nueva. Si ya tienes el repositorio, ejecuta los tres últimos comandos desde su raíz.
+
+```sh
 git clone https://github.com/aprendizprogramacion4-art/InventarioWM.git
 cd InventarioWM
-
 composer install
-
-if (-not (Test-Path .env)) {
-    Copy-Item .env.example .env
-}
-
-php artisan key:generate
-
-if (-not (Test-Path database/database.sqlite)) {
-    New-Item database/database.sqlite -ItemType File
-}
-
 npm ci
 npm run build
 ```
 
-Después configura `INVENTORY_ADMIN_USERNAME` en `.env`, genera el hash de la contraseña del administrador y cópialo en `INVENTORY_ADMIN_PASSWORD_HASH`:
+Inicia una sesión de prueba. Este comando genera su propia clave, crea la base y aplica las migraciones.
+
+```sh
+php artisan inventory:test
+```
+
+Abre [http://127.0.0.1:8010](http://127.0.0.1:8010) e ingresa con las credenciales temporales que muestra la terminal. Empieza en **Categorías**. El [primer recorrido](docs/GUIA_DE_USO.md#primer-recorrido) muestra cómo llegar de cero a nueve unidades y verificar el saldo.
+
+- En Codespaces usa `php artisan inventory:test --host=0.0.0.0` y abre el puerto **8010** con visibilidad privada en **Ports**.
+- Si el puerto está ocupado, usa `php artisan inventory:test --port=8011` y abre el puerto elegido.
+- Detén el servidor con `Ctrl+C`. Cada inicio crea una sesión nueva. Las bases anteriores permanecen en `storage/app/private/test-runs/`. Usa solo datos ficticios y evita compartir las credenciales.
+
+## Preparar una instalación local
+
+Para conservar productos y movimientos, instala las dependencias y compila los estilos como en el primer bloque anterior. Si actualizas una instalación existente, conserva su `.env`, su `APP_KEY` y su base de datos. [Crea un respaldo](docs/SEGURIDAD_Y_RESPALDOS.md) antes de migrar y pasa al paso 3.
+
+### 1. Crear los archivos locales
+
+En Windows con PowerShell usa estas instrucciones o sigue la [guía de Windows y sincronización con Codespaces](docs/INSTALACION_WINDOWS.md).
 
 ```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+if (-not (Test-Path database/database.sqlite)) { New-Item database/database.sqlite -ItemType File }
+```
+
+En Linux, macOS o Codespaces usa una terminal Bash.
+
+```bash
+test -e .env || cp .env.example .env
+test -e database/database.sqlite || touch database/database.sqlite
+```
+
+### 2. Configurar el primer acceso
+
+Solo para una instalación nueva, genera la clave de Laravel y el hash de la contraseña del administrador.
+
+```sh
+php artisan key:generate
 php artisan inventory:password
+```
+
+Elige una contraseña de al menos ocho caracteres cuando la terminal la solicite. En `.env`, define `INVENTORY_ADMIN_USERNAME` y pega el hash completo en `INVENTORY_ADMIN_PASSWORD_HASH`. El comando muestra el hash en pantalla y debes guardarlo tú. Inicia sesión con la contraseña original.
+
+### 3. Aplicar migraciones y arrancar
+
+```sh
 php artisan migrate
+php artisan migrate:status
 php artisan serve
 ```
 
-Abre [http://127.0.0.1:8000](http://127.0.0.1:8000).
+Abre [http://127.0.0.1:8000](http://127.0.0.1:8000). Para trabajar en Codespaces usa `php artisan serve --host=0.0.0.0` y abre el puerto privado **8000**.
 
-**Importante:** si ya existe un archivo `.env` o una base de datos `database/database.sqlite`, consérvalos. No regeneres la clave de una instalación activa sin una razón concreta y no ejecutes `php artisan migrate:fresh` sobre una base de datos que quieras conservar.
+> **Protege tus datos.** Git sincroniza el código. Cada instalación conserva su configuración y su base SQLite. Mantén fuera del repositorio el archivo `.env`, las claves, las exportaciones y las copias de seguridad. `php artisan migrate:fresh` elimina las tablas y sus datos.
 
-Los pasos completos, incluida la configuración de PHP en Windows y la sincronización con Codespaces, están en [Instalación y sincronización local](docs/INSTALACION_WINDOWS.md).
+## Desarrollo y mantenimiento
 
-## Documentación
+| Tarea | Comando desde la raíz |
+|---|---|
+| Ejecutar la suite automatizada en un entorno de pruebas | `php artisan test` |
+| Compilar los estilos con Vite 8 | `npm run build` |
+| Crear y verificar una copia de SQLite | `php artisan inventory:backup` |
+| Comprobar la programación de respaldos | `php artisan schedule:list` |
 
-Consulta el [índice de documentación](docs/README.md) para encontrar las guías de arquitectura, instalación, pruebas, seguridad y respaldos.
-
-La guía [Flujo de conteo físico](docs/FLUJO_CONTEO_FISICO.md) describe el registro, aprobación y rechazo de conteos.
-
-## Pruebas y validación
-
-Con las dependencias instaladas, ejecuta desde la raíz del repositorio:
-
-```bash
-php artisan test
-npm run build
-composer validate --strict
-composer audit --locked
-npm audit --audit-level=high
-```
-
-La configuración de pruebas usa SQLite en memoria. La suite no debe modificar la base de datos local `database/database.sqlite`.
-
-Para probar la aplicación manualmente desde cero, ejecuta `php artisan inventory:test` y abre [http://127.0.0.1:8010](http://127.0.0.1:8010). La terminal muestra el usuario y la contraseña temporal. Cada ejecución crea una base vacía y conserva las pruebas anteriores en carpetas independientes. Para repetir la prueba, detén el servidor con `Ctrl+C` y vuelve a ejecutar el comando. En Codespaces puedes usar `php artisan inventory:test --host=0.0.0.0` y abrir el puerto privado `8010` desde **Ports**.
-
-La integración continua también revisa el estilo PHP en los archivos seleccionados del proyecto, ejecuta las pruebas Feature con PHP 8.4 y 8.5, compila el frontend y audita las dependencias. Consulta [Pruebas y calidad](docs/PRUEBAS_Y_CALIDAD.md) para los comandos y las pruebas por módulo.
-
-## Estructura del repositorio
-
-```text
-InventarioWM/
-├── app/
-│   ├── Console/Commands/       # Comandos Artisan propios
-│   ├── Http/Controllers/       # Controladores
-│   ├── Http/Middleware/        # Autenticación, roles y cabeceras
-│   ├── Models/                 # Modelos Eloquent
-│   └── Services/               # Servicios de dominio
-├── bootstrap/                  # Arranque de Laravel
-├── config/                     # Configuración de la aplicación
-├── database/
-│   └── migrations/             # Evolución del esquema SQLite
-├── docs/                       # Documentación mantenida del proyecto
-├── public/                     # Archivos públicos
-├── resources/
-│   ├── css/                    # Tailwind CSS y tema WM
-│   └── views/                  # Vistas Blade y componentes
-├── routes/                     # Rutas web y de consola
-├── storage/                    # Archivos temporales, registros y respaldos
-├── tests/                      # Pruebas automatizadas
-├── .env.example                # Plantilla de configuración
-├── composer.json               # Dependencias PHP
-├── package.json                # Dependencias y scripts frontend
-└── vite.config.js              # Configuración de Vite
-```
-
-## Datos locales y archivos excluidos de Git
-
-Los siguientes elementos no se sincronizan mediante Git porque son propios de cada instalación o pueden contener información privada:
-
-- `.env`: configuración y credenciales locales.
-- `database/*.sqlite`: base de datos local.
-- `vendor/` y `node_modules/`: dependencias instaladas.
-- `public/build/`: recursos frontend compilados.
-
-Cada equipo debe instalar sus dependencias y configurar su propio `.env`. Si necesitas trasladar productos y movimientos de una instalación a otra, utiliza una copia de seguridad de SQLite; no publiques la base de datos en GitHub. Consulta [Seguridad y respaldos](docs/SEGURIDAD_Y_RESPALDOS.md).
-
-## Seguridad
-
-El archivo `.env.example` contiene valores de referencia, no credenciales de producción. No publiques contraseñas, hashes, claves de aplicación, bases de datos ni respaldos. Antes de desplegar en Internet configura el entorno de producción, desactiva `APP_DEBUG`, habilita HTTPS y revisa las cuentas y permisos.
+Consulta las [precauciones antes de ejecutar pruebas](docs/PRUEBAS_Y_CALIDAD.md), la [guía de recuperación y seguridad](docs/SEGURIDAD_Y_RESPALDOS.md) y el [índice completo de documentación](docs/README.md).
 
 Fotografía de la pantalla de acceso publicada en Unsplash. [Imagen original](https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d)

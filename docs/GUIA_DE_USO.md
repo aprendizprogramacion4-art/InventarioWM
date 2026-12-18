@@ -1,0 +1,94 @@
+# Guía de uso de Inventario WM
+
+[Documentación](README.md) · [Inicio de la demo](../README.md#iniciar-una-demo-local) · [Compras y entregas](ABASTECIMIENTO.md)
+
+## Primer recorrido
+
+En una [demo local](../README.md#iniciar-una-demo-local) puedes registrar un producto, provocar una alerta y comprobar un ajuste sin tocar la base habitual. Para completar todo el recorrido basta con la cuenta de administrador de la demo.
+
+### Crear un producto
+
+1. En **Categorías**, escribe `Empaque` y pulsa **Guardar categoría**. La demo comienza sin categorías. Una instalación normal incluye **General** al migrar.
+2. En **Inventario → Nuevo producto**, registra **Caja pequeña** con código `CAJA-01` y categoría **Empaque**. Deja el proveedor vacío.
+3. Indica **0** como cantidad inicial y **8** como nivel mínimo. Para este ejemplo usa **1000** de costo unitario y **1500** de precio de venta, en pesos colombianos. Guarda y busca `CAJA-01` en el catálogo.
+
+El producto figura como **Agotado**. Una cantidad inicial positiva también genera una entrada con el motivo *Existencia inicial del producto*. Si ya registraste las unidades al crear la ficha, evita volver a sumarlas como entrada.
+
+### Registrar entradas y salidas
+
+En **Inventario → Registrar movimiento**, escribe al menos los dos primeros caracteres del nombre o del SKU, selecciona la sugerencia, elige el tipo y completa la cantidad y el motivo. Pulsa **Guardar movimiento** en cada paso.
+
+| Operación sobre CAJA-01 | Motivo de ejemplo | Saldo esperado | Qué comprobar |
+|---|---|---:|---|
+| Entrada de 12 | Recepción inicial | 12 | El catálogo indica **Disponible**. |
+| Salida de 4 | Empaque de pedidos | 8 | Al llegar al mínimo aparece **Reponer**. |
+| Intento de salida de 9 | Pedido de prueba | 8 | El sistema avisa que falta stock. Solo hay dos movimientos. |
+
+En **Entradas y salidas**, filtra por producto. Comprueba el responsable, el motivo y los saldos de cada movimiento. Si omites el motivo, el sistema rechaza la operación.
+
+### Revisar un conteo físico
+
+1. Abre **Verificar existencias** y selecciona `CAJA-01`. En **Unidades que encontraste** escribe **6**. Pulsa **Enviar verificación para revisión**. El saldo sigue en **8** y la diferencia pendiente es **−2**.
+2. Antes de revisar el conteo, registra una entrada de **3** desde **Inventario** con el motivo *Entrada posterior*. Ahora hay **11**.
+3. Como administrador, vuelve a **Verificar existencias** y abre **Revisar conteo** en la fila pendiente y pulsa **Aprobar ajuste**. El sistema aplica la diferencia de **−2** sobre **11** y quedan **9**.
+
+**Resultado esperado.** El historial contiene cuatro movimientos con saldos finales de 12, 8, 11 y 9. El último es una salida de 2 asociada al conteo. El valor al costo de estas nueve cajas es 9.000 COP.
+
+Para repartir la tarea, el administrador puede crear una cuenta en **Usuarios → Crear usuario**. Inicia sesión como empleado en otro navegador para registrar los movimientos y el conteo. Vuelve a la sesión administrativa para decidir el ajuste. Consulta el [flujo de conteo físico](FLUJO_CONTEO_FISICO.md) para ver cómo rechazar o repetir una verificación.
+
+## Permisos por perfil
+
+Todos inician sesión en `/login`. El menú cambia según la cuenta. Si usas una pantalla pequeña, abre **Menú** para ver las opciones.
+
+| Acción | Administrador | Empleado | Proveedor |
+|---|:---:|:---:|:---:|
+| Consultar el inventario general y los informes, incluidos costos y Excel | Sí | Sí | No |
+| Registrar movimientos y descargar su historial CSV | Sí | Sí | No |
+| Registrar y consultar conteos | Sí | Sí | No |
+| Aprobar, rechazar y exportar conteos | Sí | No | No |
+| Gestionar productos, categorías, proveedores y empleados | Sí | No | No |
+| Consultar y exportar el historial de cambios de las fichas | Sí | No | No |
+| Crear y recibir órdenes de compra, revisar entregas y descargar sus CSV | Sí | No | No |
+| Acceder a **Mis entregas**, enviar propuestas y corregir líneas propias | No | No | Sí |
+
+La cuenta administrativa se configura en el [archivo de configuración local](../README.md#2-configurar-el-primer-acceso). **Usuarios** crea cuentas de empleado. El acceso de cada proveedor requiere una [cuenta vinculada al portal](ABASTECIMIENTO.md#acceso-al-portal).
+
+## Reglas del catálogo
+
+- **Código del producto (SKU).** Identifica una referencia. Admite hasta 64 caracteres entre letras, números, guiones y guiones bajos. El sistema lo convierte a mayúsculas, por lo que `caja-01` y `CAJA-01` corresponden al mismo código.
+- **Existencias y mínimo.** Deben ser enteros entre 0 y 1.000.000. Cada movimiento requiere al menos una unidad. La edición de la ficha permite cambiar el mínimo. Para modificar el saldo, registra la operación que lo originó.
+- **Artículos de uso interno.** El costo y el precio de venta son opcionales al crear la ficha. Si dejas uno vacío, su valor es cero. Revisa los importes antes de interpretar los totales.
+- **Eliminación.** El sistema conserva los productos con movimientos, órdenes de compra, entregas asociadas o conteos pendientes. Llegar a cero unidades conserva el historial del producto.
+
+## Informes y descargas
+
+En **Informes**, el intervalo inicial incluye hoy y los 29 días anteriores. Al cambiar las fechas, se recalculan los movimientos, la rotación y las recepciones del período. Las existencias, alertas y compras pendientes reflejan la situación actual.
+
+| Indicador | Cómo interpretarlo |
+|---|---|
+| Valor al costo | Existencias actuales multiplicadas por el costo unitario de la ficha. |
+| Venta potencial | Existencias por precio de venta. Es una estimación de ingresos si se vendieran todas las unidades. |
+| Reposición | Unidades necesarias para llegar al mínimo. Con 8 unidades y mínimo 8 aparece la alerta, pero la sugerencia es 0. |
+| Cobertura estimada | Existencias actuales × días del período ÷ unidades de salida. Sin salidas no se calcula. También cuentan consumos y ajustes de salida. |
+
+**Descargar inventario Excel** genera un archivo `.xlsx` con todo el catálogo actual, aunque hayas elegido otro período. Para investigar una operación concreta, aplica filtros en el módulo correspondiente y exporta en CSV.
+
+| Dato que necesitas | Pantalla |
+|---|---|
+| Quién cambió el saldo y por qué | **Entradas y salidas** |
+| Cantidad contada, diferencia y decisión | **Verificar existencias** |
+| Cambios de código, mínimo, costo u otros datos de la ficha | **Historial de cambios** |
+| Líneas pedidas, recibidas y pendientes | **Órdenes de compra** |
+| Productos declarados por el proveedor y cantidades aprobadas o cerradas | **Revisar entregas** |
+
+Si Excel muestra el CSV en una sola columna, impórtalo como texto UTF-8 con punto y coma como separador. Los archivos pueden contener costos, nombres y datos de proveedores. Compártelos solo con personas autorizadas.
+
+## Si algo no coincide
+
+| Situación | Qué hacer |
+|---|---|
+| La búsqueda del movimiento no muestra el producto | Escribe el inicio del nombre o SKU. La lista ofrece hasta 20 resultados. Escribe más caracteres y selecciona una opción. |
+| Hay un conteo pendiente | Espera la decisión administrativa antes de enviar otro para el mismo producto. |
+| La aplicación indica demasiadas solicitudes o devuelve HTTP 429 | Espera el tiempo indicado. Consulta el historial antes de repetir una operación. |
+| El saldo cambió y estabas revisando una operación | Actualiza la página, revisa los últimos movimientos y confirma qué quedó registrado antes de continuar. |
+| Cada vez que arranco pierdo mi catálogo | `inventory:test` abre una base nueva. Para trabajar con datos persistentes sigue la [instalación local](../README.md#preparar-una-instalación-local). |
