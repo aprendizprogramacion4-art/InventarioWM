@@ -41,7 +41,7 @@ class StartInventoryTestCommandTest extends TestCase
 
             if (in_array('migrate', $process->command, true)) {
                 $database = new PDO('sqlite:'.$process->environment['DB_DATABASE']);
-                $database->exec('CREATE TABLE categories (name TEXT NOT NULL)');
+                $database->exec('CREATE TABLE categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)');
                 $database->exec("INSERT INTO categories (name) VALUES ('General')");
             }
 
@@ -57,6 +57,7 @@ class StartInventoryTestCommandTest extends TestCase
 
         $this->assertSame('inventory-test', $first['APP_ENV']);
         $this->assertSame('', $first['DB_URL']);
+        $this->assertSame('true', $first['DB_FOREIGN_KEYS']);
         $this->assertStringStartsWith($this->testStorage.'/app/private/test-runs/', $first['DB_DATABASE']);
         $this->assertFileExists($first['DB_DATABASE']);
         $this->assertFileExists($second['DB_DATABASE']);
@@ -69,6 +70,49 @@ class StartInventoryTestCommandTest extends TestCase
 
         $database = new PDO('sqlite:'.$second['DB_DATABASE']);
         $this->assertSame(0, (int) $database->query('SELECT COUNT(*) FROM categories')->fetchColumn());
+    }
+
+    public function test_prepare_only_runs_real_migrations_and_leaves_every_business_table_empty(): void
+    {
+        $this->artisan('inventory:test', ['--prepare-only' => true])
+            ->expectsOutputToContain('Archivo: ')
+            ->doesntExpectOutputToContain('Contraseña temporal')
+            ->assertSuccessful();
+
+        $files = File::glob($this->testStorage.'/app/private/test-runs/*/inventory.sqlite');
+        $this->assertCount(1, $files);
+        $database = new PDO('sqlite:'.$files[0]);
+        $tables = $database->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'migrations'")
+            ->fetchAll(PDO::FETCH_COLUMN);
+
+        $this->assertContains('products', $tables);
+        $this->assertContains('users', $tables);
+        $this->assertContains('inventory_movements', $tables);
+        foreach ($tables as $table) {
+            $this->assertSame(0, $database->query('SELECT COUNT(*) FROM '.$database->quote($table))->fetchColumn(), $table);
+        }
+
+        $database->exec("INSERT INTO categories (name) VALUES ('Prueba')");
+        $this->assertSame('1', $database->lastInsertId());
+    }
+
+    public function test_invalid_relations_prevent_starting_the_test_server(): void
+    {
+        Process::fake(function (PendingProcess $process) {
+            $database = new PDO('sqlite:'.$process->environment['DB_DATABASE']);
+            $database->exec('PRAGMA foreign_keys = OFF');
+            $database->exec('CREATE TABLE categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)');
+            $database->exec('CREATE TABLE products (category_id INTEGER REFERENCES categories(id))');
+            $database->exec('INSERT INTO products VALUES (999)');
+
+            return Process::result();
+        });
+
+        $this->artisan('inventory:test')
+            ->expectsOutputToContain('no superó la verificación')
+            ->assertFailed();
+
+        Process::assertRanTimes(fn (PendingProcess $process) => true, 1);
     }
 
     public function test_migration_failure_does_not_start_the_test_server(): void

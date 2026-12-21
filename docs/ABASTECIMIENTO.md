@@ -32,10 +32,11 @@ Verifica las dos operaciones en **Historial de mercancía recibida** dentro de l
 
 Una ficha en **Proveedores** puede aparecer como **Sin acceso**. Crear la ficha comercial no crea una cuenta de inicio de sesión.
 
-- **Cuenta existente.** En **Proveedores → Editar**, el administrador puede activar o desactivar el acceso. Al cambiar su estado, las sesiones anteriores pierden vigencia.
-- **Alta inicial.** La aplicación dispone de una [ruta administrativa](../routes/web.php) y del método [`SupplierController::portalAccess`](../app/Http/Controllers/SupplierController.php) para crear o actualizar las credenciales. Las vistas actuales de **Proveedores** carecen de formulario para esta operación. **Usuarios** crea empleados. Para comprobar el alta en desarrollo, ejecuta `php artisan test --filter=test_admin_can_create_a_separate_supplier_portal_account`. Esta prueba usa datos temporales y no crea una cuenta persistente.
+1. Como administrador, abre **Proveedores → Editar** en la fila correspondiente. En **Acceso al portal**, revisa el nombre de la persona e indica un usuario único. Admite letras sin tilde, números, puntos, guiones y guiones bajos.
+2. Escribe una contraseña de al menos ocho caracteres, confírmala y pulsa **Crear acceso al portal**. La cuenta queda activa y vinculada a ese proveedor. El formulario de la ficha comercial se guarda por separado.
+3. Abre otro perfil del navegador e inicia sesión con esa cuenta. Verás **Mis entregas**. Puedes mantener la sesión administrativa en el primer perfil para revisar lo que envíes.
 
-Para seguir los pasos del portal necesitas una cuenta de proveedor activa y vinculada. Si estás probando desde cero sin esa cuenta, utiliza el ejemplo de órdenes de compra o las [pruebas de entregas](PRUEBAS_Y_CALIDAD.md).
+Cada proveedor admite una cuenta. **Actualizar credenciales** exige una nueva contraseña y revoca las sesiones anteriores. Si la cuenta estaba inactiva, seguirá inactiva. Usa **Activar acceso del proveedor** o **Desactivar acceso del proveedor** para cambiar su estado. Ambos cambios requieren volver a iniciar sesión.
 
 ## Enviar y revisar una entrega
 

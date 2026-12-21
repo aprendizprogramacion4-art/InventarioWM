@@ -10,7 +10,10 @@ use PDO;
 
 class StartInventoryTest extends Command
 {
-    protected $signature = 'inventory:test {--host=127.0.0.1 : Dirección donde escuchar} {--port=8010 : Puerto HTTP para la prueba}';
+    protected $signature = 'inventory:test
+        {--host=127.0.0.1 : Dirección donde escuchar}
+        {--port=8010 : Puerto HTTP para la prueba}
+        {--prepare-only : Crea la base vacía y muestra su ruta sin iniciar el servidor}';
 
     protected $description = 'Inicia Inventario WM con una base de datos vacía e independiente';
 
@@ -55,6 +58,7 @@ class StartInventoryTest extends Command
             'DB_CONNECTION' => 'sqlite',
             'DB_URL' => '',
             'DB_DATABASE' => $database,
+            'DB_FOREIGN_KEYS' => 'true',
             'SESSION_DRIVER' => 'file',
             'SESSION_COOKIE' => 'inventariowm_test_'.$id,
             'SESSION_DOMAIN' => '',
@@ -73,12 +77,27 @@ class StartInventoryTest extends Command
             return self::FAILURE;
         }
 
-        // The catalog migration creates General for regular installations.
+        // Only the new database gets an empty catalog, with its first category starting at 1.
         $testConnection = new PDO('sqlite:'.$database);
         $testConnection->exec("DELETE FROM categories WHERE name = 'General'");
+        $testConnection->exec("DELETE FROM sqlite_sequence WHERE name = 'categories'");
+
+        if ($testConnection->query('PRAGMA integrity_check')->fetchAll(PDO::FETCH_COLUMN) !== ['ok']
+            || $testConnection->query('PRAGMA foreign_key_check')->fetch() !== false) {
+            $this->error('La base de pruebas no superó la verificación de integridad.');
+
+            return self::FAILURE;
+        }
+
         $testConnection = null;
 
         $this->info('Base de pruebas lista.');
+        $this->line('Archivo: '.$database);
+
+        if ($this->option('prepare-only')) {
+            return self::SUCCESS;
+        }
+
         $this->line('Usuario: '.$username);
         $this->line('Contraseña temporal: '.$password);
 

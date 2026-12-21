@@ -8,7 +8,7 @@ En una [demo local](../README.md#iniciar-una-demo-local) puedes registrar un pro
 
 ### Crear un producto
 
-1. En **Categorías**, escribe `Empaque` y pulsa **Guardar categoría**. La demo comienza sin categorías. Una instalación normal incluye **General** al migrar.
+1. Pulsa **Crear primera categoría**, escribe `Empaque` y pulsa **Guardar categoría**. La demo comienza sin categorías. Una instalación normal incluye **General** al migrar y permite añadir otras desde **Categorías**.
 2. En **Inventario → Nuevo producto**, registra **Caja pequeña** con código `CAJA-01` y categoría **Empaque**. Deja el proveedor vacío.
 3. Indica **0** como cantidad inicial y **8** como nivel mínimo. Para este ejemplo usa **1000** de costo unitario y **1500** de precio de venta, en pesos colombianos. Guarda y busca `CAJA-01` en el catálogo.
 

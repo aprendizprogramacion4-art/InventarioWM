@@ -66,10 +66,7 @@ class SupplierController extends Controller
     {
         $portalUser = $supplier->portalUser()->first();
 
-        $request->merge([
-            'name' => trim((string) $request->input('name', $supplier->contact_name ?: $supplier->name)),
-            'username' => trim((string) $request->input('username')),
-        ]);
+        $request->mergeIfMissing(['name' => $supplier->contact_name ?: $supplier->name]);
 
         $usernameRule = Rule::unique('users', 'username');
 
@@ -77,7 +74,7 @@ class SupplierController extends Controller
             $usernameRule->ignore($portalUser->getKey());
         }
 
-        $data = $request->validate([
+        $data = $request->validateWithBag('portal', [
             'name' => ['required', 'string', 'max:120'],
             'username' => [
                 'required',
@@ -88,16 +85,30 @@ class SupplierController extends Controller
                 Rule::notIn([(string) config('inventory.admin_username')]),
             ],
             'password' => ['required', 'string', 'min:8', 'max:255', 'confirmed'],
+        ], [
+            'name.required' => 'Indica el nombre de la persona que usará el portal.',
+            'name.string' => 'Escribe un nombre válido.',
+            'name.max' => 'El nombre admite hasta 120 caracteres.',
+            'username.required' => 'Indica un usuario para el portal.',
+            'username.string' => 'Escribe un usuario válido.',
+            'username.regex' => 'Usa letras sin tilde, números, puntos, guiones o guiones bajos.',
+            'username.max' => 'El usuario admite hasta 100 caracteres.',
+            'username.unique' => 'Este usuario ya está en uso.',
+            'username.not_in' => 'Este usuario está reservado para la administración.',
+            'password.required' => 'Escribe una contraseña para el portal.',
+            'password.string' => 'Escribe una contraseña válida.',
+            'password.min' => 'Usa al menos 8 caracteres.',
+            'password.max' => 'La contraseña admite hasta 255 caracteres.',
+            'password.confirmed' => 'Las contraseñas no coinciden.',
         ]);
 
         if ($portalUser !== null) {
-            $portalUser->forceFill([
+            // Credential changes revoke sessions without reactivating a suspended account.
+            $portalUser->increment('auth_version', 1, [
                 'name' => $data['name'],
                 'username' => $data['username'],
                 'password' => Hash::make($data['password']),
-                'is_active' => true,
-                'auth_version' => (int) $portalUser->auth_version + 1,
-            ])->save();
+            ]);
         } else {
             User::create([
                 'name' => $data['name'],
@@ -121,10 +132,7 @@ class SupplierController extends Controller
 
         abort_unless($portalUser !== null, 404);
 
-        $portalUser->forceFill([
-            'is_active' => $portalUser->is_active ? false : true,
-            'auth_version' => (int) $portalUser->auth_version + 1,
-        ])->save();
+        $portalUser->increment('auth_version', 1, ['is_active' => ! $portalUser->is_active]);
 
         return redirect()->route('suppliers.edit', $supplier)->with(
             'status',
