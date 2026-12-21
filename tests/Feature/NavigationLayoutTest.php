@@ -53,6 +53,10 @@ class NavigationLayoutTest extends TestCase
             ->assertSee('id="workspace-navigation"', false)
             ->assertSee('aria-controls="workspace-navigation"', false)
             ->assertSee('aria-expanded="false"', false)
+            ->assertSee('aria-label="Cerrar menú"', false)
+            ->assertSee('aria-controls="profile-editor"', false)
+            ->assertSee('Nombre visible')
+            ->assertSee('Elegir foto')
             ->assertSee('aria-current="page"', false);
     }
 

@@ -4,10 +4,19 @@ namespace Tests;
 
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Never load or change the installation's private profiles in a feature test.
+        Storage::fake('local');
+    }
+
     public function createApplication(): Application
     {
         $app = parent::createApplication();

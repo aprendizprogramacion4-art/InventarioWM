@@ -12,6 +12,7 @@
     @else
         <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=6">
         <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=6">
+        <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v=1">
     @endif
 </head>
 @php
@@ -19,7 +20,6 @@
     $supplier = session('inventory_role') === 'supplier';
     $admin = session('inventory_role') === 'admin' || session('admin_authenticated');
     $home = $supplier ? 'supplier.dashboard' : 'dashboard';
-    $username = session('inventory_username', 'Administrador');
 @endphp
 <body class="{{ $signedIn ? 'app-shell' : 'auth-shell' }}">
     <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
@@ -31,7 +31,7 @@
                     <span class="workspace-logo" aria-hidden="true">W</span>
                     <span>Inventario <strong>WM</strong></span>
                 </a>
-                <button class="workspace-menu" type="button" data-menu-toggle aria-controls="workspace-navigation" aria-expanded="false" hidden>
+                <button class="workspace-menu" type="button" data-menu-toggle aria-haspopup="dialog" aria-controls="workspace-navigation" aria-expanded="false" hidden>
                     <span class="workspace-menu-icon" aria-hidden="true"></span> Menú
                 </button>
             </div>
@@ -39,22 +39,22 @@
                 @php
                     $groups = $supplier
                         ? ['Portal de proveedores' => [
-                            ['Mis entregas', 'supplier.dashboard', ['supplier.*'], '▣'],
+                            ['Mis entregas', 'supplier.dashboard', ['supplier.*'], 'deliveries'],
                         ]]
                         : ['Operación' => [
-                            ['Inventario', 'dashboard', ['dashboard', 'products.*'], '▦'],
-                            ['Entradas y salidas', 'movements.index', ['movements.*'], '↕'],
-                            ['Verificar existencias', 'stock-count.index', ['stock-count.*'], '✓'],
-                            ['Informes', 'reports.index', ['reports.*'], '▤'],
+                            ['Inventario', 'dashboard', ['dashboard', 'products.*'], 'inventory'],
+                            ['Entradas y salidas', 'movements.index', ['movements.*'], 'movements'],
+                            ['Verificar existencias', 'stock-count.index', ['stock-count.*'], 'count'],
+                            ['Informes', 'reports.index', ['reports.*'], 'reports'],
                         ]];
                     if ($admin && ! $supplier) {
                         $groups['Administración'] = [
-                            ['Categorías', 'categories.index', ['categories.*'], '⊞'],
-                            ['Proveedores', 'suppliers.index', ['suppliers.*'], '◇'],
-                            ['Órdenes de compra', 'purchases.index', ['purchases.*'], '↔'],
-                            ['Revisar entregas', 'supplier-deliveries.index', ['supplier-deliveries.*'], '▣'],
-                            ['Historial de cambios', 'product-audits.index', ['product-audits.*'], '◷'],
-                            ['Usuarios', 'users.index', ['users.*'], '♙'],
+                            ['Categorías', 'categories.index', ['categories.*'], 'categories'],
+                            ['Proveedores', 'suppliers.index', ['suppliers.*'], 'suppliers'],
+                            ['Órdenes de compra', 'purchases.index', ['purchases.*'], 'purchases'],
+                            ['Revisar entregas', 'supplier-deliveries.index', ['supplier-deliveries.*'], 'deliveries'],
+                            ['Historial de cambios', 'product-audits.index', ['product-audits.*'], 'history'],
+                            ['Usuarios', 'users.index', ['users.*'], 'users'],
                         ];
                     }
                 @endphp
@@ -62,10 +62,10 @@
                     <div class="workspace-nav-group">
                         <p>{{ $label }}</p>
                         <ul>
-                            @foreach ($links as [$name, $route, $patterns, $symbol])
+                            @foreach ($links as [$name, $route, $patterns, $icon])
                                 <li>
                                     <a class="workspace-nav-link" href="{{ route($route) }}" @if (request()->routeIs(...$patterns)) aria-current="page" @endif>
-                                        <span aria-hidden="true">{{ $symbol }}</span>{{ $name }}
+                                        <x-wm.icon :name="$icon" />{{ $name }}
                                     </a>
                                 </li>
                             @endforeach
@@ -74,16 +74,19 @@
                 @endforeach
             </nav>
         </header>
+        <dialog class="wm-dialog mobile-navigation" aria-labelledby="mobile-navigation-title">
+            <div class="wm-dialog-head">
+                <h2 id="mobile-navigation-title">Menú</h2>
+                <button class="wm-close" type="button" aria-label="Cerrar menú" autofocus><x-wm.icon name="close" /></button>
+            </div>
+        </dialog>
         <div class="workspace-account">
-            <x-wm.theme-picker />
-            <div class="workspace-session">
-                <div class="workspace-account-user">
-                    <span class="workspace-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($username, 0, 1)) }}</span>
-                    <span class="workspace-username" title="{{ $username }}">{{ $username }}</span>
-                </div>
+            @include('layouts.profile')
+            <div class="workspace-actions">
+                <x-wm.theme-picker />
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button class="button button-outline" type="submit">Cerrar sesión</button>
+                    <button class="button button-outline" type="submit"><x-wm.icon name="logout" />Cerrar sesión</button>
                 </form>
             </div>
         </div>
@@ -110,7 +113,8 @@
     </main>
 
     @if ($signedIn)
-        <script src="{{ asset('js/workspace-navigation.js') }}" defer></script>
+        <script src="{{ asset('js/workspace-navigation.js') }}?v=2" defer></script>
+        <script src="{{ asset('js/workspace-profile.js') }}?v=1" defer></script>
         <script src="{{ asset('js/product-autocomplete.js') }}?v=inventory-product-list-20261211" defer></script>
     @endif
 </body>

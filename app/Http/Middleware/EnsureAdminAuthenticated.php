@@ -22,7 +22,7 @@ class EnsureAdminAuthenticated
         if (in_array($role, ['employee', 'supplier'], true)) {
             $userId = $request->session()->get('inventory_user_id');
             $account = $userId === null ? null : User::query()
-                ->select(['id', 'role', 'supplier_id', 'is_active', 'auth_version'])
+                ->select(['id', 'name', 'created_at', 'role', 'supplier_id', 'is_active', 'auth_version'])
                 ->whereKey($userId)
                 ->where('role', $role)
                 ->first();
@@ -47,6 +47,8 @@ class EnsureAdminAuthenticated
                     'username' => 'Tu sesión ya no está vigente. Inicia sesión nuevamente con los datos actuales de tu cuenta.',
                 ]);
             }
+
+            $request->attributes->set('inventory_account', $account);
         }
 
         // Supplier accounts are confined to their own portal routes.

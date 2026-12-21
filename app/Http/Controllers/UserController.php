@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\WorkspaceProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -82,13 +83,13 @@ class UserController extends Controller
             'auth_version' => (int) $user->auth_version + 1,
         ];
 
-        if (!empty($data['password'])) {
+        if (! empty($data['password'])) {
             $changes['password'] = Hash::make($data['password']);
         }
 
         $user->forceFill($changes)->save();
 
-        $message = !empty($data['password'])
+        $message = ! empty($data['password'])
             ? 'Empleado actualizado y contraseña restablecida. Sus sesiones anteriores deberán iniciar sesión nuevamente.'
             : 'Empleado actualizado correctamente. Sus sesiones anteriores deberán iniciar sesión nuevamente.';
 
@@ -106,7 +107,7 @@ class UserController extends Controller
         }
 
         $user->forceFill([
-            'is_active' => !$user->is_active,
+            'is_active' => ! $user->is_active,
             'auth_version' => (int) $user->auth_version + 1,
         ])->save();
 
@@ -126,6 +127,7 @@ class UserController extends Controller
         }
 
         $user->delete();
+        WorkspaceProfile::forget($user);
 
         return redirect()->route('users.index')->with('status', 'Usuario eliminado correctamente.');
     }
