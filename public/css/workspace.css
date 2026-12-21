@@ -400,7 +400,7 @@ body.app-shell .inventory-intro h1 {
 .workspace-guide-links span { display: block; margin-top: .3rem; color: var(--ui-text-soft); font-size: .85rem; font-weight: 400; text-decoration: none; }
 .workspace-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; margin-bottom: 1rem; }
 .workspace-forms .panel { min-width: 0; margin: 0; }
-.workspace-forms .panel-create:only-child { grid-column: 1 / -1; }
+.category-first { grid-column: 1 / -1; margin: 0; color: var(--ui-warning); background: var(--ui-warning-bg); padding: .65rem .8rem; border-radius: .45rem; font-size: .9rem; }
 
 .public-main { width: min(100%, 85rem); margin-inline: auto; padding: clamp(.8rem, 3vw, 2.75rem); }
 
@@ -451,7 +451,7 @@ body.auth-shell .public-feature h2 { margin: 0; color: var(--wm-sidebar-text); f
 .public-feature p { max-width: 35rem; margin: .75rem 0 0; color: var(--wm-sidebar-muted); font-size: 1rem; }
 
 .workspace-main a:not(.button) { color: var(--ui-accent); }
-.workspace-main .empty a { text-decoration: underline; }
+.workspace-main .empty a, .workspace-main .category-first a { text-decoration: underline; }
 
 body .button {
     display: inline-flex;

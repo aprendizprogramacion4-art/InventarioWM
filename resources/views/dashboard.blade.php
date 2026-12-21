@@ -4,6 +4,8 @@
 @php
     $canManageCatalog = session('inventory_role') === 'admin' || session('admin_authenticated');
     $needsCategory = $canManageCatalog && $categories->isEmpty();
+    $showProductForm = $canManageCatalog && ! $needsCategory;
+    $showMovementForm = $totalProducts > 0 || $errors->has('product_id');
     $stats = [
         ['Productos en catálogo', number_format($totalProducts, 0, ',', '.'), '▦'],
         ['Unidades disponibles', number_format($totalUnits, 0, ',', '.'), '□'],
@@ -145,9 +147,9 @@
     </div>
 </details>
 
-<div class="workspace-forms">
+<div @class(['workspace-forms' => $showProductForm && $showMovementForm])>
 
-    @if ($canManageCatalog && ! $needsCategory)
+    @if ($showProductForm)
         <section id="nuevo-producto" class="panel panel-form panel-create rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
             <div class="panel-heading mb-2 flex items-center gap-3"><div class="panel-heading-icon grid size-10 shrink-0 place-items-center rounded-xl border border-wm-border bg-wm-panel-soft text-xl font-semibold text-wm-orange">＋</div><div><h2 class="text-xl font-bold tracking-tight text-wm-text">Nuevo producto</h2></div></div>
             <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Añade un artículo al catálogo y registra las unidades que ya tienes.</p>
@@ -201,7 +203,7 @@
         </section>
     @endif
 
-    @if ($totalProducts > 0 || $errors->has('product_id'))
+    @if ($showMovementForm)
     <section id="registrar-movimiento" class="panel panel-form panel-movement rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
         <div class="panel-heading mb-2 flex items-center gap-3"><div class="panel-heading-icon icon-orange grid size-10 shrink-0 place-items-center rounded-xl border border-wm-border bg-wm-orange-soft text-xl font-semibold text-wm-orange-strong">⇄</div><div><h2 class="text-xl font-bold tracking-tight text-wm-text">Registrar movimiento</h2></div></div>
         <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Actualiza la cantidad disponible de un artículo al recibirlo, usarlo, trasladarlo o venderlo.</p>

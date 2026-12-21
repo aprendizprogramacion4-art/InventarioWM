@@ -26,6 +26,7 @@ class NavigationLayoutTest extends TestCase
         $this->get(route('dashboard'))
             ->assertSee('Registra tu primer producto')
             ->assertSee('id="nuevo-producto"', false)
+            ->assertDontSee('class="workspace-forms"', false)
             ->assertDontSee('id="registrar-movimiento"', false);
 
         $this->post(route('products.store'), [
@@ -37,6 +38,7 @@ class NavigationLayoutTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->get(route('dashboard'))
             ->assertSee('CAJA-01')
+            ->assertSee('class="workspace-forms"', false)
             ->assertSee('id="registrar-movimiento"', false);
     }
 
