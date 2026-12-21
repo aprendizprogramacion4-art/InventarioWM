@@ -1,92 +1,92 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
-use App\Http\Controllers\InventoryMovementController;
 use App\Http\Controllers\InventoryCountController;
+use App\Http\Controllers\InventoryMovementController;
+use App\Http\Controllers\ProductAuditController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseOrderController;
-use App\Http\Controllers\ProductAuditController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SupplierDeliveryController;
 use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Route;
 
+// Separate counters by operation so a product lookup cannot consume a login or export.
 Route::get('/login', [AuthController::class, 'create'])->name('login');
-Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
+Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:10,1,login')->name('login.store');
 Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
 Route::middleware('admin')->group(function () {
     Route::get('/products/lookup', [ProductController::class, 'lookup'])
-        ->middleware('throttle:60,1')
+        ->middleware('throttle:60,1,lookups')
         ->name('products.lookup');
     Route::get('/', [ProductController::class, 'index'])->name('dashboard');
-    Route::get('/movements/export.csv', [InventoryMovementController::class, 'export'])->middleware('throttle:5,1')->name('movements.export');
+    Route::get('/movements/export.csv', [InventoryMovementController::class, 'export'])->middleware('throttle:5,1,exports')->name('movements.export');
     Route::get('/movements', [InventoryMovementController::class, 'index'])->name('movements.index');
-    Route::post('/movements', [InventoryMovementController::class, 'store'])->middleware('throttle:30,1')->name('movements.store');
+    Route::post('/movements', [InventoryMovementController::class, 'store'])->middleware('throttle:30,1,movements')->name('movements.store');
     Route::get('/stock-count', [InventoryCountController::class, 'index'])->name('stock-count.index');
-    Route::post('/stock-count', [InventoryCountController::class, 'store'])->middleware('throttle:30,1')->name('stock-count.store');
+    Route::post('/stock-count', [InventoryCountController::class, 'store'])->middleware('throttle:30,1,stock-count')->name('stock-count.store');
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
-    Route::get('/reports/products.xlsx', [ReportController::class, 'excel'])->middleware('throttle:5,1')->name('reports.excel');
+    Route::get('/reports/products.xlsx', [ReportController::class, 'excel'])->middleware('throttle:5,1,exports')->name('reports.excel');
 
     Route::middleware('inventory.role:admin')->group(function () {
         Route::get('/stock-count/export.csv', [InventoryCountController::class, 'export'])
-            ->middleware('throttle:5,1')
+            ->middleware('throttle:5,1,exports')
             ->name('stock-count.export');
-        Route::get('/purchases/export.csv', [PurchaseOrderController::class, 'export'])->middleware('throttle:5,1')->name('purchases.export');
+        Route::get('/purchases/export.csv', [PurchaseOrderController::class, 'export'])->middleware('throttle:5,1,exports')->name('purchases.export');
         Route::get('/purchases', [PurchaseOrderController::class, 'index'])->name('purchases.index');
         Route::get('/purchases/create', [PurchaseOrderController::class, 'create'])->name('purchases.create');
-        Route::post('/purchases', [PurchaseOrderController::class, 'store'])->middleware('throttle:20,1')->name('purchases.store');
+        Route::post('/purchases', [PurchaseOrderController::class, 'store'])->middleware('throttle:20,1,purchases')->name('purchases.store');
         Route::get('/purchases/{purchase}', [PurchaseOrderController::class, 'show'])->name('purchases.show');
-        Route::post('/purchases/{purchase}/receive', [PurchaseOrderController::class, 'receive'])->middleware('throttle:30,1')->name('purchases.receive');
+        Route::post('/purchases/{purchase}/receive', [PurchaseOrderController::class, 'receive'])->middleware('throttle:30,1,receipts')->name('purchases.receive');
         Route::get('/product-audits/export.csv', [ProductAuditController::class, 'export'])
-            ->middleware('throttle:5,1')
+            ->middleware('throttle:5,1,exports')
             ->name('product-audits.export');
         Route::get('/product-audits', [ProductAuditController::class, 'index'])->name('product-audits.index');
         Route::post('/stock-count/{count}/approve', [InventoryCountController::class, 'approve'])
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,stock-count')
             ->name('stock-count.approve');
         Route::post('/stock-count/{count}/reject', [InventoryCountController::class, 'reject'])
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,stock-count')
             ->name('stock-count.reject');
 
-        Route::post('/products', [ProductController::class, 'store'])->middleware('throttle:20,1')->name('products.store');
+        Route::post('/products', [ProductController::class, 'store'])->middleware('throttle:20,1,catalog')->name('products.store');
         Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
-        Route::put('/products/{product}', [ProductController::class, 'update'])->middleware('throttle:20,1')->name('products.update');
-        Route::delete('/products/{product}', [ProductController::class, 'destroy'])->middleware('throttle:10,1')->name('products.destroy');
+        Route::put('/products/{product}', [ProductController::class, 'update'])->middleware('throttle:20,1,catalog')->name('products.update');
+        Route::delete('/products/{product}', [ProductController::class, 'destroy'])->middleware('throttle:10,1,deletes')->name('products.destroy');
 
         Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
-        Route::post('/categories', [CategoryController::class, 'store'])->middleware('throttle:20,1')->name('categories.store');
+        Route::post('/categories', [CategoryController::class, 'store'])->middleware('throttle:20,1,catalog')->name('categories.store');
         Route::get('/categories/{category}/edit', [CategoryController::class, 'edit'])->name('categories.edit');
-        Route::put('/categories/{category}', [CategoryController::class, 'update'])->middleware('throttle:20,1')->name('categories.update');
-        Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->middleware('throttle:10,1')->name('categories.destroy');
+        Route::put('/categories/{category}', [CategoryController::class, 'update'])->middleware('throttle:20,1,catalog')->name('categories.update');
+        Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->middleware('throttle:10,1,deletes')->name('categories.destroy');
 
         Route::get('/supplier-deliveries', [SupplierDeliveryController::class, 'adminIndex'])->name('supplier-deliveries.index');
-        Route::get('/supplier-deliveries/export.csv', [SupplierDeliveryController::class, 'adminExport'])->middleware('throttle:5,1')->name('supplier-deliveries.export');
+        Route::get('/supplier-deliveries/export.csv', [SupplierDeliveryController::class, 'adminExport'])->middleware('throttle:5,1,exports')->name('supplier-deliveries.export');
         Route::get('/supplier-deliveries/{delivery}', [SupplierDeliveryController::class, 'adminShow'])->name('supplier-deliveries.show');
-        Route::post('/supplier-deliveries/{delivery}/items/{item}/approve-product', [SupplierDeliveryController::class, 'approveProductProposal'])->middleware('throttle:20,1')->name('supplier-deliveries.items.approve-product');
-        Route::post('/supplier-deliveries/{delivery}/items/{item}/approve', [SupplierDeliveryController::class, 'approveQuantity'])->middleware('throttle:30,1')->name('supplier-deliveries.items.approve');
-        Route::post('/supplier-deliveries/{delivery}/items/{item}/return', [SupplierDeliveryController::class, 'returnItem'])->middleware('throttle:20,1')->name('supplier-deliveries.items.return');
-        Route::post('/supplier-deliveries/{delivery}/items/{item}/close-missing', [SupplierDeliveryController::class, 'closeMissing'])->middleware('throttle:20,1')->name('supplier-deliveries.items.close-missing');
+        Route::post('/supplier-deliveries/{delivery}/items/{item}/approve-product', [SupplierDeliveryController::class, 'approveProductProposal'])->middleware('throttle:20,1,supplier-deliveries')->name('supplier-deliveries.items.approve-product');
+        Route::post('/supplier-deliveries/{delivery}/items/{item}/approve', [SupplierDeliveryController::class, 'approveQuantity'])->middleware('throttle:30,1,delivery-approvals')->name('supplier-deliveries.items.approve');
+        Route::post('/supplier-deliveries/{delivery}/items/{item}/return', [SupplierDeliveryController::class, 'returnItem'])->middleware('throttle:20,1,supplier-deliveries')->name('supplier-deliveries.items.return');
+        Route::post('/supplier-deliveries/{delivery}/items/{item}/close-missing', [SupplierDeliveryController::class, 'closeMissing'])->middleware('throttle:20,1,supplier-deliveries')->name('supplier-deliveries.items.close-missing');
 
         Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
-        Route::post('/suppliers', [SupplierController::class, 'store'])->middleware('throttle:20,1')->name('suppliers.store');
-        Route::post('/suppliers/{supplier}/portal-access', [SupplierController::class, 'portalAccess'])->middleware('throttle:10,1')->name('suppliers.portal-access');
-        Route::patch('/suppliers/{supplier}/portal-access/status', [SupplierController::class, 'togglePortalAccess'])->middleware('throttle:10,1')->name('suppliers.portal-access.status');
+        Route::post('/suppliers', [SupplierController::class, 'store'])->middleware('throttle:20,1,catalog')->name('suppliers.store');
+        Route::post('/suppliers/{supplier}/portal-access', [SupplierController::class, 'portalAccess'])->middleware('throttle:10,1,accounts')->name('suppliers.portal-access');
+        Route::patch('/suppliers/{supplier}/portal-access/status', [SupplierController::class, 'togglePortalAccess'])->middleware('throttle:10,1,accounts')->name('suppliers.portal-access.status');
         Route::get('/suppliers/{supplier}/edit', [SupplierController::class, 'edit'])->name('suppliers.edit');
-        Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->middleware('throttle:20,1')->name('suppliers.update');
-        Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->middleware('throttle:10,1')->name('suppliers.destroy');
+        Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->middleware('throttle:20,1,catalog')->name('suppliers.update');
+        Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->middleware('throttle:10,1,deletes')->name('suppliers.destroy');
 
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
-        Route::post('/users', [UserController::class, 'store'])->middleware('throttle:10,1')->name('users.store');
+        Route::post('/users', [UserController::class, 'store'])->middleware('throttle:10,1,accounts')->name('users.store');
         Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
-        Route::put('/users/{user}', [UserController::class, 'update'])->middleware('throttle:10,1')->name('users.update');
-        Route::patch('/users/{user}/status', [UserController::class, 'toggleStatus'])->middleware('throttle:10,1')->name('users.status');
-        Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('throttle:10,1')->name('users.destroy');
+        Route::put('/users/{user}', [UserController::class, 'update'])->middleware('throttle:10,1,accounts')->name('users.update');
+        Route::patch('/users/{user}/status', [UserController::class, 'toggleStatus'])->middleware('throttle:10,1,accounts')->name('users.status');
+        Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('throttle:10,1,accounts')->name('users.destroy');
     });
 });
-
 
 Route::middleware(['admin', 'inventory.role:supplier'])
     ->prefix('supplier')
@@ -94,14 +94,14 @@ Route::middleware(['admin', 'inventory.role:supplier'])
     ->group(function (): void {
         Route::get('/', [SupplierDeliveryController::class, 'index'])->name('dashboard');
         Route::get('/products/lookup', [SupplierDeliveryController::class, 'productLookup'])
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,lookups')
             ->name('products.lookup');
         Route::get('/deliveries/create', [SupplierDeliveryController::class, 'create'])->name('deliveries.create');
         Route::post('/deliveries', [SupplierDeliveryController::class, 'store'])
-            ->middleware('throttle:20,1')
+            ->middleware('throttle:20,1,deliveries')
             ->name('deliveries.store');
         Route::get('/deliveries/{delivery}', [SupplierDeliveryController::class, 'show'])->name('deliveries.show');
         Route::post('/deliveries/{delivery}/items/{item}/resubmit', [SupplierDeliveryController::class, 'resubmit'])
-            ->middleware('throttle:20,1')
+            ->middleware('throttle:20,1,deliveries')
             ->name('deliveries.items.resubmit');
     });
