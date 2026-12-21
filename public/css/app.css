@@ -229,7 +229,11 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .button.quiet { border-color: transparent; background: transparent; color: var(--muted); }
 .button.quiet:hover { background: var(--surface-soft); box-shadow: none; }
 .form-grid > .button { grid-column: 1 / -1; justify-self: start; min-width: 190px; margin-top: 3px; }
-.movement-form-row { gap: 12px; }
+.movement-form-row {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    align-items: start;
+    gap: 12px;
+}
 
 /* Tablas: legibles y menos pesadas visualmente. */
 .panel-table { padding: 23px 23px 17px; }
