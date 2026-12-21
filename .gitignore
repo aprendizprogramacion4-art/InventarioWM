@@ -20,7 +20,7 @@
 
 # Local database and private backups
 /database/*.sqlite
-/database/*.sqlite-journal
+/database/*.sqlite-*
 /storage/app/private/backups/*.sqlite
 /storage/app/private/backups/*.sqlite-*
 /storage/app/private/test-runs/
