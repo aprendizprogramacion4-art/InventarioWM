@@ -145,6 +145,12 @@ class SupplierDeliveryWorkflowTest extends TestCase
     {
         $supplier = Supplier::create(['name' => 'Proveedor Portal']);
 
+        $this->asAdmin()->get(route('suppliers.edit', $supplier))
+            ->assertOk()
+            ->assertSee('Crear acceso al portal')
+            ->assertSee('action="'.route('suppliers.portal-access', $supplier).'"', false)
+            ->assertSee('name="password_confirmation"', false);
+
         $this->withSession(['admin_authenticated' => true])
             ->post(route('suppliers.portal-access', $supplier), [
                 'name' => 'Contacto proveedor',
@@ -160,6 +166,86 @@ class SupplierDeliveryWorkflowTest extends TestCase
         $this->assertSame($supplier->id, $user->supplier_id);
         $this->assertTrue($user->is_active);
         $this->assertTrue(Hash::check('supplier-secret-2026', $user->password));
+    }
+
+    public function test_portal_errors_do_not_replace_supplier_details_or_echo_passwords(): void
+    {
+        $supplier = Supplier::create(['name' => 'Empresa de prueba']);
+        $edit = route('suppliers.edit', $supplier);
+
+        $this->asAdmin()->from($edit)
+            ->post(route('suppliers.portal-access', $supplier), [
+                'name' => 'Nombre de la cuenta',
+                'username' => config('inventory.admin_username'),
+                'password' => 'prueba-no-mostrar',
+                'password_confirmation' => 'otra-confirmacion',
+            ])
+            ->assertRedirect($edit)
+            ->assertSessionHasErrorsIn('portal', ['username', 'password'])
+            ->assertSessionMissing('_old_input.password')
+            ->assertSessionMissing('_old_input.password_confirmation');
+
+        $this->get($edit)->assertOk()
+            ->assertSee('id="edit-supplier-name" name="name" value="Empresa de prueba"', false)
+            ->assertSee('id="portal-name" name="name" value="Nombre de la cuenta"', false)
+            ->assertSee('id="portal-username-error"', false)
+            ->assertSee('Las contraseñas no coinciden.')
+            ->assertDontSee('prueba-no-mostrar');
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_new_credentials_revoke_supplier_sessions_and_cannot_reactivate_an_account(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor de prueba']);
+        $user = $this->supplierUser($supplier);
+        $credentials = [
+            'name' => 'Nuevo contacto',
+            'username' => 'nuevo.contacto',
+            'password' => 'credencial-nueva',
+            'password_confirmation' => 'credencial-nueva',
+        ];
+
+        $this->asAdmin()->post(route('suppliers.portal-access', $supplier), $credentials)
+            ->assertRedirect(route('suppliers.edit', $supplier))->assertSessionHasNoErrors();
+        $this->assertSame(2, $user->fresh()->auth_version);
+        $this->assertTrue(Hash::check($credentials['password'], $user->fresh()->password));
+        $this->asSupplier($user, $supplier)->get(route('supplier.dashboard'))->assertRedirect(route('login'));
+
+        $this->asAdmin()->patch(route('suppliers.portal-access.status', $supplier))->assertRedirect();
+        $this->post(route('suppliers.portal-access', $supplier), $credentials + ['is_active' => true])
+            ->assertSessionHasNoErrors();
+        $this->get(route('suppliers.edit', $supplier))
+            ->assertSee('Actualizar credenciales')
+            ->assertSee('El acceso seguirá inactivo')
+            ->assertSee('nuevo.contacto');
+        $this->assertFalse($user->fresh()->is_active);
+        $this->assertSame(4, $user->fresh()->auth_version);
+        $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_only_the_admin_can_manage_supplier_credentials(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor privado']);
+        $endpoint = route('suppliers.portal-access', $supplier);
+        $this->post($endpoint)->assertRedirect(route('login'));
+        $employee = User::create([
+            'name' => 'Empleado',
+            'username' => 'empleado',
+            'role' => 'employee',
+            'password' => 'clave-prueba',
+        ]);
+        $this->withSession([
+            'inventory_authenticated' => true,
+            'inventory_role' => 'employee',
+            'inventory_user_id' => $employee->id,
+            'inventory_auth_version' => $employee->auth_version,
+        ])->get(route('suppliers.edit', $supplier))->assertForbidden();
+        $this->post($endpoint)->assertForbidden();
+
+        $other = Supplier::create(['name' => 'Otro proveedor']);
+        $this->asSupplier($this->supplierUser($other), $other)
+            ->post($endpoint)->assertRedirect(route('supplier.dashboard'));
+        $this->assertNull($supplier->portalUser);
     }
 
     public function test_admin_can_disable_a_supplier_portal_and_invalidate_its_sessions(): void

@@ -3,6 +3,7 @@
 @section('content')
 @php
     $canManageCatalog = session('inventory_role') === 'admin' || session('admin_authenticated');
+    $needsCategory = $canManageCatalog && $categories->isEmpty();
     $stats = [
         ['Productos en catálogo', number_format($totalProducts, 0, ',', '.'), '▦'],
         ['Unidades disponibles', number_format($totalUnits, 0, ',', '.'), '□'],
@@ -17,10 +18,14 @@
         <p>Consulta tus existencias y registra los cambios en tu inventario.</p>
     </div>
     <div class="inventory-intro-actions">
-        @if ($canManageCatalog)
+        @if ($needsCategory)
+            <a class="button button-dark" href="{{ route('categories.index') }}"><span aria-hidden="true">+</span> Crear primera categoría</a>
+        @elseif ($canManageCatalog)
             <a class="button button-dark" href="#nuevo-producto"><span aria-hidden="true">+</span> Nuevo producto</a>
         @endif
-        <a class="button button-outline" href="#registrar-movimiento"><span aria-hidden="true">↕</span> Registrar movimiento</a>
+        @if ($totalProducts > 0)
+            <a class="button button-outline" href="#registrar-movimiento"><span aria-hidden="true">↕</span> Registrar movimiento</a>
+        @endif
     </div>
 </section>
 
@@ -104,6 +109,8 @@
                             <strong>{{ $search !== '' ? 'No encontramos productos para esa búsqueda.' : 'Aún no hay productos registrados.' }}</strong>
                             @if ($search !== '')
                                 <span>Prueba con otro nombre o código.</span>
+                            @elseif ($needsCategory)
+                                <span>Primero <a href="{{ route('categories.index') }}">crea una categoría</a>. Después podrás registrar productos y movimientos.</span>
                             @elseif ($canManageCatalog)
                                 <a href="#nuevo-producto">Registra tu primer producto</a>
                             @else
@@ -122,19 +129,25 @@
 <details class="workspace-guide panel">
     <summary>¿Cómo usar Inventario WM?</summary>
     <div class="workspace-guide-links">
-        @if ($canManageCatalog)
+        @if ($needsCategory)
+            <a href="{{ route('categories.index') }}">Crea una categoría <span>Agrupa artículos similares, por ejemplo, empaques o bebidas.</span></a>
+        @elseif ($canManageCatalog)
             <a href="#nuevo-producto">Registra tus productos <span>Usa un código único y selecciona una categoría para cada artículo.</span></a>
         @else
             <a href="#productos">Consulta los productos <span>Busca por nombre o por código para comprobar las existencias.</span></a>
         @endif
-        <a href="#registrar-movimiento">Registra entradas y salidas <span>Anota cada recepción, consumo, traslado o venta.</span></a>
+        @if ($totalProducts > 0)
+            <a href="#registrar-movimiento">Registra entradas y salidas <span>Anota cada recepción, consumo, traslado o venta.</span></a>
+        @else
+            <a href="#productos">Registra entradas y salidas <span>Esta opción se habilita cuando hay productos en el catálogo.</span></a>
+        @endif
         <a href="{{ route('stock-count.index') }}">Verificar existencias <span>Compara el conteo físico con las cantidades del sistema.</span></a>
     </div>
 </details>
 
 <div class="workspace-forms">
 
-    @if ($canManageCatalog)
+    @if ($canManageCatalog && ! $needsCategory)
         <section id="nuevo-producto" class="panel panel-form panel-create rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
             <div class="panel-heading mb-2 flex items-center gap-3"><div class="panel-heading-icon grid size-10 shrink-0 place-items-center rounded-xl border border-wm-border bg-wm-panel-soft text-xl font-semibold text-wm-orange">＋</div><div><h2 class="text-xl font-bold tracking-tight text-wm-text">Nuevo producto</h2></div></div>
             <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Añade un artículo al catálogo y registra las unidades que ya tienes.</p>
@@ -157,10 +170,6 @@
                         @endforeach
                     </select>
                 </x-wm.field>
-
-                @if ($categories->isEmpty())
-                    <p class="category-first">Crea una <a href="{{ route('categories.index') }}">categoría</a> para poder registrar tu primer producto.</p>
-                @endif
 
                 <x-wm.field class="product-form-field" label="Proveedor (opcional)" for="product-supplier" hint="Selecciona quién suministra este producto." :error="$errors->first('supplier_id')">
                     <select class="wm-control" id="product-supplier" name="supplier_id" @if ($errors->has('supplier_id')) aria-invalid="true" aria-describedby="product-supplier-hint product-supplier-error" @else aria-describedby="product-supplier-hint" @endif>
@@ -192,6 +201,7 @@
         </section>
     @endif
 
+    @if ($totalProducts > 0 || $errors->has('product_id'))
     <section id="registrar-movimiento" class="panel panel-form panel-movement rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
         <div class="panel-heading mb-2 flex items-center gap-3"><div class="panel-heading-icon icon-orange grid size-10 shrink-0 place-items-center rounded-xl border border-wm-border bg-wm-orange-soft text-xl font-semibold text-wm-orange-strong">⇄</div><div><h2 class="text-xl font-bold tracking-tight text-wm-text">Registrar movimiento</h2></div></div>
         <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Actualiza la cantidad disponible de un artículo al recibirlo, usarlo, trasladarlo o venderlo.</p>
@@ -235,6 +245,7 @@
             <button class="button button-orange wm-action" type="submit">Guardar movimiento <span aria-hidden="true">↗</span></button>
         </form>
     </section>
+    @endif
 </div>
 
 

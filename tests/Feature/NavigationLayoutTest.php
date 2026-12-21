@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -9,6 +10,35 @@ use Tests\TestCase;
 class NavigationLayoutTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_empty_inventory_guides_the_admin_from_category_to_product_to_movement(): void
+    {
+        Category::where('name', 'General')->delete();
+
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Crear primera categoría')
+            ->assertDontSee('id="nuevo-producto"', false)
+            ->assertDontSee('id="registrar-movimiento"', false);
+
+        $this->post(route('categories.store'), ['name' => 'Empaque'])->assertSessionHasNoErrors();
+        $this->get(route('dashboard'))
+            ->assertSee('Registra tu primer producto')
+            ->assertSee('id="nuevo-producto"', false)
+            ->assertDontSee('id="registrar-movimiento"', false);
+
+        $this->post(route('products.store'), [
+            'sku' => 'CAJA-01',
+            'name' => 'Caja pequeña',
+            'category_id' => Category::sole()->id,
+            'stock' => 0,
+            'minimum_stock' => 8,
+        ])->assertSessionHasNoErrors();
+        $this->get(route('dashboard'))
+            ->assertSee('CAJA-01')
+            ->assertSee('id="registrar-movimiento"', false);
+    }
 
     public function test_navigation_groups_operations_and_administration_in_the_same_mobile_menu(): void
     {
