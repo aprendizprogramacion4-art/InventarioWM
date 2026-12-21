@@ -4,7 +4,7 @@ Inventario WM es una aplicación web para controlar productos de venta, material
 
 | Quiero… | Por dónde empezar |
 |---|---|
-| Probar la aplicación con datos ficticios | [Iniciar una demo local](#iniciar-una-demo-local) y [registrar el primer producto](docs/GUIA_DE_USO.md#primer-recorrido) |
+| Probar la aplicación desde cero | [Iniciar una demo local](#iniciar-una-demo-local) y [registrar el primer producto](docs/GUIA_DE_USO.md#primer-recorrido) |
 | Conservar los datos entre sesiones | [Preparar una instalación local](#preparar-una-instalación-local) |
 | Corregir una diferencia de inventario | [Conteo físico y aprobación](docs/FLUJO_CONTEO_FISICO.md) |
 | Recibir mercancía sin duplicar entradas | [Órdenes de compra y entregas de proveedores](docs/ABASTECIMIENTO.md) |
@@ -14,7 +14,7 @@ Inventario WM es una aplicación web para controlar productos de venta, material
 
 - **Administrador.** Gestiona el catálogo, las categorías, los proveedores y las cuentas de empleados. Revisa conteos, recibe compras, aprueba entregas y consulta cambios en las fichas de producto.
 - **Empleado.** Consulta existencias e informes, registra entradas y salidas con motivo y envía conteos para revisión.
-- **Proveedor con acceso activo.** Consulta sus propias entregas, propone productos y envía correcciones o complementos. El [estado del alta de cuentas del portal](docs/ABASTECIMIENTO.md#acceso-al-portal) se explica en la guía de abastecimiento.
+- **Proveedor con acceso activo.** Consulta sus propias entregas, propone productos y envía correcciones o complementos. El administrador puede [crear su cuenta del portal](docs/ABASTECIMIENTO.md#acceso-al-portal) desde **Proveedores → Editar**.
 
 El historial de movimientos muestra los saldos antes y después de cada operación nueva. Los informes incluyen alertas de reposición, valoración en pesos colombianos y descarga del inventario actual en Excel. Las [exportaciones CSV](docs/GUIA_DE_USO.md#informes-y-descargas) dependen del módulo y del rol.
 
@@ -44,11 +44,12 @@ Inicia una sesión de prueba. Este comando genera su propia clave, crea la base 
 php artisan inventory:test
 ```
 
-Abre [http://127.0.0.1:8010](http://127.0.0.1:8010) e ingresa con las credenciales temporales que muestra la terminal. Empieza en **Categorías**. El [primer recorrido](docs/GUIA_DE_USO.md#primer-recorrido) muestra cómo llegar de cero a nueve unidades y verificar el saldo.
+Abre [http://127.0.0.1:8010](http://127.0.0.1:8010) e ingresa con las credenciales temporales que muestra la terminal. Pulsa **Crear primera categoría**. El [primer recorrido](docs/GUIA_DE_USO.md#primer-recorrido) muestra cómo llegar de cero a nueve unidades y verificar el saldo.
 
 - En Codespaces usa `php artisan inventory:test --host=0.0.0.0` y abre el puerto **8010** con visibilidad privada en **Ports**.
 - Si el puerto está ocupado, usa `php artisan inventory:test --port=8011` y abre el puerto elegido.
 - Detén el servidor con `Ctrl+C`. Cada inicio crea una sesión nueva. Las bases anteriores permanecen en `storage/app/private/test-runs/`. Usa solo datos ficticios y evita compartir las credenciales.
+- Para obtener únicamente el archivo SQLite vacío, ejecuta `php artisan inventory:test --prepare-only`. El comando aplica las migraciones, verifica la integridad y las relaciones entre tablas y muestra la ruta del archivo. Mantiene intactas las bases anteriores y la configuración local. La cuenta administrativa se configura fuera de SQLite. Consulta [cómo conservar las pruebas entre sesiones](docs/PRUEBAS_Y_CALIDAD.md#conservar-una-base-de-pruebas).
 
 ## Preparar una instalación local
 

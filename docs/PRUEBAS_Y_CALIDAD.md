@@ -12,7 +12,16 @@ php artisan config:clear
 
 Comprueba con `php -m` que PHP tenga habilitadas las extensiones SQLite. Si falta `.env`, crea una copia de `.env.example` como se indica en la [instalación local](../README.md#1-crear-los-archivos-locales).
 
-**Protege la base local.** [phpunit.xml](../phpunit.xml) fija `APP_ENV=testing` y define `DB_CONNECTION=sqlite` y `DB_DATABASE=:memory:`. Las dos variables de base de datos admiten valores externos. Antes de ejecutar pruebas, revisa si la terminal tiene definidas `DB_CONNECTION`, `DB_DATABASE` o `DB_URL`. Si apuntan a datos reales, usa una terminal limpia, sin esas variables exportadas. Varias pruebas reconstruyen el esquema con `RefreshDatabase`.
+**Protege la base local.** [phpunit.xml](../phpunit.xml) fuerza SQLite en memoria, anula `DB_URL` y mantiene las sesiones y la caché en memoria. [TestCase](../tests/TestCase.php) comprueba la configuración efectiva antes de que `RefreshDatabase` reconstruya el esquema. Si la suite se detiene para proteger los datos, ejecuta `php artisan config:clear` y revisa que se use el archivo `phpunit.xml` del proyecto. Las pruebas de respaldo y de la demo crean sus propios archivos temporales.
+
+### Conservar una base de pruebas
+
+Usa una copia de desarrollo independiente si necesitas conservar los datos ficticios entre reinicios. Para una sesión nueva en cada arranque basta con [iniciar una demo](../README.md#iniciar-una-demo-local).
+
+1. En la copia independiente, prepara el `.env`, la clave y el acceso administrativo siguiendo la [instalación local](../README.md#preparar-una-instalación-local).
+2. Ejecuta `php artisan inventory:test --prepare-only`. Obtendrás una ruta nueva dentro de `storage/app/private/test-runs/`. El archivo incluye el esquema y el registro de migraciones. Las tablas de negocio están vacías.
+3. En el `.env` de esa copia, pega la ruta entre comillas en `DB_DATABASE`, deja `DB_URL=` vacío y define `APP_ENV=inventory-test`. Comprueba que la terminal no sobrescriba esas variables. Usa una clave y una cookie de sesión propias de la copia de pruebas.
+4. Ejecuta `php artisan config:clear` y `php artisan serve`. Comprueba el aviso **Entorno de pruebas** y los indicadores en cero. Para repetir la prueba desde cero, detén el servidor y repite los pasos 2 a 4. El aviso indica el entorno configurado. Verifica siempre la ruta de SQLite antes de operar.
 
 ## 2. Suite automatizada de Laravel
 
@@ -35,6 +44,7 @@ Elige el filtro según el módulo que modificaste.
 | Módulo | Comando |
 |---|---|
 | Aislamiento de la demo | `php artisan test --filter=StartInventoryTestCommandTest` |
+| Límites de búsquedas, exportaciones y acceso | `php artisan test --filter=InventoryRateLimitsTest` |
 | Acceso y permisos | `php artisan test --filter=AuthenticationAuthorizationTest` |
 | Catálogo y saldos | `php artisan test --filter=InventoryManagementTest` |
 | Historial de movimientos | `php artisan test --filter=MovementHistoryTest` |
@@ -106,6 +116,7 @@ Inicia `php artisan inventory:test` después de compilar los estilos. Utiliza da
 | [Producto y movimientos](GUIA_DE_USO.md#registrar-entradas-y-salidas) | De 0 a 12 y luego a 8. Una salida de 9 se rechaza sin crear movimiento. |
 | [Conteo y entrada posterior](GUIA_DE_USO.md#revisar-un-conteo-físico) | Contar 6 deja una diferencia de −2. Tras ingresar 3 y aprobar, el saldo es 9. |
 | [Recepciones parciales](ABASTECIMIENTO.md#recibir-una-orden-de-compra) | Recibir 6 y luego 4 lleva el saldo a 19. La orden queda recibida. |
-| [Entrega independiente](ABASTECIMIENTO.md#ejemplo-con-entrega-parcial-y-complemento), si hay cuenta de proveedor | Aprobar 6 y un complemento de 2 deja 27. Cerrar 2 faltantes conserva ese saldo. |
+| [Alta del proveedor](ABASTECIMIENTO.md#acceso-al-portal) | La cuenta puede entrar en otro perfil del navegador. Cambiar su contraseña revoca la sesión anterior. |
+| [Entrega independiente](ABASTECIMIENTO.md#ejemplo-con-entrega-parcial-y-complemento) | Aprobar 6 y un complemento de 2 deja 27. Cerrar 2 faltantes conserva ese saldo. |
 
 Si detectas una diferencia, registra el commit (`git log -1 --oneline`), el perfil usado, los pasos mínimos, los saldos esperado y observado y la prueba relacionada. Omite contraseñas, hashes, datos reales y capturas con información privada. Revisa `git status` antes de compartir los cambios.
