@@ -368,7 +368,7 @@ class InventoryManagementTest extends TestCase
             'type' => 'entry',
             'quantity' => 5,
             'notes' => 'Compra de proveedor',
-            'created_by' => 'admin',
+            'created_by' => config('inventory.admin_username', 'admin'),
             'stock_before' => 10,
             'stock_after' => 15,
         ]);
@@ -398,7 +398,7 @@ class InventoryManagementTest extends TestCase
             'quantity' => 3,
             'stock_before' => 10,
             'stock_after' => 7,
-            'created_by' => 'admin',
+            'created_by' => config('inventory.admin_username', 'admin'),
         ]);
     }
 

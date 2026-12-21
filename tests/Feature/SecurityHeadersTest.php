@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Http\Middleware\TrustProxies;
 use Tests\TestCase;
 
 class SecurityHeadersTest extends TestCase
@@ -36,9 +37,20 @@ class SecurityHeadersTest extends TestCase
         );
     }
 
+    public function test_https_forwarded_by_a_trusted_proxy_enables_hsts(): void
+    {
+        TrustProxies::at(['192.0.2.10']);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.10', 'HTTPS' => 'off', 'SERVER_PORT' => 80])
+            ->withHeader('X-Forwarded-Proto', 'https')
+            ->get('http://inventariowm.test/login')
+            ->assertOk()
+            ->assertHeader('Strict-Transport-Security', 'max-age=31536000');
+    }
+
     public function test_hsts_is_sent_only_for_secure_requests(): void
     {
-        $httpResponse = $this->get('/login')->assertOk();
+        $httpResponse = $this->get('http://inventariowm.test/login')->assertOk();
 
         $this->assertFalse($httpResponse->headers->has('Strict-Transport-Security'));
 
