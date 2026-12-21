@@ -36,9 +36,17 @@ En **Entradas y salidas**, filtra por producto. Comprueba el responsable, el mot
 
 Para repartir la tarea, el administrador puede crear una cuenta en **Usuarios → Crear usuario**. Inicia sesión como empleado en otro navegador para registrar los movimientos y el conteo. Vuelve a la sesión administrativa para decidir el ajuste. Consulta el [flujo de conteo físico](FLUJO_CONTEO_FISICO.md) para ver cómo rechazar o repetir una verificación.
 
+## Foto y nombre visible
+
+Toca tu nombre o el lápiz de la cabecera para abrir **Mi perfil**. Puedes elegir una foto JPG, PNG o WebP de hasta 10 MB. Revisa el recorte centrado y pulsa **Guardar cambios**. Para volver a las iniciales, pulsa **Quitar foto** y guarda.
+
+El nombre inicial es el de la cuenta de empleado o proveedor. Para el administrador se usa el usuario de acceso. Si dejas **Nombre visible** vacío y guardas, se recupera el nombre inicial. El cambio solo afecta a tu cabecera. Para entrar y para registrar la autoría de movimientos se conserva el usuario de acceso.
+
+La aplicación guarda el nombre personalizado y una miniatura en `storage/app/private/profiles`. Si trasladas una instalación, incluye esa carpeta en la copia además del archivo SQLite. Cada ejecución de `inventory:test` usa su propio almacenamiento.
+
 ## Permisos por perfil
 
-Todos inician sesión en `/login`. El menú cambia según la cuenta. Si usas una pantalla pequeña, abre **Menú** para ver las opciones.
+Todos inician sesión en `/login`. El menú cambia según la cuenta. Si usas una pantalla pequeña, abre **Menú** para ver las opciones. Una marca indica dónde estás. Al final del menú encontrarás **Tema** y **Cerrar sesión**. Para volver sin cambiar de sección, usa la **X** o la tecla **Esc**.
 
 | Acción | Administrador | Empleado | Proveedor |
 |---|:---:|:---:|:---:|

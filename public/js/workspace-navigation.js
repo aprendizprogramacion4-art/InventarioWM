@@ -1,26 +1,38 @@
 const menuButton = document.querySelector('[data-menu-toggle]');
 const navigation = document.getElementById('workspace-navigation');
+const menu = document.querySelector('.mobile-navigation');
+const accountActions = document.querySelector('.workspace-actions');
 
-if (menuButton && navigation) {
+if (menuButton && navigation && accountActions && menu?.showModal) {
     const narrowScreen = window.matchMedia('(max-width: 900px)');
+    const sidebar = navigation.parentElement;
+    const account = accountActions.parentElement;
 
-    function setMenu(open) {
+    // Move the same role-specific links and theme selector between layouts.
+    function placeNavigation() {
+        menu.close();
         menuButton.hidden = !narrowScreen.matches;
-        menuButton.setAttribute('aria-expanded', String(open));
-        navigation.hidden = narrowScreen.matches && !open;
+        if (narrowScreen.matches) {
+            menu.append(navigation, accountActions);
+        } else {
+            sidebar.append(navigation);
+            account.append(accountActions);
+        }
     }
 
-    setMenu(false);
-    narrowScreen.addEventListener('change', () => setMenu(false));
-
+    placeNavigation();
+    narrowScreen.addEventListener('change', placeNavigation);
     menuButton.addEventListener('click', () => {
-        setMenu(menuButton.getAttribute('aria-expanded') !== 'true');
+        menu.showModal();
+        menu.scrollTop = 0;
+        menuButton.setAttribute('aria-expanded', 'true');
     });
-
-    document.addEventListener('keydown', (event) => {
-        if (!event.defaultPrevented && event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') {
-            setMenu(false);
-            menuButton.focus();
+    menu.addEventListener('close', () => menuButton.setAttribute('aria-expanded', 'false'));
+    menu.querySelector('.wm-close').addEventListener('click', () => menu.close());
+    menu.addEventListener('click', (event) => {
+        const outside = event.target === menu && event.clientX < menu.getBoundingClientRect().left;
+        if (outside || event.target.closest('a')) {
+            menu.close();
         }
     });
 }

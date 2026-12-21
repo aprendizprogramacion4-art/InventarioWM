@@ -11,6 +11,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SupplierDeliveryController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WorkspaceProfileController;
 use Illuminate\Support\Facades\Route;
 
 // Separate counters by operation so a product lookup cannot consume a login or export.
@@ -19,6 +20,7 @@ Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:10
 Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
 Route::middleware('admin')->group(function () {
+    Route::post('/profile', WorkspaceProfileController::class)->middleware('throttle:10,1,profile')->name('profile.update');
     Route::get('/products/lookup', [ProductController::class, 'lookup'])
         ->middleware('throttle:60,1,lookups')
         ->name('products.lookup');
@@ -92,6 +94,7 @@ Route::middleware(['admin', 'inventory.role:supplier'])
     ->prefix('supplier')
     ->name('supplier.')
     ->group(function (): void {
+        Route::post('/profile', WorkspaceProfileController::class)->middleware('throttle:10,1,profile')->name('profile.update');
         Route::get('/', [SupplierDeliveryController::class, 'index'])->name('dashboard');
         Route::get('/products/lookup', [SupplierDeliveryController::class, 'productLookup'])
             ->middleware('throttle:60,1,lookups')

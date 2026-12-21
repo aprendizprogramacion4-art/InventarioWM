@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\WorkspaceProfile;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class WorkspaceProfileController extends Controller
+{
+    public function __invoke(Request $request, WorkspaceProfile $profile): JsonResponse
+    {
+        $data = $request->validate([
+            'display_name' => ['present', 'nullable', 'string', 'max:120'],
+            'photo' => ['sometimes', 'file', 'max:256', 'mimetypes:image/jpeg', 'dimensions:max_width=256,max_height=256'],
+            'remove_photo' => ['sometimes', 'boolean'],
+        ], [
+            'display_name.*' => 'Escribe un nombre de hasta 120 caracteres.',
+            'photo.*' => 'No se pudo guardar la foto. Elige otra imagen.',
+        ]);
+
+        if (! $profile->save($data['display_name'], $request->file('photo'), $request->boolean('remove_photo'))) {
+            return response()->json(['message' => 'No se pudo guardar el perfil. Inténtalo de nuevo.'], 500);
+        }
+
+        return response()->json($profile->read())->header('Cache-Control', 'private, no-store');
+    }
+}
