@@ -7,7 +7,7 @@
         <h1>Mis entregas</h1>
         <p class="muted text-wm-muted">Registra tus entregas y consulta el estado de revisión de cada producto.</p>
     </div>
-    <a class="button button-orange wm-action" href="{{ route('supplier.deliveries.create') }}">Registrar una entrega <span aria-hidden="true">↗</span></a>
+    <a class="button button-orange wm-action" href="{{ route('supplier.deliveries.create') }}">Registrar una entrega</a>
 </section>
 
 <section class="stats mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -40,7 +40,7 @@
                         <td><strong>{{ $delivery->reference ?: 'Entrega #'.$delivery->id }}</strong></td>
                         <td>{{ $delivery->items_count }}</td>
                         <td><span class="badge {{ in_array($delivery->status, ['approved', 'closed']) ? 'badge-good' : ($delivery->status === 'returned' ? 'badge-warning' : '') }}"><i></i>{{ match($delivery->status) { 'pending' => 'Pendiente de revisión', 'partially_approved' => 'Aprobación parcial', 'approved' => 'Aprobada', 'returned' => 'Devuelta', 'closed' => 'Cerrada', default => $delivery->status } }}</span></td>
-                        <td><a href="{{ route('supplier.deliveries.show', $delivery) }}">Ver detalle →</a></td>
+                        <td><a href="{{ route('supplier.deliveries.show', $delivery) }}">Ver detalle</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="empty">Todavía no has registrado entregas. Usa “Registrar una entrega” para comenzar.</td></tr>

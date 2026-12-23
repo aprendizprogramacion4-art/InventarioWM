@@ -51,7 +51,7 @@
 
 @if ($order->status !== 'received')
 <section class="panel panel-form rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
-    <div class="panel-heading mb-5 flex items-center gap-3"><div class="panel-heading-icon icon-orange">＋</div><div><p class="eyebrow">Entrada de mercancía</p><h2>Registrar recepción</h2></div></div>
+    <div class="panel-heading mb-5 flex items-center gap-3"><h2>Registrar recepción</h2></div>
     <p class="muted text-wm-muted">Escribe las unidades que llegaron ahora. Puedes recibir parcialmente; cada recepción actualiza el stock y crea su movimiento.</p>
     <form method="POST" action="{{ route('purchases.receive', $order) }}" class="form-stack grid gap-4">
         @csrf

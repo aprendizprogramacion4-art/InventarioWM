@@ -60,17 +60,28 @@
             }
         }
 
-        function choose(option) {
-            input.value = option.textContent;
-            hidden.value = option.dataset.productId;
+        function choose({ productId, stock, label }) {
+            clearTimeout(timer);
+            controller?.abort();
+            input.value = label;
+            hidden.value = productId;
+            input.dataset.stock = stock ?? '';
             input.setCustomValidity('');
             setOpen(false);
             updateHint('Producto seleccionado.');
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        function chooseOption(option) {
+            choose({ ...option.dataset, label: option.textContent });
             input.focus();
         }
 
+        input.addEventListener('product:select', (event) => choose(event.detail));
+
         input.addEventListener('input', () => {
             hidden.value = '';
+            input.dataset.stock = '';
             input.setCustomValidity('');
             clearTimeout(timer);
             controller?.abort();
@@ -110,6 +121,7 @@
                         const option = document.createElement('li');
                         option.id = list.id + '-' + index;
                         option.dataset.productId = String(product.id);
+                        option.dataset.stock = product.stock ?? '';
                         option.setAttribute('role', 'option');
                         option.setAttribute('aria-selected', 'false');
 
@@ -148,7 +160,7 @@
                 highlight(next);
             } else if (event.key === 'Enter' && !list.hidden && activeIndex >= 0) {
                 event.preventDefault();
-                choose(list.children[activeIndex]);
+                chooseOption(list.children[activeIndex]);
             }
         });
 
@@ -168,7 +180,7 @@
         list.addEventListener('click', (event) => {
             const option = event.target.closest('[role="option"]');
             if (option) {
-                choose(option);
+                chooseOption(option);
             }
         });
 

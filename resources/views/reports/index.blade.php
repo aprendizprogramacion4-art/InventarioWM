@@ -3,18 +3,14 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
-
         <h1>Informes de inventario</h1>
         <p class="muted text-wm-muted">Analiza el valor actual de tus existencias, las alertas de stock y la salida de productos durante un periodo.</p>
     </div>
-    <a class="button button-orange wm-action" href="{{ route('reports.excel') }}"><span aria-hidden="true">↓</span> Descargar inventario Excel</a>
+    <a class="button button-orange wm-action" href="{{ route('reports.excel') }}"><x-wm.icon name="download" /> Descargar inventario Excel</a>
 </section>
 
 <section class="panel filter-panel report-filter-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
-    <div class="panel-heading mb-5 flex items-center gap-3">
-        <div class="panel-heading-icon icon-orange">◷</div>
-        <div><p class="eyebrow">Periodo de análisis</p><h2>Filtrar actividad</h2></div>
-    </div>
+    <div class="panel-heading mb-5 flex items-center gap-3"><h2>Filtrar actividad</h2></div>
     <form method="GET" action="{{ route('reports.index') }}" class="report-period-filters grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-4">
         <label for="report-from">Desde
             <input class="wm-control" id="report-from" type="date" name="from" value="{{ $fromDate }}" required>
@@ -27,36 +23,35 @@
             <a class="button quiet wm-action" href="{{ route('reports.index') }}">Últimos 30 días</a>
         </div>
     </form>
-    <p class="muted report-period-note text-wm-muted">El periodo afecta las entradas, salidas, rotación y recepciones de mercancía. Las existencias, alertas y compromisos pendientes son valores actuales; la venta potencial no equivale a utilidad neta. El Excel descarga el inventario completo actual.</p>
+    <p class="muted report-period-note text-wm-muted">Las fechas filtran movimientos, rotación y recepciones. Las existencias, las alertas y los pedidos pendientes muestran el estado actual. El Excel incluye todo el inventario.</p>
 </section>
 
 <section class="stats report-stats grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
     <article class="stat stat-value min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10">
-        <div class="stat-top"><span class="stat-label">Valor al costo</span><span class="stat-symbol">$</span></div>
+        <div class="stat-top"><span class="stat-label">Valor al costo</span></div>
         <div class="stat-content"><strong>&#36;{{ number_format($inventoryCost, 0, ',', '.') }}</strong></div>
-        <div class="stat-foot"><span class="stat-line"></span> Costo de {{ number_format($totalUnits, 0, ',', '.') }} unidades actuales · COP</div>
+        <div class="stat-foot">Costo de {{ number_format($totalUnits, 0, ',', '.') }} unidades actuales · COP</div>
     </article>
     <article class="stat stat-products min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10">
-        <div class="stat-top"><span class="stat-label">Valor potencial</span><span class="stat-symbol">↗</span></div>
+        <div class="stat-top"><span class="stat-label">Venta potencial</span></div>
         <div class="stat-content"><strong>&#36;{{ number_format($potentialSalesValue, 0, ',', '.') }}</strong></div>
-        <div class="stat-foot"><span class="stat-line"></span> Venta potencial del stock · COP</div>
+        <div class="stat-foot">Ingresos estimados antes de costos · COP</div>
     </article>
     <article class="stat stat-warning min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10">
-        <div class="stat-top"><span class="stat-label">Atención</span><span class="stat-symbol">!</span></div>
+        <div class="stat-top"><span class="stat-label">Por reponer</span></div>
         <div class="stat-content"><strong>{{ $lowStockCount }}</strong><span>de {{ $totalProducts }} productos</span></div>
-        <div class="stat-foot"><span class="stat-line"></span> En mínimo o por debajo</div>
+        <div class="stat-foot">En mínimo o por debajo</div>
     </article>
     <article class="stat stat-units min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10">
-        <div class="stat-top"><span class="stat-label">Salidas del periodo</span><span class="stat-symbol">−</span></div>
+        <div class="stat-top"><span class="stat-label">Salidas del periodo</span></div>
         <div class="stat-content"><strong>{{ number_format($totalExits, 0, ',', '.') }}</strong><span>unidades</span></div>
-        <div class="stat-foot"><span class="stat-line"></span> Entradas: {{ number_format($totalEntries, 0, ',', '.') }} · {{ $fromDate }} al {{ $toDate }}</div>
+        <div class="stat-foot">Entradas: {{ number_format($totalEntries, 0, ',', '.') }} · {{ $fromDate }} al {{ $toDate }}</div>
     </article>
 </section>
 
 <section class="panel purchase-analytics-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-            <p class="eyebrow">Abastecimiento / Compras</p>
             <h2>Abastecimiento y compras</h2>
             <p class="muted section-subtitle text-wm-muted">Seguimiento de mercancía recibida durante {{ $fromDate }} al {{ $toDate }}.</p>
         </div>
@@ -99,7 +94,6 @@
 <section class="panel panel-table purchase-pending-orders-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-            <p class="eyebrow">Seguimiento / Pendientes</p>
             <h2>Órdenes por recibir</h2>
             <p class="muted section-subtitle text-wm-muted">Pedidos que todavía tienen unidades pendientes, independientemente del periodo seleccionado.</p>
         </div>
@@ -143,7 +137,6 @@
 <section class="panel panel-table purchase-suppliers-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-            <p class="eyebrow">Proveedores / Periodo</p>
             <h2>Compras recibidas por proveedor</h2>
             <p class="muted section-subtitle text-wm-muted">Los diez proveedores con mayor valor de mercancía recibida durante el periodo seleccionado.</p>
         </div>
@@ -180,11 +173,10 @@
 <section class="panel supplier-delivery-analytics-panel mb-5 rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-            <p class="eyebrow">Abastecimiento / Portal de proveedores</p>
             <h2>Seguimiento de entregas</h2>
             <p class="muted section-subtitle text-wm-muted">Actividad registrada y decisiones administrativas durante {{ $fromDate }} al {{ $toDate }}.</p>
         </div>
-        <a class="button button-outline wm-action" href="{{ route('supplier-deliveries.index') }}">Revisar entregas <span aria-hidden="true">↗</span></a>
+        <a class="button button-outline wm-action" href="{{ route('supplier-deliveries.index') }}">Revisar entregas</a>
     </div>
 
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -213,7 +205,7 @@
     <p class="muted report-explainer mt-4 text-wm-muted">Las aprobaciones, devoluciones y cierres se contabilizan por la fecha del evento administrativo. Las entregas enviadas se cuentan por su fecha de envío más reciente. Las cifras pendientes siguientes son una fotografía actual y no cambian al modificar el periodo.</p>
 
     <div class="mt-5">
-        <div class="section-heading mb-3"><p class="eyebrow">Estado actual / Pendientes</p><h3 class="font-semibold text-wm-text">Trabajo por atender</h3></div>
+        <div class="section-heading mb-3"><h3 class="font-semibold text-wm-text">Trabajo por atender</h3></div>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <div class="rounded-xl border border-wm-border p-4"><span class="text-xs text-wm-muted">Entregas pendientes</span><strong class="mt-1 block text-2xl text-wm-text">{{ number_format((int) $pendingSupplierDeliveryCount, 0, ',', '.') }}</strong></div>
             <div class="rounded-xl border border-wm-border p-4"><span class="text-xs text-wm-muted">Líneas por revisar</span><strong class="mt-1 block text-2xl text-wm-text">{{ number_format((int) $pendingSupplierLineCount, 0, ',', '.') }}</strong></div>
@@ -225,7 +217,7 @@
 </section>
 
 <section class="panel panel-table mb-5 rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
-    <div class="section-heading mb-4"><p class="eyebrow">Rendimiento / Proveedores</p><h2>Unidades aprobadas por proveedor</h2><p class="muted section-subtitle text-wm-muted">Los diez proveedores con más unidades aprobadas en el periodo, según el historial de decisiones.</p></div>
+    <div class="section-heading mb-4"><h2>Unidades aprobadas por proveedor</h2><p class="muted section-subtitle text-wm-muted">Los diez proveedores con más unidades aprobadas en el periodo, según el historial de decisiones.</p></div>
     <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
         <table>
             <thead><tr><th scope="col">Proveedor</th><th scope="col">Aprobaciones</th><th scope="col">Unidades aprobadas</th><th scope="col">Última aprobación</th></tr></thead>
@@ -246,7 +238,7 @@
 </section>
 
 <section class="panel panel-table mb-5 rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
-    <div class="section-heading mb-4"><p class="eyebrow">Seguimiento / Cola de trabajo</p><h2>Entregas pendientes de atención</h2><p class="muted section-subtitle text-wm-muted">Estado actual de las entregas que todavía tienen líneas por revisar o correcciones abiertas, sin depender del periodo seleccionado.</p></div>
+    <div class="section-heading mb-4"><h2>Entregas pendientes de atención</h2><p class="muted section-subtitle text-wm-muted">Estado actual de las entregas que todavía tienen líneas por revisar o correcciones abiertas, sin depender del periodo seleccionado.</p></div>
     <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
         <table>
             <thead><tr><th scope="col">Proveedor</th><th scope="col">Referencia</th><th scope="col">Enviada</th><th scope="col">Líneas pendientes</th><th scope="col">Devueltas</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
@@ -259,7 +251,7 @@
                         <td>{{ number_format((int) $delivery->pending_items_count, 0, ',', '.') }}</td>
                         <td>{{ number_format((int) $delivery->returned_items_count, 0, ',', '.') }}</td>
                         <td>{{ match($delivery->status) { 'partially_approved' => 'Aprobación parcial', 'returned' => 'Devuelta', default => 'Pendiente' } }}</td>
-                        <td><a href="{{ route('supplier-deliveries.show', $delivery) }}">Revisar →</a></td>
+                        <td><a href="{{ route('supplier-deliveries.show', $delivery) }}">Revisar</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="7" class="empty">No hay entregas pendientes de atención.</td></tr>
@@ -274,7 +266,6 @@
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-            <p class="eyebrow">Cómo se distribuye</p>
             <h2>Inventario por categoría</h2>
             <p class="muted section-subtitle text-wm-muted">Productos, unidades disponibles, costo acumulado y valor potencial de venta.</p>
         </div>
@@ -305,7 +296,6 @@
 <section class="panel panel-table replenishment-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-            <p class="eyebrow">Preparar la próxima compra</p>
             <h2>Plan de reposición sugerido</h2>
             <p class="muted section-subtitle text-wm-muted">Productos que llegaron al stock mínimo o están por debajo de él.</p>
         </div>
@@ -398,7 +388,7 @@
                         <td>{{ $product->category }}</td>
                         <td>{{ number_format((int) $product->stock, 0, ',', '.') }}</td>
                         <td>{{ number_format((int) $product->minimum_stock, 0, ',', '.') }}</td>
-                        <td><span class="movement-type entry">＋ {{ number_format((int) $product->entries, 0, ',', '.') }}</span></td>
+                        <td><span class="movement-type entry">+{{ number_format((int) $product->entries, 0, ',', '.') }}</span></td>
                         <td><span class="movement-type exit">− {{ number_format((int) $product->exits, 0, ',', '.') }}</span></td>
                         <td>
                             @if ((int) $product->exits > 0)

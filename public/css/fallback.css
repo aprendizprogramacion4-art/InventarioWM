@@ -1,0 +1,8 @@
+/* Mantiene la misma prioridad que la compilación de Tailwind cuando falta el manifiesto de Vite. */
+@import "./app.css?v=7" layer(components);
+
+.wm-field { display: grid; min-width: 0; gap: .5rem; }
+.wm-field p { margin: 0; }
+.wm-field .wm-control { box-sizing: border-box; }
+nav[role="navigation"] > .hidden { display: none; }
+nav[role="navigation"] > .flex { display: flex; align-items: center; justify-content: space-between; }

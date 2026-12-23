@@ -3,15 +3,14 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
-        <p class="eyebrow font-mono tracking-[0.12em]">Administración / 04</p>
         <h1>Bitácora de cambios</h1>
         <p class="muted text-wm-muted">Consulta quién creó, actualizó o eliminó fichas de productos y qué información cambió.</p>
     </div>
-    <a class="button button-outline wm-action" href="{{ route('dashboard') }}"><span aria-hidden="true">←</span> Volver al inventario</a>
+    <a class="button button-outline wm-action" href="{{ route('dashboard') }}"><x-wm.icon name="arrow-left" /> Volver al inventario</a>
 </section>
 
 <section class="panel filter-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
-    <div class="panel-heading mb-5 flex items-center gap-3"><div class="panel-heading-icon icon-orange">⌕</div><div><p class="eyebrow font-mono tracking-[0.12em]">Afinar consulta</p><h2>Buscar en la bitácora</h2></div></div>
+    <div class="panel-heading mb-5 flex items-center gap-3"><h2>Buscar en la bitácora</h2></div>
     <form method="GET" action="{{ route('product-audits.index') }}" class="movement-filters grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-5">
         <label for="audit-search">Producto o responsable
             <input class="wm-control" id="audit-search" type="search" name="search" value="{{ $filters['search'] ?? '' }}" maxlength="100" placeholder="Nombre, SKU o usuario…">
@@ -36,12 +35,11 @@
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-            <p class="eyebrow font-mono tracking-[0.12em]">Trazabilidad de productos</p>
             <h2>Registro de actividad</h2>
             <p class="muted result-count text-wm-muted">{{ $audits->total() }} registros encontrados</p>
         </div>
         <a class="button button-orange wm-action" href="{{ route('product-audits.export', $filters) }}">
-            <span aria-hidden="true">↓</span> Exportar CSV
+            <x-wm.icon name="download" /> Exportar CSV
         </a>
     </div>
     @php
@@ -83,7 +81,7 @@
                         </td>
                         <td>
                             @forelse (($audit->changes ?? []) as $field => $change)
-                                <div><strong>{{ $fieldLabels[$field] ?? $field }}:</strong> {{ $change['old'] ?? '—' }} <span aria-hidden="true">→</span> {{ $change['new'] ?? '—' }}</div>
+                                <div><strong>{{ $fieldLabels[$field] ?? $field }}:</strong> {{ $change['old'] ?? '—' }} {{ $change['new'] ?? '—' }}</div>
                             @empty
                                 <span class="muted text-wm-muted">Sin detalle adicional</span>
                             @endforelse
@@ -91,7 +89,7 @@
                         <td>{{ $audit->changed_by }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="empty"><span class="empty-mark">◷</span><strong>No hay cambios registrados.</strong><span>Cuando se creen, actualicen o eliminen productos, aparecerán aquí.</span></td></tr>
+                    <tr><td colspan="5" class="empty"><strong>No hay cambios registrados.</strong><span>Cuando se creen, actualicen o eliminen productos, aparecerán aquí.</span></td></tr>
                 @endforelse
             </tbody>
         </table>

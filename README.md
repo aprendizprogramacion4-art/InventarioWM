@@ -4,6 +4,7 @@ Inventario WM es una aplicación web para controlar productos de venta, material
 
 | Quiero… | Por dónde empezar |
 |---|---|
+| Entender cuándo cambian las existencias | [Lógica de negocio y filtros del catálogo](docs/GUIA_DE_USO.md#cómo-funciona-el-inventario) |
 | Probar la aplicación desde cero | [Iniciar una demo local](#iniciar-una-demo-local) y [registrar el primer producto](docs/GUIA_DE_USO.md#primer-recorrido) |
 | Conservar los datos entre sesiones | [Preparar una instalación local](#preparar-una-instalación-local) |
 | Corregir una diferencia de inventario | [Conteo físico y aprobación](docs/FLUJO_CONTEO_FISICO.md) |

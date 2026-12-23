@@ -8,7 +8,7 @@
 
 <div class="columns operation-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
     <x-wm.panel class="panel-form">
-        <div class="panel-heading mb-5 flex items-center gap-3"><div class="panel-heading-icon">＋</div><div><p class="eyebrow">Nuevo registro</p><h2>Registrar proveedor</h2></div></div>
+        <div class="panel-heading mb-5 flex items-center gap-3"><h2>Registrar proveedor</h2></div>
         <form method="POST" action="{{ route('suppliers.store') }}" class="form-stack grid gap-4">
             @csrf
             <x-wm.field label="Nombre del proveedor" for="supplier-name" :required="true" :error="$errors->first('name')">
@@ -31,7 +31,7 @@
     </x-wm.panel>
 
     <x-wm.panel class="panel-table">
-        <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><p class="eyebrow">Directorio</p><h2>Proveedores registrados</h2><p class="muted section-subtitle text-wm-muted">{{ $suppliers->count() }} proveedores</p></div></div>
+        <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><h2>Proveedores registrados</h2><p class="muted section-subtitle text-wm-muted">{{ $suppliers->count() }} proveedores</p></div></div>
         <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
             <thead><tr><th>Proveedor</th><th>Contacto</th><th>Teléfono / correo</th><th>Productos</th><th>Portal</th><th>Acción</th></tr></thead>
             <tbody>

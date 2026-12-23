@@ -8,7 +8,7 @@
 
 <div class="columns operation-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
     <x-wm.panel class="panel-form">
-        <div class="panel-heading mb-5 flex items-center gap-3"><div class="panel-heading-icon">＋</div><div><p class="eyebrow font-mono tracking-[0.12em]">Nuevo registro</p><h2>Crear categoría</h2></div></div>
+        <div class="panel-heading mb-5 flex items-center gap-3"><h2>Crear categoría</h2></div>
         <form method="POST" action="{{ route('categories.store') }}" class="form-stack grid gap-4">
             @csrf
             <x-wm.field label="Nombre" for="category-name" :required="true" :error="$errors->first('name')">
@@ -22,7 +22,7 @@
     </x-wm.panel>
 
     <x-wm.panel class="panel-table">
-        <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><p class="eyebrow font-mono tracking-[0.12em]">Catálogo disponible</p><h2>Categorías registradas</h2><p class="muted section-subtitle text-wm-muted">{{ $categories->count() }} categorías</p></div></div>
+        <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><h2>Categorías registradas</h2><p class="muted section-subtitle text-wm-muted">{{ $categories->count() }} categorías</p></div></div>
         <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
             <thead><tr><th>Nombre</th><th>Descripción</th><th>Productos</th><th>Acción</th></tr></thead>
             <tbody>

@@ -7,14 +7,12 @@
         <h1>Editar categoría</h1>
         <p class="muted text-wm-muted">Actualiza el nombre o la descripción sin perder los productos relacionados.</p>
     </div>
-    <a class="button button-outline wm-action" href="{{ route('categories.index') }}"><span aria-hidden="true">←</span> Volver a categorías</a>
+    <a class="button button-outline wm-action" href="{{ route('categories.index') }}"><x-wm.icon name="arrow-left" /> Volver a categorías</a>
 </section>
 
 <section class="panel form-panel edit-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 max-w-4xl p-5 sm:p-7">
     <div class="panel-heading mb-5 flex items-center gap-3">
-        <div class="panel-heading-icon">✎</div>
         <div>
-            <p class="eyebrow font-mono tracking-[0.12em]">Ficha de categoría</p>
             <h2>{{ $category->name }}</h2>
         </div>
     </div>
@@ -33,7 +31,7 @@
             <p>Al cambiar el nombre, también se actualizará la categoría visible en las fichas de estos productos y en los reportes.</p>
         </div>
         <div class="form-actions flex flex-wrap items-center gap-3 pt-2">
-            <button class="button button-dark wm-action" type="submit">Guardar cambios <span aria-hidden="true">↗</span></button>
+            <button class="button button-dark wm-action" type="submit">Guardar cambios</button>
             <a class="button quiet wm-action" href="{{ route('categories.index') }}">Cancelar</a>
         </div>
     </form>

@@ -3,10 +3,10 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div><p class="eyebrow">Abastecimiento / Proveedores</p><h1>Órdenes de compra</h1><p class="muted text-wm-muted">Consulta los pedidos y registra los artículos a medida que los recibas.</p></div>
-    <a class="button button-orange wm-action" href="{{ route('purchases.create') }}">＋ Nueva compra</a>
+    <a class="button button-orange wm-action" href="{{ route('purchases.create') }}"><x-wm.icon name="plus" /> Nueva compra</a>
 </section>
 <section class="panel filter-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
-    <div class="panel-heading mb-5 flex items-center gap-3"><div class="panel-heading-icon icon-orange">⌕</div><div><p class="eyebrow">Consulta de pedidos</p><h2>Filtrar órdenes</h2></div></div>
+    <div class="panel-heading mb-5 flex items-center gap-3"><h2>Filtrar órdenes</h2></div>
     <form method="GET" action="{{ route('purchases.index') }}" class="purchase-order-filters grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-7">
         <label for="purchase-filter-supplier">Proveedor
             <select class="wm-control" id="purchase-filter-supplier" name="supplier_id">

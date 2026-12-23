@@ -2,6 +2,36 @@
 
 [Documentación](README.md) · [Inicio de la demo](../README.md#iniciar-una-demo-local) · [Compras y entregas](ABASTECIMIENTO.md)
 
+## Cómo funciona el inventario
+
+Cada producto tiene un código único (SKU), una categoría y un saldo en unidades. El administrador define su mínimo y puede asociar un proveedor. Cada vez que el saldo cambia, el sistema guarda el movimiento y actualiza las existencias en la misma operación. Si falla una de las dos partes, ambas se cancelan.
+
+| Qué ocurrió | Quién lo registra | Cuándo cambia el saldo |
+|---|---|---|
+| Se creó un producto con unidades iniciales | Administrador | Al guardar, se registra una entrada desde cero por la cantidad inicial. |
+| Hubo una venta, un consumo o una entrada manual | Empleado o administrador | Al guardar el movimiento con su motivo. Si la salida supera el saldo, se rechaza y se conservan las unidades. |
+| Se hizo un pedido de compra | Administrador | Al confirmar cada recepción, solo por las unidades recibidas. |
+| Un proveedor envió una entrega | Proveedor y administrador | Al aprobar el administrador las unidades de cada línea. Puede aprobarlas por partes. La propuesta de un producto nuevo se revisa por separado. |
+| El conteo físico difiere del sistema | Empleado o administrador, con aprobación del administrador | Al aprobar se aplica la diferencia al saldo vigente. Así se conservan los movimientos posteriores al conteo. |
+| Se editó el nombre, el mínimo o el precio de un producto | Administrador | Las unidades se conservan. La edición queda en **Historial de cambios**. |
+
+**Registra cada lote una sola vez.** Si confirmaste una recepción o aprobaste unidades del proveedor, una entrada manual volvería a sumarlas. El sistema trata las recepciones y las aprobaciones como operaciones independientes, aunque compartan referencia. Consulta [compras y entregas](ABASTECIMIENTO.md) para elegir el flujo adecuado.
+
+### Buscar productos y revisar saldos
+
+En **Inventario**, el resumen superior siempre corresponde al catálogo completo. **Ver lista** abre todos los productos por reponer. En el catálogo puedes buscar por nombre, código, categoría o proveedor. Los filtros se conservan al cambiar de página.
+
+| Filtro | Productos incluidos |
+|---|---|
+| Todos | Todas las coincidencias de la búsqueda. |
+| Por reponer | Saldo igual o inferior al mínimo, incluidos los agotados. |
+| Agotados | Saldo de cero unidades, incluso si el mínimo es cero. |
+| Disponibles | Saldo superior al mínimo. |
+
+Usa la flecha al final de la fila para ver las acciones. **Ver historial** muestra el responsable, el motivo y los saldos de ese producto. **Registrar movimiento** deja el artículo seleccionado. En pantallas pequeñas encontrarás también los precios y el proveedor al desplegar la fila.
+
+El **saldo previsto** se calcula con la cantidad disponible al seleccionar el producto. Al guardar, el sistema comprueba de nuevo las existencias. Si otra persona registró una salida mientras tenías abierto el formulario, el saldo final puede cambiar.
+
 ## Primer recorrido
 
 En una [demo local](../README.md#iniciar-una-demo-local) puedes registrar un producto, provocar una alerta y comprobar un ajuste sin tocar la base habitual. Para completar todo el recorrido basta con la cuenta de administrador de la demo.

@@ -235,6 +235,100 @@ class InventoryManagementTest extends TestCase
             ->assertSee('Precio de venta');
     }
 
+    public function test_catalog_filters_follow_each_products_minimum_without_changing_inventory_totals(): void
+    {
+        $empty = $this->createProduct(0);
+        $empty->update(['minimum_stock' => 0]);
+        $low = $this->createProduct(1);
+        $minimum = $this->createProduct(2);
+        $available = $this->createProduct(3);
+
+        $this->withSession(['admin_authenticated' => true]);
+
+        foreach ([
+            'low' => [$empty->id, $low->id, $minimum->id],
+            'empty' => [$empty->id],
+            'available' => [$available->id],
+        ] as $filter => $expectedIds) {
+            $this->get(route('dashboard', ['availability' => $filter]))
+                ->assertOk()
+                ->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === $expectedIds)
+                ->assertViewHas('totalProducts', 4)
+                ->assertViewHas('totalUnits', 6)
+                ->assertViewHas('lowStockCount', 3)
+                ->assertViewHas('inventoryValue', 6000.0)
+                ->assertSee('Ver lista');
+        }
+    }
+
+    public function test_catalog_combines_search_and_availability_across_pages(): void
+    {
+        foreach (range(1, 13) as $number) {
+            $last = $this->createNamedProduct(sprintf('Caja %02d', $number));
+        }
+        $this->createNamedProduct('Bolsa');
+        $this->createNamedProduct('Caja llena')->update(['stock' => 10]);
+        $this->withSession(['admin_authenticated' => true]);
+
+        $filters = ['search' => 'Caja', 'availability' => 'low'];
+        $this->get(route('dashboard', $filters))
+            ->assertOk()
+            ->assertViewHas('products', fn ($products) => $products->total() === 13)
+            ->assertSee(route('dashboard', $filters + ['page' => 2]).'#productos')
+            ->assertSee('Siguiente')
+            ->assertSee('name="availability" value="low"', false)
+            ->assertDontSee('Caja llena');
+
+        $this->get(route('dashboard', $filters + ['page' => 2]))
+            ->assertOk()
+            ->assertSee('Caja 13')
+            ->assertSee(route('products.edit', $last))
+            ->assertSee(route('movements.index', ['product_id' => $last->id]));
+
+        $this->get(route('dashboard', ['search' => 'Caja llena', 'availability' => 'empty']))
+            ->assertOk()
+            ->assertSee('Ver todo el catálogo')
+            ->assertDontSee('Aún no hay productos registrados.');
+    }
+
+    public function test_catalog_rejects_malformed_filters(): void
+    {
+        $this->withSession(['admin_authenticated' => true])
+            ->from(route('dashboard'))
+            ->get(route('dashboard', ['availability' => 'unknown', 'search' => ['texto']]))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasErrors(['availability', 'search']);
+    }
+
+    public function test_employee_can_open_a_filtered_product_history_and_start_a_movement_without_catalog_management(): void
+    {
+        $product = $this->createProduct(0);
+        $employee = User::create([
+            'name' => 'Empleado de bodega',
+            'username' => 'bodega',
+            'password' => 'employee-secret',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+
+        $this->withSession([
+            'inventory_authenticated' => true,
+            'inventory_role' => 'employee',
+            'inventory_username' => $employee->username,
+            'inventory_user_id' => $employee->id,
+            'inventory_auth_version' => $employee->auth_version,
+        ])->get(route('dashboard', ['availability' => 'empty']))
+            ->assertOk()
+            ->assertSee('data-movement-product="'.$product->id.'" data-stock="0"', false)
+            ->assertSee('id="movement-preview"', false)
+            ->assertSee(route('movements.index', ['product_id' => $product->id]))
+            ->assertDontSee(route('products.edit', $product))
+            ->assertDontSee('aria-label="Eliminar ', false);
+
+        $this->get(route('products.edit', $product))->assertForbidden();
+        $this->delete(route('products.destroy', $product))->assertForbidden();
+    }
+
     public function test_dashboard_does_not_load_the_entire_catalog_for_movement_entry(): void
     {
         foreach (range(1, 13) as $number) {

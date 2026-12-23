@@ -3,16 +3,17 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#1d2b3a">
+    <meta name="theme-color" content="#102e32">
     <meta name="description" content="Gestiona productos, materiales y existencias de cualquier tipo de negocio con Inventario WM.">
     <title>@yield('title', 'Inventario WM')</title>
     <script src="{{ asset('js/workspace-theme.js') }}?v=1"></script>
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite('resources/css/app.css')
     @else
-        <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=7">
-        <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=6">
-        <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v=1">
+        <link rel="stylesheet" href="{{ asset('css/fallback.css') }}?v=1">
+        <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=7">
+        <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v=2">
+        <link rel="stylesheet" href="{{ asset('css/inventory.css') }}?v=1">
     @endif
 </head>
 @php
@@ -28,33 +29,33 @@
         <header class="workspace-sidebar">
             <div class="workspace-sidebar-head">
                 <a class="workspace-brand" href="{{ route($home) }}">
-                    <span class="workspace-logo" aria-hidden="true">W</span>
+                    <span class="workspace-logo" aria-hidden="true"></span>
                     <span>Inventario <strong>WM</strong></span>
                 </a>
                 <button class="workspace-menu" type="button" data-menu-toggle aria-haspopup="dialog" aria-controls="workspace-navigation" aria-expanded="false" hidden>
-                    <span class="workspace-menu-icon" aria-hidden="true"></span> Menú
+                    <x-wm.icon name="menu" /> Menú
                 </button>
             </div>
             <nav id="workspace-navigation" class="workspace-nav" aria-label="Navegación principal">
                 @php
                     $groups = $supplier
                         ? ['Portal de proveedores' => [
-                            ['Mis entregas', 'supplier.dashboard', ['supplier.*'], 'deliveries'],
+                            ['Mis entregas', 'supplier.dashboard', ['supplier.*'], 'truck'],
                         ]]
                         : ['Operación' => [
-                            ['Inventario', 'dashboard', ['dashboard', 'products.*'], 'inventory'],
-                            ['Entradas y salidas', 'movements.index', ['movements.*'], 'movements'],
-                            ['Verificar existencias', 'stock-count.index', ['stock-count.*'], 'count'],
-                            ['Informes', 'reports.index', ['reports.*'], 'reports'],
+                            ['Inventario', 'dashboard', ['dashboard', 'products.*'], 'package'],
+                            ['Entradas y salidas', 'movements.index', ['movements.*'], 'arrow-left-right'],
+                            ['Verificar existencias', 'stock-count.index', ['stock-count.*'], 'clipboard-check'],
+                            ['Informes', 'reports.index', ['reports.*'], 'chart-column'],
                         ]];
                     if ($admin && ! $supplier) {
                         $groups['Administración'] = [
-                            ['Categorías', 'categories.index', ['categories.*'], 'categories'],
-                            ['Proveedores', 'suppliers.index', ['suppliers.*'], 'suppliers'],
-                            ['Órdenes de compra', 'purchases.index', ['purchases.*'], 'purchases'],
-                            ['Revisar entregas', 'supplier-deliveries.index', ['supplier-deliveries.*'], 'deliveries'],
+                            ['Categorías', 'categories.index', ['categories.*'], 'shapes'],
+                            ['Proveedores', 'suppliers.index', ['suppliers.*'], 'building-2'],
+                            ['Órdenes de compra', 'purchases.index', ['purchases.*'], 'clipboard-list'],
+                            ['Revisar entregas', 'supplier-deliveries.index', ['supplier-deliveries.*'], 'truck'],
                             ['Historial de cambios', 'product-audits.index', ['product-audits.*'], 'history'],
-                            ['Usuarios', 'users.index', ['users.*'], 'users'],
+                            ['Usuarios', 'users.index', ['users.*'], 'users-round'],
                         ];
                     }
                 @endphp
@@ -77,7 +78,7 @@
         <dialog class="wm-dialog mobile-navigation" aria-labelledby="mobile-navigation-title">
             <div class="wm-dialog-head">
                 <h2 id="mobile-navigation-title">Menú</h2>
-                <button class="wm-close" type="button" aria-label="Cerrar menú" autofocus><x-wm.icon name="close" /></button>
+                <button class="wm-close" type="button" aria-label="Cerrar menú" autofocus><x-wm.icon name="x" /></button>
             </div>
         </dialog>
         <div class="workspace-account">
@@ -86,7 +87,7 @@
                 <x-wm.theme-picker />
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button class="button button-outline" type="submit"><x-wm.icon name="logout" />Cerrar sesión</button>
+                    <button class="button button-outline" type="submit"><x-wm.icon name="log-out" />Cerrar sesión</button>
                 </form>
             </div>
         </div>
@@ -97,7 +98,7 @@
             <p class="test-instance"><strong>Entorno de pruebas</strong> · Los cambios se guardan en una base de datos independiente.</p>
         @endenv
         @if (session('status'))
-            <div class="notice" role="status"><span class="notice-mark" aria-hidden="true">✓</span><span>{{ session('status') }}</span></div>
+            <div class="notice" role="status"><x-wm.icon name="check" /><span>{{ session('status') }}</span></div>
         @endif
         @if ($errors->any() && $signedIn)
             <div class="error-box" role="alert">
@@ -115,7 +116,8 @@
     @if ($signedIn)
         <script src="{{ asset('js/workspace-navigation.js') }}?v=2" defer></script>
         <script src="{{ asset('js/workspace-profile.js') }}?v=1" defer></script>
-        <script src="{{ asset('js/product-autocomplete.js') }}?v=inventory-product-list-20261211" defer></script>
+        <script src="{{ asset('js/product-autocomplete.js') }}?v=2" defer></script>
+        @stack('scripts')
     @endif
 </body>
 </html>

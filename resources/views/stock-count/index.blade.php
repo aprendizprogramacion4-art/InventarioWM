@@ -3,18 +3,15 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
-        <p class="eyebrow">Control de existencias / 04</p>
         <h1>Verificar existencias</h1>
         <p class="muted text-wm-muted">Registra las unidades encontradas y solicita la revisión del ajuste antes de modificar las existencias.</p>
     </div>
-    <a class="button button-outline wm-action" href="{{ route('movements.index') }}"><span aria-hidden="true">↕</span> Ver movimientos</a>
+    <a class="button button-outline wm-action" href="{{ route('movements.index') }}"><x-wm.icon name="arrow-left-right" /> Ver movimientos</a>
 </section>
 
 <section class="panel stock-count-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10">
     <div class="panel-heading mb-5 flex items-center gap-3">
-        <div class="panel-heading-icon icon-orange">▣</div>
         <div>
-            <p class="eyebrow">Registrar verificación</p>
             <h2>Registrar nueva verificación</h2>
         </div>
     </div>
@@ -66,7 +63,7 @@
             <input class="wm-control" id="stock-count-notes" name="notes" value="{{ old('notes') }}" maxlength="450" placeholder="Ej. Conteo realizado en estantería" @if ($errors->has('notes')) aria-invalid="true" aria-describedby="stock-count-notes-hint stock-count-notes-error" @else aria-describedby="stock-count-notes-hint" @endif>
         </x-wm.field>
 
-        <button class="button button-orange wm-action" type="submit">Enviar verificación para revisión <span aria-hidden="true">↗</span></button>
+        <button class="button button-orange wm-action" type="submit">Enviar verificación para revisión</button>
     </form>
 
     <div class="stock-count-guidance mt-5 rounded-xl border border-wm-border bg-wm-panel-soft p-4">
@@ -84,13 +81,12 @@
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-            <p class="eyebrow">Trazabilidad de verificaciones</p>
             <h2>Conteos registrados</h2>
             <p class="muted section-subtitle text-wm-muted">{{ $counts->total() }} conteos encontrados</p>
         </div>
         @if ($canReviewCounts)
             <a class="button button-orange wm-action" href="{{ route('stock-count.export', $filters) }}">
-                <span aria-hidden="true">↓</span> Exportar historial CSV
+                <x-wm.icon name="download" /> Exportar historial CSV
             </a>
         @endif
     </div>
@@ -204,7 +200,6 @@
                 @empty
                     <tr>
                         <td colspan="{{ $canReviewCounts ? 9 : 8 }}" class="empty">
-                            <span class="empty-mark">▣</span>
                             <strong>No hay conteos registrados.</strong>
                             <span>Cuando verifiques las existencias de un producto, el resultado aparecerá aquí.</span>
                         </td>
