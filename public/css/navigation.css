@@ -175,3 +175,47 @@ body.app-shell .wm-dialog-head h2 { color: var(--ui-text); margin: 0; font: 725 
     .profile-photo-field { gap: .75rem; }
     .profile-buttons .button { flex: 1 0 100%; }
 }
+
+/* Independent account disclosure and compact desktop workspace. */
+.workspace-menu[hidden] { display: none; }
+.app-shell .workspace-account { justify-content: flex-end; align-items: center; }
+.workspace-account-menu { position: relative; max-width: 100%; }
+.workspace-account-menu summary {
+    cursor: pointer;
+    padding: .65rem .85rem;
+    border: 1px solid var(--ui-border);
+    border-radius: .55rem;
+    color: var(--ui-text);
+    font-weight: 650;
+}
+.workspace-account-menu[open] summary { background: var(--ui-surface-hover); }
+.workspace-account-menu .workspace-actions {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + .5rem);
+    z-index: 20;
+    width: min(19rem, calc(100vw - 2rem));
+    padding: .85rem;
+    border: 1px solid var(--ui-border);
+    border-radius: .75rem;
+    background: var(--ui-surface);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+    flex-direction: column;
+    align-items: stretch;
+}
+.workspace-account-menu .workspace-theme { justify-content: space-between; padding: 0; border: 0; }
+.workspace-account-menu form .button { width: 100%; }
+@media (min-width: 901px) {
+    .workspace-collapse { margin-top: 1rem; width: 100%; }
+    body.app-shell.workspace-compact { grid-template-columns: 4.5rem minmax(0, 1fr); }
+    .workspace-compact .workspace-sidebar { padding-inline: .6rem; }
+    .workspace-compact .workspace-sidebar-head { padding-inline: 0; text-align: center; }
+    .workspace-compact .workspace-brand-label,
+    .workspace-compact .workspace-collapse span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .workspace-compact .workspace-collapse { justify-content: center; }
+    .workspace-compact .workspace-nav { display: none; }
+}
+@media (max-width: 900px) {
+    .workspace-account-menu { margin-inline-start: auto; }
+    .workspace-account .profile-trigger { flex: 1 1 10rem; }
+}
