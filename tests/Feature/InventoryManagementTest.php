@@ -715,6 +715,26 @@ class InventoryManagementTest extends TestCase
             ->assertJsonPath('alerts.0.url', route('dashboard', ['availability' => 'low']).'#productos');
     }
 
+    public function test_product_detail_shows_location_and_rejects_an_obsolete_edit(): void
+    {
+        $category = Category::create(['name' => 'Insumos']);
+        $product = $this->createProduct(1);
+        $product->update(['location' => 'Estante B', 'unit_label' => 'Caja']);
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('products.show', $product))
+            ->assertOk()->assertSee('Estante B')->assertSee('Caja')->assertViewHas('reorder', 1);
+        $revision = $this->get(route('products.edit', $product))->viewData('revision');
+        $product->update(['name' => 'Nombre nuevo']);
+        $this->put(route('products.update', $product), [
+            'sku' => 'CAJA-100',
+            'name' => 'Nombre anterior',
+            'category_id' => $category->id,
+            'minimum_stock' => 3,
+            'revision' => $revision,
+        ])->assertSessionHasErrors('revision');
+        $this->assertSame('Nombre nuevo', $product->fresh()->name);
+    }
+
     private function createNamedProduct(string $name): Product
     {
         return Product::create([

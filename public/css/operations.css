@@ -102,3 +102,18 @@ body.app-shell .wm-activity { margin-block: 0 1rem; padding: .4rem 1.2rem; }
     .wm-stats span { display: block; min-height: 2.4em; }
     body.app-shell .wm-activity { padding-inline: .75rem; }
 }
+
+.wm-extra { grid-column: 1 / -1; padding: .75rem; border-radius: .75rem; background: var(--ui-surface-soft); min-width: 0; }
+.wm-extra summary { color: var(--ui-accent); font-weight: 650; cursor: pointer; padding-block: .45rem; }
+.wm-extra label, .wm-extra small { display: block; margin-block: .6rem; }
+.wm-extra input { max-width: 100%; }
+.wm-extra small, .wm-crumb { color: var(--ui-muted); }
+.wm-crumb { margin-bottom: 1rem; }
+body.app-shell .wm-sheet { padding: clamp(1rem, 3vw, 2rem); overflow-wrap: anywhere; }
+.wm-facts { display: flex; align-items: center; flex-wrap: wrap; gap: 1.25rem; }
+.wm-facts div { flex: 1 1 14rem; min-width: 0; }
+.wm-facts img { border-radius: .75rem; object-fit: contain; background: var(--ui-surface-soft); }
+body.app-shell .wm-sheet h2 { margin: 1.6rem 0 .6rem; }
+.wm-sheet p { color: var(--ui-text-soft); margin-block: .45rem; }
+.wm-draft-controls { display: flex; gap: .45rem; flex-wrap: wrap; align-items: center; grid-column: 1/-1; }
+.wm-draft-controls button[hidden] { display: none; }

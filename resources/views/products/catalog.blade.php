@@ -79,7 +79,7 @@
                         @endphp
                         <tr>
                             <th scope="row">
-                                <strong>{{ $product->name }}</strong>
+                                <strong><a href="{{ route('products.show', ['product' => $product] + $catalogFilters) }}">{{ $product->name }}</a></strong>
                                 <small>{{ $product->sku ?: 'Sin código' }}</small>
                             </th>
                             <td class="catalog-source">{{ $product->category }}<small>{{ $supplierName }}</small></td>

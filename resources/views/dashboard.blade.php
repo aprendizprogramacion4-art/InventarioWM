@@ -112,7 +112,7 @@
         <section id="nuevo-producto" class="panel panel-form panel-create rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
             <h2 class="text-xl font-bold tracking-tight text-wm-text">Nuevo producto</h2>
             <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Si indicas una cantidad inicial, se registrará una entrada por esas unidades.</p>
-            <form method="POST" action="{{ route('products.store') }}" class="form-grid product-form-grid gap-x-4 gap-y-4">
+            <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data" data-draft="{{ hash('sha256', session()->getId()) }}" class="form-grid product-form-grid gap-x-4 gap-y-4">
                 @csrf
 
                 <x-wm.field class="product-form-field" label="Código del producto (SKU)" for="product-sku" :required="true" hint="Usa letras, números, guiones o guiones bajos." :error="$errors->first('sku')">
@@ -157,6 +157,7 @@
                     <input class="wm-control" id="product-sale-price" type="number" name="sale_price" value="{{ old('sale_price') }}" min="0" step="0.01" @if ($errors->has('sale_price')) aria-invalid="true" aria-describedby="product-sale-price-hint product-sale-price-error" @else aria-describedby="product-sale-price-hint" @endif>
                 </x-wm.field>
 
+                @include('products.organization', ['record' => null])
                 <button class="button button-dark wm-action" type="submit">Guardar producto</button>
             </form>
         </section>

@@ -257,3 +257,62 @@
     });
     refresh();
 })();
+
+(() => {
+    const form = document.querySelector('[data-draft]');
+    if (!form) return;
+    const key = 'wm-new-product-' + form.dataset.draft;
+    const fields = ['sku', 'name', 'category_id', 'supplier_id', 'stock', 'minimum_stock', 'buy_price', 'sale_price', 'location', 'unit_label'];
+    const controls = document.createElement('div');
+    controls.className = 'wm-draft-controls';
+    const message = document.createElement('small');
+    message.setAttribute('role', 'status');
+    function action(label, handler) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'button button-outline';
+        button.textContent = label;
+        button.addEventListener('click', handler);
+        controls.append(button);
+        return button;
+    }
+    let draft;
+    try { draft = JSON.parse(sessionStorage.getItem(key)); } catch { return; }
+    const field = name => form.elements.namedItem(name);
+    action('Guardar borrador', () => {
+        try {
+            const data = Object.fromEntries(fields.map(name => [name, field(name).value]));
+            sessionStorage.setItem(key, JSON.stringify(data));
+            draft = data;
+            restore.hidden = discard.hidden = false;
+            message.textContent = 'Guardado en esta pestaña, sin foto.';
+        } catch {
+            message.textContent = 'No se pudo guardar el borrador en esta pestaña.';
+        }
+    });
+    const restore = action('Recuperar borrador', () => {
+        for (const name of fields) {
+            if (typeof draft?.[name] === 'string') field(name).value = draft[name];
+        }
+        field('photo').value = '';
+        field('sku').dispatchEvent(new Event('input', { bubbles: true }));
+        field('sku').focus();
+        message.textContent = 'Revisa los datos y vuelve a seleccionar la foto si corresponde.';
+    });
+    const discard = action('Borrar borrador', () => {
+        try {
+            sessionStorage.removeItem(key);
+            draft = null;
+            restore.hidden = discard.hidden = true;
+            message.textContent = 'Borrador eliminado.';
+        } catch { message.textContent = 'No se pudo borrar el borrador.'; }
+    });
+    restore.hidden = discard.hidden = !draft;
+    controls.append(message);
+    form.prepend(controls);
+    const photo = field('photo');
+    photo.addEventListener('change', () => {
+        photo.setCustomValidity(photo.files[0]?.size > 524288 ? 'La imagen supera los 512 KB.' : '');
+        photo.reportValidity();
+    });
+})();
