@@ -37,7 +37,7 @@
                     <tr>
                         <td><strong>{{ $user->name }}</strong></td>
                         <td>{{ $user->username }}</td>
-                        <td><span class="badge {{ $user->is_active ? 'badge-good' : 'badge-warning' }}"><i></i>{{ $user->is_active ? 'Activo' : 'Inactivo' }}</span></td>
+                        <td><span class="badge {{ $user->is_active ? 'badge-good' : 'badge-warning' }}">{{ $user->is_active ? 'Activo' : 'Inactivo' }}</span></td>
                         <td class="actions flex flex-wrap items-center gap-3">
                             <x-wm.button href="{{ route('users.edit', $user) }}" variant="quiet" size="sm">Editar</x-wm.button>
                             <form method="POST" action="{{ route('users.status', $user) }}">

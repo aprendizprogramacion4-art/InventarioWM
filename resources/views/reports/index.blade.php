@@ -37,7 +37,7 @@
         <div class="stat-content"><strong>&#36;{{ number_format($potentialSalesValue, 0, ',', '.') }}</strong></div>
         <div class="stat-foot">Ingresos estimados antes de costos · COP</div>
     </article>
-    <article class="stat stat-warning min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10">
+    <article class="stat stat-warning {{ $lowStockCount > 0 ? 'has-alert' : '' }} min-w-0 rounded-xl border border-wm-border bg-wm-panel p-4 shadow-lg shadow-black/10">
         <div class="stat-top"><span class="stat-label">Por reponer</span></div>
         <div class="stat-content"><strong>{{ $lowStockCount }}</strong><span>de {{ $totalProducts }} productos</span></div>
         <div class="stat-foot">En mínimo o por debajo</div>
@@ -122,7 +122,7 @@
                             @if ($order->status === 'partially_received')
                                 <span class="badge badge-warning">Recepción parcial</span>
                             @else
-                                <span class="badge">Pendiente</span>
+                                <span class="badge badge-warning">Pendiente</span>
                             @endif
                         </td>
                     </tr>
@@ -318,27 +318,34 @@
 
     <p class="muted report-explainer text-wm-muted">La cantidad sugerida solo cubre la diferencia necesaria para alcanzar el stock mínimo configurado. El costo se calcula con el precio de compra actual; no es una orden de compra ni incluye ventas futuras, empaques o cambios de precio.</p>
 
-    <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
+    <div class="table-scroll restock-table max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
         <table>
             <thead>
                 <tr>
                     <th scope="col">Producto</th>
-                    <th scope="col">Categoría</th>
-                    <th scope="col">Proveedor</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Categoría y proveedor</th>
                     <th scope="col">Stock actual</th>
                     <th scope="col">Stock mínimo</th>
                     <th scope="col">Unidades sugeridas</th>
                     <th scope="col">Costo unitario (COP)</th>
                     <th scope="col">Costo estimado (COP)</th>
-                    <th scope="col">Estado</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($replenishment as $product)
                     <tr>
                         <td><strong>{{ $product->name }}</strong><br><span class="muted text-wm-muted">{{ $product->sku ?: 'Sin SKU' }}</span></td>
-                        <td>{{ $product->category }}</td>
-                        <td>{{ $product->supplier?->name ?? 'Sin proveedor' }}</td>
+                        <td>
+                            @if ($product->stock === 0)
+                                <span class="badge badge-danger">Agotado</span>
+                            @elseif ($product->stock === $product->minimum_stock)
+                                <span class="badge badge-warning">En el mínimo</span>
+                            @else
+                                <span class="badge badge-warning">Stock bajo</span>
+                            @endif
+                        </td>
+                        <td>{{ $product->category }}<br><span class="muted text-wm-muted">{{ $product->supplier?->name ?? 'Sin proveedor' }}</span></td>
                         <td>{{ number_format((int) $product->stock, 0, ',', '.') }}</td>
                         <td>{{ number_format((int) $product->minimum_stock, 0, ',', '.') }}</td>
                         <td>
@@ -350,16 +357,9 @@
                         </td>
                         <td>&#36;{{ number_format((float) $product->buy_price, 0, ',', '.') }}</td>
                         <td>&#36;{{ number_format((float) $product->estimated_cost, 0, ',', '.') }}</td>
-                        <td>
-                            @if ((int) $product->suggested_quantity > 0)
-                                <span class="badge badge-warning">Por debajo</span>
-                            @else
-                                <span class="badge badge-good">En el mínimo</span>
-                            @endif
-                        </td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="empty">No hay productos en el mínimo ni por debajo. El inventario está por encima de los niveles configurados.</td></tr>
+                    <tr><td colspan="8" class="empty">No hay productos en el mínimo ni por debajo. El inventario está por encima de los niveles configurados.</td></tr>
                 @endforelse
             </tbody>
         </table>

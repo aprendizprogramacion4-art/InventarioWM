@@ -256,9 +256,41 @@ class InventoryManagementTest extends TestCase
                 ->assertViewHas('totalProducts', 4)
                 ->assertViewHas('totalUnits', 6)
                 ->assertViewHas('lowStockCount', 3)
+                ->assertViewHas('emptyStockCount', 1)
                 ->assertViewHas('inventoryValue', 6000.0)
                 ->assertSee('Ver lista');
         }
+    }
+
+    public function test_catalog_breakdown_does_not_count_empty_products_twice(): void
+    {
+        $this->createProduct(0)->update(['minimum_stock' => 0]);
+        $this->createProduct(1);
+        $this->createProduct(2);
+        $this->createProduct(3);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Disponible <strong>1</strong>', false)
+            ->assertSee('Stock bajo <strong>2</strong>', false)
+            ->assertSee('Agotado <strong>1</strong>', false)
+            ->assertSee('badge-danger">Agotado</span>', false)
+            ->assertSee('badge-warning">Stock bajo</span>', false)
+            ->assertSee('badge-good">Disponible</span>', false)
+            ->assertSee('Vista compacta');
+    }
+
+    public function test_empty_catalog_has_no_replenishment_link_or_coloured_segments(): void
+    {
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewHas('emptyStockCount', 0)
+            ->assertViewHas('lowStockCount', 0)
+            ->assertDontSee('Ver lista de productos por reponer')
+            ->assertDontSee('flex-grow:', false)
+            ->assertDontSee('Vista compacta');
     }
 
     public function test_catalog_combines_search_and_availability_across_pages(): void

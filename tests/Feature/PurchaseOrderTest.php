@@ -66,6 +66,7 @@ class PurchaseOrderTest extends TestCase
         ]))
             ->assertOk()
             ->assertSee('OC-FILTER-2026')
+            ->assertSee('badge-warning">Parcialmente recibida</span>', false)
             ->assertDontSee('OC-OTHER-2026')
             ->assertViewHas('orders', fn ($orders): bool => $orders->total() === 1)
             ->assertViewHas('filters', fn ($filters): bool => $filters['status'] === 'partially_received'
@@ -231,6 +232,9 @@ class PurchaseOrderTest extends TestCase
         $this->assertSame(5, $item->fresh()->quantity_received);
         $this->assertSame(9, $item->product->fresh()->stock);
         $this->assertDatabaseCount('inventory_movements', 2);
+        $this->get(route('purchases.show', $order))
+            ->assertOk()
+            ->assertSee('badge-good">Recibida</span>', false);
     }
 
     public function test_purchase_receipt_cannot_exceed_pending_quantity(): void

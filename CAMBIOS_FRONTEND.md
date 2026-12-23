@@ -2,7 +2,11 @@
 
 ## Interfaz actual
 
-La aplicación usa una paleta verde petróleo con modos claro y oscuro. El selector **Tema** permite elegir **Sistema**, **Claro** u **Oscuro**. El navegador guarda la preferencia en `localStorage` si está disponible. La opción **Sistema** sigue los cambios del dispositivo.
+La aplicación usa fondos neutros, navegación azul acero y acciones azules. En modo claro el área de trabajo usa gris claro y blanco. En modo oscuro usa gris pizarra. La proporción 60-30-10 orienta el peso visual de las superficies, la estructura y los indicadores.
+
+El verde indica disponibilidad o una operación completada. El ámbar señala existencias bajas y tareas pendientes. El rojo marca agotados, faltantes, errores y acciones destructivas. El azul identifica información y salidas ordinarias. Las etiquetas incluyen texto y las filas conservan fondos neutros. Para el texto de las etiquetas se usan tonos más oscuros en modo claro y más claros en modo oscuro que para los puntos de color.
+
+El selector **Tema** permite elegir **Sistema**, **Claro** u **Oscuro**. La opción **Sistema** sigue los cambios del dispositivo. **Vista compacta** reduce el espacio vertical de las filas sin reducir la letra. El navegador guarda ambas preferencias en `localStorage` si está disponible.
 
 | Para modificar | Archivo de referencia |
 |---|---|

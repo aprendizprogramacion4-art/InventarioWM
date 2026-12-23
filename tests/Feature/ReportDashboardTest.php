@@ -172,6 +172,8 @@ class ReportDashboardTest extends TestCase
             ->assertSee('Plan de reposición sugerido')
             ->assertSee('Unidades para recuperar el mínimo')
             ->assertSee('Costo estimado de reposición')
+            ->assertSee('badge-warning">Stock bajo</span>', false)
+            ->assertSee('badge-warning">En el mínimo</span>', false)
             ->assertSee('Producto por debajo')
             ->assertSee('Producto en mínimo');
 
@@ -191,6 +193,17 @@ class ReportDashboardTest extends TestCase
                 && (int) $last->suggested_quantity === 0
                 && ! $items->contains(fn ($item): bool => (int) $item->id === $aboveMinimum->id);
         });
+    }
+
+    public function test_replenishment_identifies_zero_units_as_empty_even_at_a_zero_minimum(): void
+    {
+        $this->createProduct('SIN-STOCK', 'Cartón', 'Empaques', 0, 0, 100, 200);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('reports.index'))
+            ->assertOk()
+            ->assertSee('badge-danger">Agotado</span>', false)
+            ->assertDontSee('badge-warning">En el mínimo</span>', false);
     }
 
     public function test_replenishment_plan_shows_an_empty_state_when_all_products_are_above_minimum(): void

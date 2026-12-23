@@ -57,7 +57,7 @@
                 <td>{{ $order->supplier->name }}</td>
                 <td>{{ $order->reference ?: '—' }}</td>
                 <td>{{ $order->items_count }}</td>
-                <td>{{ ['pending' => 'Pendiente', 'partially_received' => 'Parcialmente recibida', 'received' => 'Recibida'][$order->status] ?? $order->status }}</td>
+                <td><x-wm.purchase-status :status="$order->status" /></td>
                 <td>{{ $order->created_at?->format('d/m/Y') }}</td>
                 <td><a href="{{ route('purchases.show', $order) }}">Ver detalle</a></td>
             </tr>
