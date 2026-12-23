@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -50,6 +51,9 @@ class InventoryMovementController extends Controller
                 'inventory_movements.stock_before',
                 'inventory_movements.stock_after',
                 'inventory_movements.notes',
+                'inventory_movements.reason',
+                'inventory_movements.lot',
+                'inventory_movements.expires_on',
                 'inventory_movements.created_by',
             ]);
 
@@ -86,7 +90,7 @@ class InventoryMovementController extends Controller
                     (int) $movement->quantity,
                     $movement->stock_before === null ? 'No disponible' : (int) $movement->stock_before,
                     $movement->stock_after === null ? 'No disponible' : (int) $movement->stock_after,
-                    $this->safeCsvText($movement->notes),
+                    $this->safeCsvText(InventoryMovement::description($movement)),
                     $this->safeCsvText($movement->created_by ?: 'Histórico anterior'),
                 ], ';', '"', '');
             }
@@ -104,6 +108,8 @@ class InventoryMovementController extends Controller
         return $request->validate([
             'product_id' => ['nullable', 'integer', 'exists:products,id'],
             'type' => ['nullable', 'in:entry,exit'],
+            'reason' => ['nullable', Rule::in(array_keys(InventoryMovement::REASONS))],
+            'lot' => ['nullable', 'string', 'max:64'],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
         ]);
@@ -114,6 +120,8 @@ class InventoryMovementController extends Controller
         return InventoryMovement::query()
             ->when($filters['product_id'] ?? null, fn ($query, $productId) => $query->where('inventory_movements.product_id', $productId))
             ->when($filters['type'] ?? null, fn ($query, $type) => $query->where('inventory_movements.type', $type))
+            ->when($filters['reason'] ?? null, fn ($query, $reason) => $query->where('inventory_movements.reason', $reason))
+            ->when(isset($filters['lot']), fn ($query) => $query->where('inventory_movements.lot', $filters['lot']))
             // Range comparisons keep the created_at index usable.
             ->when($filters['from'] ?? null, fn ($query, $date) => $query->where(
                 'inventory_movements.created_at',
@@ -145,11 +153,18 @@ class InventoryMovementController extends Controller
     {
         $data = $request->validate([
             'request_id' => ['sometimes', 'uuid'],
+            'reason' => ['nullable', Rule::in(array_keys(InventoryMovement::REASONS))],
+            'lot' => ['nullable', 'required_with:expires_on', 'string', 'max:64'],
+            'expires_on' => ['nullable', 'date_format:Y-m-d'],
             'product_id' => ['required', 'integer', 'exists:products,id'],
             'type' => ['required', 'in:entry,exit'],
             'quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'notes' => ['required', 'string', 'max:500'],
         ]);
+        if (isset($data['reason']) && (($data['reason'] === 'customer_return') !== ($data['type'] === 'entry'))) {
+            return back()->withErrors(['reason' => 'La devolución recibida suma unidades. Las demás causas restan unidades. Revisa el tipo de movimiento.'])->withInput();
+        }
+
         $data['created_by'] = (string) session('inventory_username', config('inventory.admin_username', 'admin'));
 
         $requestId = $data['request_id'] ?? null;

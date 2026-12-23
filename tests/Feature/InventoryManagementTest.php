@@ -762,6 +762,27 @@ class InventoryManagementTest extends TestCase
         $this->assertDatabaseHas('inventory_movements', ['stock_before' => 0, 'stock_after' => 7]);
     }
 
+    public function test_loss_requires_an_exit_and_can_be_traced_by_lot(): void
+    {
+        $product = $this->createProduct(7);
+        $payload = [
+            'product_id' => $product->id,
+            'quantity' => 3,
+            'notes' => 'Verificado',
+            'reason' => 'loss',
+            'lot' => 'ABC-1',
+            'expires_on' => '2028-01-01',
+        ];
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('movements.store'), $payload + ['type' => 'entry'])->assertSessionHasErrors('reason');
+        $this->assertSame(7, $product->fresh()->stock);
+        $this->post(route('movements.store'), $payload + ['type' => 'exit'])->assertSessionHasNoErrors();
+        $this->assertSame(4, $product->fresh()->stock);
+        $this->get(route('movements.index', ['lot' => 'ABC-1', 'reason' => 'loss']))
+            ->assertOk()->assertSee('Pérdida · Lote ABC-1 · Vence 2028-01-01');
+        $this->get(route('movements.index', ['lot' => 'ABC-2']))->assertDontSee('Verificado');
+    }
+
     private function createNamedProduct(string $name): Product
     {
         return Product::create([

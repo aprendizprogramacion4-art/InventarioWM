@@ -204,6 +204,22 @@
                 </x-wm.field>
             </div>
             <output id="movement-preview" for="movement-product-search movement-type movement-quantity" hidden></output>
+            <details class="wm-extra" @if (old('reason') || old('lot') || old('expires_on')) open @endif>
+                <summary>Devolución, baja o referencia de lote</summary>
+                <label for="movement-reason">Causa opcional</label>
+                <select class="wm-control" name="reason" id="movement-reason">
+                    <option value="">Movimiento general</option>
+                    @foreach (App\Models\InventoryMovement::REASONS as $code => $label)
+                        <option value="{{ $code }}" @selected(old('reason') === $code)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <small>Una devolución recibida suma unidades. Una baja o devolución al proveedor resta unidades. Las órdenes de compra no se modifican.</small>
+                <label for="movement-lot">Lote</label>
+                <input class="wm-control" name="lot" id="movement-lot" maxlength="64" value="{{ old('lot') }}">
+                <label for="movement-expiry">Vencimiento de este lote</label>
+                <input class="wm-control" type="date" name="expires_on" id="movement-expiry" value="{{ old('expires_on') }}">
+                <small>Estos datos sirven para consultar el historial. El saldo se controla por producto.</small>
+            </details>
             <x-wm.field label="Motivo del movimiento" for="movement-notes" :required="true" hint="Ej. recepción, consumo interno, venta o traslado." :error="$errors->first('notes')">
                 <input class="wm-control" id="movement-notes" name="notes" value="{{ old('notes') }}" maxlength="500"  required @if ($errors->has('notes')) aria-invalid="true" aria-describedby="movement-notes-hint movement-notes-error" @else aria-describedby="movement-notes-hint" @endif>
             </x-wm.field>
@@ -220,7 +236,7 @@
         <thead><tr><th scope="col">Fecha</th><th scope="col">Producto</th><th scope="col">Movimiento</th><th scope="col">Cantidad</th><th scope="col">Motivo / observación</th><th scope="col">Responsable</th></tr></thead>
         <tbody>
             @forelse ($recentMovements as $movement)
-                <tr><td>{{ $movement->created_at->format('d/m/Y H:i') }}</td><td><strong>{{ $movement->product->name }}</strong></td><td><span class="movement-type {{ $movement->type === 'entry' ? 'entry' : 'exit' }}">{{ $movement->type === 'entry' ? 'Entrada' : 'Salida' }}</span></td><td>{{ $movement->quantity }}</td><td>{{ $movement->notes ?: '—' }}</td><td>{{ $movement->created_by ?: 'Histórico anterior' }}</td></tr>
+                <tr><td>{{ $movement->created_at->format('d/m/Y H:i') }}</td><td><strong>{{ $movement->product->name }}</strong></td><td><span class="movement-type {{ $movement->type === 'entry' ? 'entry' : 'exit' }}">{{ $movement->type === 'entry' ? 'Entrada' : 'Salida' }}</span></td><td>{{ $movement->quantity }}</td><td>{{ App\Models\InventoryMovement::description($movement) ?: '—' }}</td><td>{{ $movement->created_by ?: 'Histórico anterior' }}</td></tr>
             @empty
                 <tr><td colspan="6" class="empty">Todavía no hay movimientos.</td></tr>
             @endforelse

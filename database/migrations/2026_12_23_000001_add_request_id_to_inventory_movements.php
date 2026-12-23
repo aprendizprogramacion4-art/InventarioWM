@@ -10,6 +10,9 @@ return new class extends Migration
     {
         Schema::table('inventory_movements', function (Blueprint $table) {
             $table->uuid('request_id')->nullable()->unique();
+            $table->string('reason', 24)->nullable();
+            $table->string('lot', 64)->nullable();
+            $table->date('expires_on')->nullable();
         });
     }
 
@@ -17,7 +20,7 @@ return new class extends Migration
     {
         Schema::table('inventory_movements', function (Blueprint $table) {
             $table->dropUnique(['request_id']);
-            $table->dropColumn('request_id');
+            $table->dropColumn(['request_id', 'reason', 'lot', 'expires_on']);
         });
     }
 };
