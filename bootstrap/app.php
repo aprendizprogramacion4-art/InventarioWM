@@ -12,6 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up'
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Only the non-sensitive layout preference is written by the browser.
+        $middleware->encryptCookies(except: ['wm_sidebar']);
+
         $middleware->alias([
             'admin' => App\Http\Middleware\EnsureAdminAuthenticated::class,
             'inventory.role' => App\Http\Middleware\EnsureInventoryRole::class,

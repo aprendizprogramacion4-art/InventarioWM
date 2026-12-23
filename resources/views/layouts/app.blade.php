@@ -1,5 +1,9 @@
 <!doctype html>
-<html lang="es">
+@php
+    $sidebarMode = request()->cookie('wm_sidebar');
+    $compactSidebar = $sidebarMode === 'compact';
+@endphp
+<html lang="es" @if ($compactSidebar) class="workspace-compact" @endif @if (in_array($sidebarMode, ['compact', 'expanded'], true)) data-sidebar-saved @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -36,7 +40,7 @@
                     <span class="workspace-logo" aria-hidden="true"></span>
                     <span class="workspace-brand-label">Inventario <strong>WM</strong></span>
                 </a>
-                <button class="workspace-menu workspace-collapse" type="button" data-sidebar-toggle aria-controls="workspace-navigation" aria-expanded="true" aria-label="Contraer menú" title="Contraer menú" hidden><x-wm.icon name="menu" /></button>
+                <button class="workspace-menu workspace-collapse" type="button" data-sidebar-toggle aria-controls="workspace-navigation" aria-expanded="{{ $compactSidebar ? 'false' : 'true' }}" aria-label="{{ $compactSidebar ? 'Expandir menú' : 'Contraer menú' }}" title="{{ $compactSidebar ? 'Expandir menú' : 'Contraer menú' }}" hidden><x-wm.icon name="menu" /></button>
                 <button class="workspace-menu" type="button" data-menu-toggle aria-haspopup="dialog" aria-controls="workspace-navigation" aria-expanded="false" hidden>
                     <x-wm.icon name="menu" /> Menú
                 </button>

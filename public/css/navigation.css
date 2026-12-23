@@ -263,3 +263,15 @@ body.app-shell .wm-dialog-head h2 { color: var(--ui-text); margin: 0; font: 725 
     .workspace-compact .workspace-nav { display: block; margin-top: .75rem; }
     .workspace-compact .workspace-nav-link { justify-content: center; padding-inline: 0; }
 }
+
+/* Keep the content width stable between long and short pages. */
+html:has(body.app-shell) { scrollbar-gutter: stable; }
+@media (max-width: 900px) {
+    @supports selector(dialog:modal) {
+        .wm-js .workspace-sidebar > .workspace-nav { display: none; }
+        .wm-js .workspace-sidebar-head [data-menu-toggle][hidden] {
+            display: inline-flex !important;
+            visibility: hidden;
+        }
+    }
+}

@@ -134,3 +134,10 @@ body.app-shell .wm-sheet h2 { margin: 1.6rem 0 .6rem; }
 body.app-shell .inventory-search .wm-scan { min-width: 2.75rem; min-height: 2.75rem; padding: .5rem; }
 .inventory-search input[hidden], .catalog-note[hidden] { display: none !important; }
 .catalog-tools > .catalog-note { grid-column: 1/-1; }
+
+/* Reserve the final space while the interactive controls initialize. */
+.wm-js .workspace-account .wm-alerts[hidden],
+.wm-js main .wm-activity[hidden] {
+    display: block !important;
+    visibility: hidden;
+}

@@ -8,8 +8,21 @@ const accountMenu = document.querySelector('.workspace-account-menu');
 if (navigation && sidebarToggle) {
     const narrowScreen = window.matchMedia('(max-width: 900px)');
     const sidebar = navigation.parentElement;
-    let collapsed = false;
-    try { collapsed = localStorage.getItem('wm-sidebar-collapsed') === 'true'; } catch {}
+    const root = document.documentElement;
+    let collapsed = root.classList.contains('workspace-compact');
+
+    function saveWidth() {
+        const mode = collapsed ? 'compact' : 'expanded';
+        const secure = location.protocol === 'https:' ? '; Secure' : '';
+        try {
+            document.cookie = 'wm_sidebar=' + mode + '; Path=/; Max-Age=31536000; SameSite=Lax' + secure;
+        } catch {
+            // Local storage still works in browsers that block cookies.
+        }
+        try { localStorage.setItem('wm-sidebar-collapsed', String(collapsed)); } catch {}
+    }
+
+    if (collapsed && !root.hasAttribute('data-sidebar-saved')) saveWidth();
 
     function applySidebar() {
         const compact = !narrowScreen.matches && collapsed;
@@ -22,7 +35,7 @@ if (navigation && sidebarToggle) {
     sidebarToggle.addEventListener('click', () => {
         collapsed = !collapsed;
         applySidebar();
-        try { localStorage.setItem('wm-sidebar-collapsed', String(collapsed)); } catch {}
+        saveWidth();
     });
 
     // Move the same role-specific links and theme selector between layouts.
@@ -33,7 +46,7 @@ if (navigation && sidebarToggle) {
         applySidebar();
         if (narrowScreen.matches && menu?.showModal) {
             menu.append(navigation);
-        } else {
+        } else if (navigation.parentElement !== sidebar) {
             sidebar.append(navigation);
         }
     }
