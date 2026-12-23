@@ -11,15 +11,9 @@
         @vite('resources/css/app.css')
     @else
         <link rel="stylesheet" href="{{ asset('css/fallback.css') }}?v=1">
-ux/collapsible-workspace-navigation-20261223
-        <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=7">
-        <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v=3">
-        <link rel="stylesheet" href="{{ asset('css/inventory.css') }}?v=1">
-
         <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=8">
-        <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v=2">
+        <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v=4">
         <link rel="stylesheet" href="{{ asset('css/inventory.css') }}?v=2">
- main
     @endif
 </head>
 @php
@@ -38,7 +32,7 @@ ux/collapsible-workspace-navigation-20261223
                     <span class="workspace-logo" aria-hidden="true"></span>
                     <span class="workspace-brand-label">Inventario <strong>WM</strong></span>
                 </a>
-                <button class="workspace-menu workspace-collapse" type="button" data-sidebar-toggle aria-controls="workspace-navigation" aria-expanded="true" hidden><x-wm.icon name="menu" /><span>Contraer menú</span></button>
+                <button class="workspace-menu workspace-collapse" type="button" data-sidebar-toggle aria-controls="workspace-navigation" aria-expanded="true" aria-label="Contraer menú" title="Contraer menú" hidden><x-wm.icon name="menu" /><span>Contraer menú</span></button>
                 <button class="workspace-menu" type="button" data-menu-toggle aria-haspopup="dialog" aria-controls="workspace-navigation" aria-expanded="false" hidden>
                     <x-wm.icon name="menu" /> Menú
                 </button>
@@ -72,8 +66,8 @@ ux/collapsible-workspace-navigation-20261223
                         <ul>
                             @foreach ($links as [$name, $route, $patterns, $icon])
                                 <li>
-                                    <a class="workspace-nav-link" href="{{ route($route) }}" @if (request()->routeIs(...$patterns)) aria-current="page" @endif>
-                                        <x-wm.icon :name="$icon" />{{ $name }}
+                                    <a class="workspace-nav-link" href="{{ route($route) }}" title="{{ $name }}" @if (request()->routeIs(...$patterns)) aria-current="page" @endif>
+                                        <x-wm.icon :name="$icon" /><span>{{ $name }}</span>
                                     </a>
                                 </li>
                             @endforeach
@@ -91,7 +85,7 @@ ux/collapsible-workspace-navigation-20261223
         <div class="workspace-account">
             @include('layouts.profile')
             <details class="workspace-account-menu">
-                <summary>Cuenta y preferencias</summary>
+                <summary aria-label="Cuenta y preferencias" title="Cuenta y preferencias"><span aria-hidden="true">⋯</span></summary>
                 <div class="workspace-actions">
                 <x-wm.theme-picker />
                 <form method="POST" action="{{ route('logout') }}">
@@ -124,7 +118,7 @@ ux/collapsible-workspace-navigation-20261223
     </main>
 
     @if ($signedIn)
-        <script src="{{ asset('js/workspace-navigation.js') }}?v=3" defer></script>
+        <script src="{{ asset('js/workspace-navigation.js') }}?v=4" defer></script>
         <script src="{{ asset('js/workspace-profile.js') }}?v=1" defer></script>
         <script src="{{ asset('js/product-autocomplete.js') }}?v=2" defer></script>
         @stack('scripts')
