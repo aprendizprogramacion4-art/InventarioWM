@@ -59,6 +59,7 @@
                             ['Revisar entregas', 'supplier-deliveries.index', ['supplier-deliveries.*'], 'truck'],
                             ['Historial de cambios', 'product-audits.index', ['product-audits.*'], 'history'],
                             ['Usuarios', 'users.index', ['users.*'], 'users-round'],
+                            ['Configuración', 'settings.edit', ['settings.*'], 'building-2'],
                         ];
                     }
                 @endphp

@@ -735,6 +735,16 @@ class InventoryManagementTest extends TestCase
         $this->assertSame('Nombre nuevo', $product->fresh()->name);
     }
 
+    public function test_administrator_can_brand_reports(): void
+    {
+        $this->get(route('settings.edit'))->assertRedirect(route('login'));
+        $this->withSession(['admin_authenticated' => true])
+            ->put(route('settings.update'), ['company' => 'Bodega de prueba', 'nit' => '123'])
+            ->assertRedirect(route('settings.edit'));
+        $this->get(route('settings.edit'))->assertOk()->assertSee('Bodega de prueba');
+        $this->get(route('reports.index'))->assertOk()->assertSee('Bodega de prueba');
+    }
+
     private function createNamedProduct(string $name): Product
     {
         return Product::create([

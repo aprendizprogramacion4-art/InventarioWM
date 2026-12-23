@@ -268,6 +268,7 @@ class ReportController extends Controller
         }
 
         return view('reports.index', [
+            'company' => DB::table('workspace_settings')->find(1),
             'categories' => $categories,
             'replenishment' => $replenishment,
             'replenishmentProductCount' => $lowStockCount,
@@ -320,7 +321,7 @@ class ReportController extends Controller
             ->orderBy('name')
             ->get(['sku', 'name', 'category', 'supplier_id', 'stock', 'minimum_stock', 'buy_price', 'sale_price']);
 
-        $xlsx = $exporter->build($products);
+        $xlsx = $exporter->build($products, DB::table('workspace_settings')->where('id', 1)->value('company'));
 
         return response($xlsx, 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

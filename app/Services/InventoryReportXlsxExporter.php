@@ -12,7 +12,7 @@ class InventoryReportXlsxExporter
      *
      * @param  Collection<int, Product>  $products
      */
-    public function build(Collection $products): string
+    public function build(Collection $products, ?string $company = null): string
     {
         $totalStock = 0;
         $totalInventoryValue = 0.0;
@@ -65,7 +65,7 @@ class InventoryReportXlsxExporter
         $sheetRows = '';
 
         $sheetRows .= '<row r="1" ht="34" customHeight="1">'
-            .$this->xlsxTextCell('A1', 'INVENTARIO WM | REPORTE GENERAL', 1)
+            .$this->xlsxTextCell('A1', ($company ?: 'INVENTARIO WM').' | REPORTE GENERAL', 1)
             .'</row>';
         $sheetRows .= '<row r="2" ht="23" customHeight="1">'
             .$this->xlsxTextCell('A2', 'Control de existencias, costos, valoración comercial y alertas de stock', 2)

@@ -13,6 +13,7 @@ use App\Http\Controllers\SupplierDeliveryController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WorkspaceInsightsController;
 use App\Http\Controllers\WorkspaceProfileController;
+use App\Http\Controllers\WorkspaceSettingsController;
 use Illuminate\Support\Facades\Route;
 
 // Separate counters by operation so a product lookup cannot consume a login or export.
@@ -38,6 +39,8 @@ Route::middleware('admin')->group(function () {
     Route::get('/reports/products.xlsx', [ReportController::class, 'excel'])->middleware('throttle:5,1,exports')->name('reports.excel');
 
     Route::middleware('inventory.role:admin')->group(function () {
+        Route::get('/settings', [WorkspaceSettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('/settings', [WorkspaceSettingsController::class, 'update'])->name('settings.update');
         Route::get('/stock-count/export.csv', [InventoryCountController::class, 'export'])
             ->middleware('throttle:5,1,exports')
             ->name('stock-count.export');
