@@ -38,12 +38,12 @@ class WorkspaceNavigationTest extends TestCase
         // Exercise the rendered shell offline, without Vite or a running Laravel server.
         $html = preg_replace('~<link [^>]*>|<script [^>]*></script>~', '', $this->workspace());
         $styles = '';
-        foreach (['fallback', 'workspace', 'inventory', 'navigation'] as $name) {
+        foreach (['fallback', 'workspace', 'inventory', 'navigation', 'operations'] as $name) {
             $styles .= '<link rel="stylesheet" href="file://'.public_path("css/{$name}.css").'">';
         }
         $html = str_replace('</head>', $styles.'</head>', $html);
         $scripts = '';
-        foreach (['theme', 'navigation', 'profile'] as $name) {
+        foreach (['theme', 'navigation', 'profile', 'operations'] as $name) {
             $scripts .= '<script src="file://'.public_path("js/workspace-{$name}.js").'"></script>';
         }
         $check = <<<'HTML'
@@ -74,6 +74,25 @@ class WorkspaceNavigationTest extends TestCase
                 get('.mobile-navigation .wm-close').click();
                 if (get('.mobile-navigation').open) return;
             }
+            const form = document.createElement('form');
+            form.method = 'post';
+            form.dataset.confirm = 'Eliminar producto de prueba';
+            form.innerHTML = '<button type="submit">Eliminar</button>';
+            get('main').append(form);
+            let submissions = 0;
+            document.addEventListener('submit', event => {
+                if (!event.defaultPrevented) submissions++;
+                event.preventDefault();
+            });
+            form.requestSubmit();
+            const dialog = get('#operation-confirm');
+            if (!dialog.open || submissions || dialog.getBoundingClientRect().width > innerWidth) return;
+            dialog.querySelector('[data-cancel]').click();
+            if (dialog.open || submissions) return;
+            form.requestSubmit();
+            dialog.querySelector('[data-accept]').click();
+            form.requestSubmit();
+            if (submissions !== 1 || dialog.open) return;
             document.body.dataset.navigation = 'passed';
         });
         </script>

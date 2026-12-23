@@ -156,8 +156,9 @@
     <section id="registrar-movimiento" class="panel panel-form panel-movement rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
         <h2 class="text-xl font-bold tracking-tight text-wm-text">Registrar movimiento</h2>
         <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Si ya recibiste una compra o aprobaste una entrega, evita volver a sumar esas unidades.</p>
-        <form method="POST" action="{{ route('movements.store') }}" class="form-stack gap-4">
+        <form method="POST" action="{{ route('movements.store') }}" data-confirm="Revisa el movimiento antes de guardarlo." data-action="Registrar movimiento" class="form-stack gap-4">
             @csrf
+            <input type="hidden" name="request_id" value="{{ (string) Illuminate\Support\Str::uuid() }}">
             <x-wm.field label="Producto" for="movement-product-search" :required="true" hint="Escribe al menos 2 caracteres del nombre o del SKU." :error="$errors->first('product_id')">
                 <input
                     class="wm-control"

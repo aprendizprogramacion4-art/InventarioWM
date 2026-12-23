@@ -40,12 +40,12 @@
                         <td><span class="badge {{ $user->is_active ? 'badge-good' : 'badge-warning' }}">{{ $user->is_active ? 'Activo' : 'Inactivo' }}</span></td>
                         <td class="actions flex flex-wrap items-center gap-3">
                             <x-wm.button href="{{ route('users.edit', $user) }}" variant="quiet" size="sm">Editar</x-wm.button>
-                            <form method="POST" action="{{ route('users.status', $user) }}">
+                            <form method="POST" action="{{ route('users.status', $user) }}" data-confirm="¿Cambiar el acceso de {{ $user->name }} al inventario?" data-action="{{ $user->is_active ? 'Desactivar' : 'Activar' }}">
                                 @csrf
                                 @method('PATCH')
                                 <x-wm.button type="submit" variant="quiet" size="sm">{{ $user->is_active ? 'Desactivar' : 'Activar' }}</x-wm.button>
                             </form>
-                            <form method="POST" action="{{ route('users.destroy', $user) }}" onsubmit="return confirm('¿Seguro que deseas eliminar este usuario?')">
+                            <form method="POST" action="{{ route('users.destroy', $user) }}" data-confirm="Se eliminará el registro de usuario «{{ $user->name }}». Esta acción no se puede deshacer." data-action="Eliminar">
                                 @csrf
                                 @method('DELETE')
                                 <button class="text-danger" type="submit">Eliminar</button>

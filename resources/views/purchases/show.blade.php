@@ -53,7 +53,7 @@
 <section class="panel panel-form rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="panel-heading mb-5 flex items-center gap-3"><h2>Registrar recepción</h2></div>
     <p class="muted text-wm-muted">Escribe las unidades que llegaron ahora. Puedes recibir parcialmente; cada recepción actualiza el stock y crea su movimiento.</p>
-    <form method="POST" action="{{ route('purchases.receive', $order) }}" class="form-stack grid gap-4">
+    <form method="POST" action="{{ route('purchases.receive', $order) }}" data-confirm="Las cantidades recibidas se sumarán al inventario. Verifica las unidades antes de continuar." data-action="Recibir compra" class="form-stack grid gap-4">
         @csrf
         @if ($errors->has('received'))
             <p class="field-error text-sm" role="alert">{{ $errors->first('received') }}</p>

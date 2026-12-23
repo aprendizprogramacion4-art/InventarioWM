@@ -1,0 +1,39 @@
+#operation-confirm h2 { margin: 0; font-size: 1.25rem; }
+#operation-description { margin: 1rem 0; color: var(--ui-text-soft); white-space: pre-line; overflow-wrap: anywhere; }
+#operation-confirm .operation-danger { background: var(--ui-danger-bg); border: 1px solid var(--ui-danger); color: var(--ui-danger); }
+body.app-shell .wm-toast {
+    position: fixed;
+    z-index: 50;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    right: 1rem;
+    width: min(26rem, 100vw - 2rem);
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin: 0;
+    padding: .8rem 1rem;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-inline-start: .3rem solid var(--ui-success);
+    border-radius: .85rem;
+    color: var(--ui-text);
+    box-shadow: 0 10px 32px rgb(0 0 0 / 20%);
+    overflow-wrap: anywhere;
+}
+.wm-toast button { margin-inline-start: auto; background: transparent; border: none; color: inherit; font-size: 1.5rem; min-width: 2.75rem; min-height: 2.75rem; cursor: pointer; }
+[data-sending] { pointer-events: none; opacity: .75; }
+[data-sending]::after { content: '…'; }
+@media (prefers-reduced-motion: no-preference) {
+    #operation-confirm[open], .wm-toast { animation: wm-appear 150ms ease-out; }
+    @keyframes wm-appear { from { opacity: 0; transform: translateY(.4rem); } }
+}
+@media (max-width: 600px) {
+    body.app-shell main :is(.form-grid, .movement-form-row) { grid-template-columns: minmax(0, 1fr); }
+    body.app-shell main :is(.form-grid, .form-stack) > * { min-width: 0; grid-column: auto; }
+    body.app-shell main :is(.form-grid, .form-stack) :is(input:not([type="hidden"]), select, textarea) { font-size: 1rem; max-width: 100%; }
+    body.app-shell main :is(.form-actions, .catalog-actions) .button,
+    body.app-shell main .catalog-actions :is(a, button) { min-height: 2.75rem; }
+    body.app-shell .table-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+    body.app-shell .table-scroll:focus-visible { outline: 2px solid var(--ui-accent); }
+    #operation-confirm .profile-buttons > button { flex: 1 1 100%; }
+}

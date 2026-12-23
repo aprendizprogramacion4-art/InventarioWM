@@ -16,6 +16,7 @@
     @endif
     {{-- La navegación debe coincidir con Blade incluso si el manifiesto de Vite es anterior. --}}
     <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v={{ hash_file('crc32b', public_path('css/navigation.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/operations.css') }}?v={{ hash_file('crc32b', public_path('css/operations.css')) }}">
 </head>
 @php
     $signedIn = session('inventory_authenticated') || session('admin_authenticated');
@@ -113,6 +114,15 @@
         <script src="{{ asset('js/workspace-profile.js') }}?v={{ hash_file('crc32b', public_path('js/workspace-profile.js')) }}" defer></script>
         <script src="{{ asset('js/product-autocomplete.js') }}?v=2" defer></script>
         @stack('scripts')
+        <dialog id="operation-confirm" class="wm-dialog" aria-labelledby="operation-title" aria-describedby="operation-description">
+            <h2 id="operation-title">Confirmar operación</h2>
+            <p id="operation-description"></p>
+            <div class="profile-buttons">
+                <button type="button" class="button button-outline" data-cancel autofocus>Cancelar</button>
+                <button type="button" class="button button-dark" data-accept>Confirmar</button>
+            </div>
+        </dialog>
+        <script src="{{ asset('js/workspace-operations.js') }}?v={{ hash_file('crc32b', public_path('js/workspace-operations.js')) }}" defer></script>
     @endif
 </body>
 </html>

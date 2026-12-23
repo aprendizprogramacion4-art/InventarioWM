@@ -674,6 +674,24 @@ class InventoryManagementTest extends TestCase
         $this->assertDatabaseHas('products', ['id' => $product->id]);
     }
 
+    public function test_replaying_an_inventory_form_does_not_change_stock_twice(): void
+    {
+        $product = $this->createProduct(5);
+        $payload = [
+            'request_id' => (string) \Illuminate\Support\Str::uuid(),
+            'product_id' => $product->id,
+            'type' => 'exit',
+            'quantity' => 2,
+            'notes' => 'Entrega al equipo',
+        ];
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('dashboard'))->assertSee('name="request_id"', false);
+        $this->post(route('movements.store'), $payload)->assertSessionHasNoErrors();
+        $this->post(route('movements.store'), $payload)->assertSessionHasErrors('quantity');
+        $this->assertSame(3, $product->fresh()->stock);
+        $this->assertDatabaseCount('inventory_movements', 1);
+    }
+
     private function createNamedProduct(string $name): Product
     {
         return Product::create([

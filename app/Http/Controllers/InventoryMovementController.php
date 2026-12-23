@@ -144,6 +144,7 @@ class InventoryMovementController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
+            'request_id' => ['sometimes', 'uuid'],
             'product_id' => ['required', 'integer', 'exists:products,id'],
             'type' => ['required', 'in:entry,exit'],
             'quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
@@ -151,8 +152,15 @@ class InventoryMovementController extends Controller
         ]);
         $data['created_by'] = (string) session('inventory_username', config('inventory.admin_username', 'admin'));
 
-        $error = DB::transaction(function () use ($data) {
+        $requestId = $data['request_id'] ?? null;
+        unset($data['request_id']);
+
+        $error = DB::transaction(function () use ($data, $requestId) {
             $product = Product::query()->whereKey($data['product_id'])->lockForUpdate()->firstOrFail();
+
+            if ($requestId !== null && InventoryMovement::where('request_id', $requestId)->exists()) {
+                return 'Este formulario ya se procesó. Revisa el historial antes de registrar otro movimiento.';
+            }
 
             if ($data['type'] === 'exit' && $product->stock < $data['quantity']) {
                 return 'Stock insuficiente para '.$product->name.'.';
@@ -189,6 +197,10 @@ class InventoryMovementController extends Controller
                 'stock_before' => $stockBefore,
                 'stock_after' => $stockAfter,
             ]);
+
+            if ($requestId !== null) {
+                $movement->request_id = $requestId;
+            }
 
             if (! $movement->save()) {
                 throw new RuntimeException('No se pudo registrar el movimiento de inventario.');
