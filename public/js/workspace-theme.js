@@ -25,6 +25,14 @@
         }
     }
 
+    // Restore the desktop layout before the browser paints any page content.
+    try {
+        document.documentElement.classList.toggle('workspace-compact',
+            localStorage.getItem('wm-sidebar-collapsed') === 'true');
+    } catch {
+        // Keep the expanded layout when storage is blocked.
+    }
+
     preference = readPreference();
     applyTheme();
 

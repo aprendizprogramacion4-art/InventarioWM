@@ -13,7 +13,7 @@ if (navigation && sidebarToggle) {
 
     function applySidebar() {
         const compact = !narrowScreen.matches && collapsed;
-        document.body.classList.toggle('workspace-compact', compact);
+        document.documentElement.classList.toggle('workspace-compact', collapsed);
         sidebarToggle.setAttribute('aria-expanded', String(!compact));
         sidebarToggle.setAttribute('aria-label', compact ? 'Expandir menú' : 'Contraer menú');
         sidebarToggle.title = compact ? 'Expandir menú' : 'Contraer menú';
