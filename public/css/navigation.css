@@ -234,3 +234,21 @@ body.app-shell .wm-dialog-head h2 { color: var(--ui-text); margin: 0; font: 725 
     .workspace-compact .workspace-nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .workspace-compact .workspace-nav-link { justify-content: center; padding-inline: 0; }
 }
+
+/* One account control, with native disclosure and a stable desktop grid. */
+@media (min-width: 901px) {
+    body.app-shell.workspace-compact { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); }
+    body.app-shell.workspace-compact .workspace-sidebar { width: auto; min-width: 0; }
+}
+.app-shell .workspace-account { display: flex; justify-content: flex-end; overflow: visible; position: relative; z-index: 10; }
+.workspace-account-menu > .profile-summary { display: flex; align-items: center; gap: .65rem; list-style: none; padding: .35rem .65rem; border-radius: .65rem; text-align: start; }
+.profile-summary::-webkit-details-marker { display: none; }
+.profile-summary .profile-identity { min-width: 0; }
+.profile-summary .profile-name { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-chevron { margin-inline-start: .25rem; color: var(--ui-muted); }
+.workspace-account-menu .workspace-actions { gap: .6rem; }
+.workspace-account-menu .workspace-actions .profile-trigger { max-width: none; width: 100%; flex: none; justify-content: flex-start; }
+.workspace-account-menu .workspace-actions form .button { justify-content: flex-start; }
+.workspace-account-menu .workspace-theme { flex-wrap: wrap; }
+.workspace-account-menu .workspace-theme[hidden] { display: none; }
+.workspace-account-menu:not([open]) > .workspace-actions { display: none; }

@@ -12,7 +12,7 @@
     @else
         <link rel="stylesheet" href="{{ asset('css/fallback.css') }}?v=1">
         <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=8">
-        <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v=5">
+        <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v=6">
         <link rel="stylesheet" href="{{ asset('css/inventory.css') }}?v=2">
     @endif
 </head>
@@ -84,16 +84,6 @@
         </dialog>
         <div class="workspace-account">
             @include('layouts.profile')
-            <details class="workspace-account-menu">
-                <summary>Cuenta y preferencias</summary>
-                <div class="workspace-actions">
-                <x-wm.theme-picker />
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button class="button button-outline" type="submit"><x-wm.icon name="log-out" />Cerrar sesión</button>
-                </form>
-                </div>
-            </details>
         </div>
     @endif
 
@@ -118,8 +108,8 @@
     </main>
 
     @if ($signedIn)
-        <script src="{{ asset('js/workspace-navigation.js') }}?v=5" defer></script>
-        <script src="{{ asset('js/workspace-profile.js') }}?v=1" defer></script>
+        <script src="{{ asset('js/workspace-navigation.js') }}?v=6" defer></script>
+        <script src="{{ asset('js/workspace-profile.js') }}?v=2" defer></script>
         <script src="{{ asset('js/product-autocomplete.js') }}?v=2" defer></script>
         @stack('scripts')
     @endif

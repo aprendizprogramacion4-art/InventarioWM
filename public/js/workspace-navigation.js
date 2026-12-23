@@ -1,10 +1,11 @@
+(() => {
 const menuButton = document.querySelector('[data-menu-toggle]');
 const navigation = document.getElementById('workspace-navigation');
 const menu = document.querySelector('.mobile-navigation');
 const sidebarToggle = document.querySelector('[data-sidebar-toggle]');
 const accountMenu = document.querySelector('.workspace-account-menu');
 
-if (menuButton && navigation && sidebarToggle && menu?.showModal) {
+if (navigation && sidebarToggle) {
     const narrowScreen = window.matchMedia('(max-width: 900px)');
     const sidebar = navigation.parentElement;
     let collapsed = false;
@@ -26,11 +27,11 @@ if (menuButton && navigation && sidebarToggle && menu?.showModal) {
 
     // Move the same role-specific links and theme selector between layouts.
     function placeNavigation() {
-        menu.close();
-        menuButton.hidden = !narrowScreen.matches;
+        if (menu?.open) menu.close();
+        if (menuButton) menuButton.hidden = !narrowScreen.matches || !menu?.showModal;
         sidebarToggle.hidden = narrowScreen.matches;
         applySidebar();
-        if (narrowScreen.matches) {
+        if (narrowScreen.matches && menu?.showModal) {
             menu.append(navigation);
         } else {
             sidebar.append(navigation);
@@ -39,6 +40,7 @@ if (menuButton && navigation && sidebarToggle && menu?.showModal) {
 
     placeNavigation();
     narrowScreen.addEventListener('change', placeNavigation);
+    if (menuButton && menu?.showModal) {
     menuButton.addEventListener('click', () => {
         menu.showModal();
         menu.scrollTop = 0;
@@ -52,6 +54,7 @@ if (menuButton && navigation && sidebarToggle && menu?.showModal) {
             menu.close();
         }
     });
+    }
 }
 
 if (accountMenu) {
@@ -67,6 +70,7 @@ if (accountMenu) {
 }
 
 const scrollableTables = document.querySelectorAll('.table-scroll');
+if (typeof ResizeObserver !== 'undefined') {
 const tableObserver = new ResizeObserver((entries) => {
     for (const { target: container } of entries) {
         const scrolls = container.scrollWidth > container.clientWidth + 1;
@@ -86,3 +90,6 @@ const tableObserver = new ResizeObserver((entries) => {
 });
 
 scrollableTables.forEach((container) => tableObserver.observe(container));
+
+}
+})();
