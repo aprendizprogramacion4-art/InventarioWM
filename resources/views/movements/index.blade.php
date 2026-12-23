@@ -34,6 +34,17 @@
                 <option value="exit" @selected(($filters['type'] ?? '') === 'exit')>Salida</option>
             </select>
         </x-wm.field>
+        <label>Causa
+            <select name="reason" class="wm-control">
+                <option value="">Todas</option>
+                @foreach (App\Models\InventoryMovement::REASONS as $code => $label)
+                    <option value="{{ $code }}" @selected(($filters['reason'] ?? '') === $code)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label>Lote
+            <input name="lot" class="wm-control" maxlength="64" value="{{ $filters['lot'] ?? '' }}">
+        </label>
         <x-wm.field label="Desde" for="movement-filter-from" hint="Fecha inicial de la consulta.">
             <input class="wm-control" id="movement-filter-from" type="date" name="from" value="{{ $filters['from'] ?? '' }}" aria-describedby="movement-filter-from-hint">
         </x-wm.field>
@@ -47,13 +58,13 @@
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div><h2>Movimientos registrados</h2><p class="muted result-count text-wm-muted">{{ $movements->total() }} registros encontrados</p></div>
-        <a class="button button-orange wm-action" href="{{ route('movements.export', request()->only(['product_id', 'type', 'from', 'to'])) }}"><x-wm.icon name="download" /> Descargar CSV para Excel</a>
+        <a class="button button-orange wm-action" href="{{ route('movements.export', request()->only(['product_id', 'type', 'from', 'to', 'reason', 'lot'])) }}"><x-wm.icon name="download" /> Descargar CSV para Excel</a>
     </div>
     <div class="table-scroll movement-history max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
         <thead><tr><th scope="col">Fecha y hora</th><th scope="col">Producto</th><th scope="col">Tipo</th><th scope="col">Cantidad</th><th scope="col">Saldo anterior</th><th scope="col">Saldo posterior</th><th scope="col">Motivo / observación</th><th scope="col">Responsable</th></tr></thead>
         <tbody>
             @forelse ($movements as $movement)
-                <tr><td>{{ $movement->created_at->format('d/m/Y H:i') }}</td><td><strong>{{ $movement->product?->name ?? 'Producto no disponible' }}</strong></td><td><span class="movement-type {{ $movement->type === 'entry' ? 'entry' : 'exit' }}">{{ $movement->type === 'entry' ? 'Entrada' : 'Salida' }}</span></td><td><strong>{{ $movement->quantity }}</strong></td><td>{{ $movement->stock_before ?? 'No disponible' }}</td><td>{{ $movement->stock_after ?? 'No disponible' }}</td><td>{{ $movement->notes ?: '—' }}</td><td>{{ $movement->created_by ?: 'Histórico anterior' }}</td></tr>
+                <tr><td>{{ $movement->created_at->format('d/m/Y H:i') }}</td><td><strong>{{ $movement->product?->name ?? 'Producto no disponible' }}</strong></td><td><span class="movement-type {{ $movement->type === 'entry' ? 'entry' : 'exit' }}">{{ $movement->type === 'entry' ? 'Entrada' : 'Salida' }}</span></td><td><strong>{{ $movement->quantity }}</strong></td><td>{{ $movement->stock_before ?? 'No disponible' }}</td><td>{{ $movement->stock_after ?? 'No disponible' }}</td><td>{{ App\Models\InventoryMovement::description($movement) ?: '—' }}</td><td>{{ $movement->created_by ?: 'Histórico anterior' }}</td></tr>
             @empty
                 <tr><td colspan="8" class="empty"><strong>No hay movimientos que coincidan.</strong><span>Modifica los filtros para consultar otros registros.</span></td></tr>
             @endforelse

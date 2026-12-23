@@ -71,6 +71,16 @@
     </div>
 </dl>
 
+<details class="wm-activity panel" data-activity="{{ route('workspace.activity') }}" hidden>
+    <summary><x-wm.icon name="chart-column" /> Actividad del inventario</summary>
+    <div class="wm-period" role="group" aria-label="Período de actividad">
+        @foreach ([7, 30, 90] as $days)
+            <button type="button" data-days="{{ $days }}" aria-pressed="{{ $days === 7 ? 'true' : 'false' }}">{{ $days }} días</button>
+        @endforeach
+    </div>
+    <div data-result></div>
+</details>
+
 @include('products.catalog')
 
 @push('scripts')
@@ -101,8 +111,8 @@
     @if ($showProductForm)
         <section id="nuevo-producto" class="panel panel-form panel-create rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
             <h2 class="text-xl font-bold tracking-tight text-wm-text">Nuevo producto</h2>
-            <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Si indicas una cantidad inicial, se registrará una entrada por esas unidades.</p>
-            <form method="POST" action="{{ route('products.store') }}" class="form-grid product-form-grid gap-x-4 gap-y-4">
+            <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Si indicas una cantidad inicial, se registrará una entrada por esas unidades. <a href="{{ route('products.import') }}">Pegar varios productos desde Excel</a></p>
+            <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data" data-draft="{{ hash('sha256', session()->getId()) }}" class="form-grid product-form-grid gap-x-4 gap-y-4">
                 @csrf
 
                 <x-wm.field class="product-form-field" label="Código del producto (SKU)" for="product-sku" :required="true" hint="Usa letras, números, guiones o guiones bajos." :error="$errors->first('sku')">
@@ -147,6 +157,7 @@
                     <input class="wm-control" id="product-sale-price" type="number" name="sale_price" value="{{ old('sale_price') }}" min="0" step="0.01" @if ($errors->has('sale_price')) aria-invalid="true" aria-describedby="product-sale-price-hint product-sale-price-error" @else aria-describedby="product-sale-price-hint" @endif>
                 </x-wm.field>
 
+                @include('products.organization', ['record' => null])
                 <button class="button button-dark wm-action" type="submit">Guardar producto</button>
             </form>
         </section>
@@ -156,8 +167,9 @@
     <section id="registrar-movimiento" class="panel panel-form panel-movement rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
         <h2 class="text-xl font-bold tracking-tight text-wm-text">Registrar movimiento</h2>
         <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Si ya recibiste una compra o aprobaste una entrega, evita volver a sumar esas unidades.</p>
-        <form method="POST" action="{{ route('movements.store') }}" class="form-stack gap-4">
+        <form method="POST" action="{{ route('movements.store') }}" data-confirm="Revisa el movimiento antes de guardarlo." data-action="Registrar movimiento" class="form-stack gap-4">
             @csrf
+            <input type="hidden" name="request_id" value="{{ (string) Illuminate\Support\Str::uuid() }}">
             <x-wm.field label="Producto" for="movement-product-search" :required="true" hint="Escribe al menos 2 caracteres del nombre o del SKU." :error="$errors->first('product_id')">
                 <input
                     class="wm-control"
@@ -192,6 +204,22 @@
                 </x-wm.field>
             </div>
             <output id="movement-preview" for="movement-product-search movement-type movement-quantity" hidden></output>
+            <details class="wm-extra" @if (old('reason') || old('lot') || old('expires_on')) open @endif>
+                <summary>Devolución, baja o referencia de lote</summary>
+                <label for="movement-reason">Causa opcional</label>
+                <select class="wm-control" name="reason" id="movement-reason">
+                    <option value="">Movimiento general</option>
+                    @foreach (App\Models\InventoryMovement::REASONS as $code => $label)
+                        <option value="{{ $code }}" @selected(old('reason') === $code)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <small>Una devolución recibida suma unidades. Una baja o devolución al proveedor resta unidades. Las órdenes de compra no se modifican.</small>
+                <label for="movement-lot">Lote</label>
+                <input class="wm-control" name="lot" id="movement-lot" maxlength="64" value="{{ old('lot') }}">
+                <label for="movement-expiry">Vencimiento de este lote</label>
+                <input class="wm-control" type="date" name="expires_on" id="movement-expiry" value="{{ old('expires_on') }}">
+                <small>Estos datos sirven para consultar el historial. El saldo se controla por producto.</small>
+            </details>
             <x-wm.field label="Motivo del movimiento" for="movement-notes" :required="true" hint="Ej. recepción, consumo interno, venta o traslado." :error="$errors->first('notes')">
                 <input class="wm-control" id="movement-notes" name="notes" value="{{ old('notes') }}" maxlength="500"  required @if ($errors->has('notes')) aria-invalid="true" aria-describedby="movement-notes-hint movement-notes-error" @else aria-describedby="movement-notes-hint" @endif>
             </x-wm.field>
@@ -208,7 +236,7 @@
         <thead><tr><th scope="col">Fecha</th><th scope="col">Producto</th><th scope="col">Movimiento</th><th scope="col">Cantidad</th><th scope="col">Motivo / observación</th><th scope="col">Responsable</th></tr></thead>
         <tbody>
             @forelse ($recentMovements as $movement)
-                <tr><td>{{ $movement->created_at->format('d/m/Y H:i') }}</td><td><strong>{{ $movement->product->name }}</strong></td><td><span class="movement-type {{ $movement->type === 'entry' ? 'entry' : 'exit' }}">{{ $movement->type === 'entry' ? 'Entrada' : 'Salida' }}</span></td><td>{{ $movement->quantity }}</td><td>{{ $movement->notes ?: '—' }}</td><td>{{ $movement->created_by ?: 'Histórico anterior' }}</td></tr>
+                <tr><td>{{ $movement->created_at->format('d/m/Y H:i') }}</td><td><strong>{{ $movement->product->name }}</strong></td><td><span class="movement-type {{ $movement->type === 'entry' ? 'entry' : 'exit' }}">{{ $movement->type === 'entry' ? 'Entrada' : 'Salida' }}</span></td><td>{{ $movement->quantity }}</td><td>{{ App\Models\InventoryMovement::description($movement) ?: '—' }}</td><td>{{ $movement->created_by ?: 'Histórico anterior' }}</td></tr>
             @empty
                 <tr><td colspan="6" class="empty">Todavía no hay movimientos.</td></tr>
             @endforelse

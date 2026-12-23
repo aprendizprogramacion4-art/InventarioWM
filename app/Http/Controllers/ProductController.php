@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductAudit;
 use App\Models\Supplier;
 use App\Models\SupplierDelivery;
+use App\Services\ProductSheet;
 use App\Services\SupplierDeliveryPendingSummary;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -176,53 +178,134 @@ class ProductController extends Controller
             'name' => ['required', 'string', 'max:150'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
+            'location' => ['nullable', 'string', 'max:100'],
+            'unit_label' => ['nullable', 'string', 'in:Unidad,Caja,Paquete,Par,Metro,Kilo,Litro'],
+            'photo' => ['nullable', 'file', 'max:512', 'mimetypes:image/jpeg,image/png,image/webp', 'dimensions:max_width=1600,max_height=1600'],
+            'remove_photo' => ['sometimes', 'boolean'],
             'stock' => ['required', 'integer', 'min:0', 'max:1000000'],
             'minimum_stock' => ['required', 'integer', 'min:0', 'max:1000000'],
             'buy_price' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
             'sale_price' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
         ]);
+        unset($data['photo'], $data['remove_photo']);
         $data['category'] = Category::findOrFail($data['category_id'])->name;
         $data['buy_price'] ??= 0;
         $data['sale_price'] ??= 0;
 
-        $sku = DB::transaction(function () use ($data): string {
-            $product = new Product($data);
-
-            if (! $product->save()) {
-                throw new RuntimeException('No se pudo registrar el producto.');
-            }
-
-            if ($product->stock > 0) {
-                $movement = new InventoryMovement([
-                    'product_id' => $product->id,
-                    'type' => 'entry',
-                    'quantity' => $product->stock,
-                    'stock_before' => 0,
-                    'stock_after' => (int) $product->stock,
-                    'notes' => 'Existencia inicial del producto',
-                    'created_by' => $this->currentActor(),
-                ]);
-
-                if (! $movement->save()) {
-                    throw new RuntimeException('No se pudo registrar la existencia inicial.');
-                }
-            }
-
-            $this->recordProductAudit(
-                $product,
-                'created',
-                $this->buildAuditChanges([], $this->auditSnapshot($product))
-            );
-
-            return (string) $product->sku;
-        });
+        $sku = DB::transaction(fn () => $this->registerProduct($data, $request));
 
         return redirect()->route('dashboard')->with('status', "Producto registrado correctamente. Código: {$sku}.");
+    }
+
+    private function registerProduct(array $data, ?Request $request = null): string
+    {
+        $product = new Product($data);
+
+        if (! $product->save()) {
+            throw new RuntimeException('No se pudo registrar el producto.');
+        }
+
+        if ($request) {
+            $this->savePhoto($product, $request);
+        }
+
+        if ($product->stock > 0) {
+            $movement = new InventoryMovement([
+                'product_id' => $product->id,
+                'type' => 'entry',
+                'quantity' => $product->stock,
+                'stock_before' => 0,
+                'stock_after' => (int) $product->stock,
+                'notes' => 'Existencia inicial del producto',
+                'created_by' => $this->currentActor(),
+            ]);
+
+            if (! $movement->save()) {
+                throw new RuntimeException('No se pudo registrar la existencia inicial.');
+            }
+        }
+
+        $this->recordProductAudit(
+            $product,
+            'created',
+            $this->buildAuditChanges([], $this->auditSnapshot($product))
+        );
+
+        return (string) $product->sku;
+    }
+
+    public function import(Request $request, ProductSheet $sheet): View|RedirectResponse
+    {
+        if ($request->isMethod('get')) {
+            return view('products.import');
+        }
+
+        $request->validate(['sheet' => ['required', 'string', 'max:25000']]);
+        $source = $request->input('sheet');
+        [$rows, $issues] = $sheet->parse($source);
+        $revision = hash('sha256', serialize($rows));
+
+        if ($request->has('approve') && ! $issues) {
+            if ($request->input('approve') !== $revision) {
+                $issues[] = 'La información cambió. Revisa la vista previa de nuevo.';
+            } else {
+                DB::transaction(function () use ($rows): void {
+                    foreach ($rows as $row) {
+                        $this->registerProduct($row);
+                    }
+                });
+
+                return redirect()->route('dashboard')->with('status', 'Productos registrados: '.count($rows).'.');
+            }
+        }
+
+        return view('products.import', compact('source', 'rows', 'issues', 'revision'));
+    }
+
+    public function show(Request $request, Product $product): View
+    {
+        $start = today()->subDays(29);
+        $movements = $product->movements()->whereBetween('created_at', [$start, now()]);
+        $outgoing = (int) (clone $movements)->where('type', 'exit')->sum('quantity');
+        $admin = session('inventory_role') === 'admin' || session('admin_authenticated');
+
+        return view('products.show', [
+            'catalogFilters' => $this->catalogFilters($request),
+            'product' => $product->load('supplier:id,name'),
+            'photo' => DB::table('product_photos')->where('product_id', $product->id)->first(),
+            'incoming' => (int) (clone $movements)->where('type', 'entry')->sum('quantity'),
+            'outgoing' => $outgoing,
+            'reorder' => max(0, $product->minimum_stock + (int) ceil($outgoing * 7 / 30) - $product->stock),
+            'recent' => $product->movements()->latest()->orderByDesc('id')->limit(5)->get(),
+            'orders' => $admin ? $product->purchaseOrderItems()->with('order')->orderByDesc('id')->limit(5)->get() : null,
+        ]);
+    }
+
+    private function savePhoto(Product $product, Request $request): void
+    {
+        $photos = DB::table('product_photos');
+        if ($file = $request->file('photo')) {
+            $content = $file->get();
+            $photos->updateOrInsert(['product_id' => $product->id], [
+                'mime' => $file->getMimeType(),
+                'content' => base64_encode($content),
+                'fingerprint' => hash('sha256', $content),
+            ]);
+        } elseif ($request->boolean('remove_photo')) {
+            $photos->where('product_id', $product->id)->delete();
+        }
+    }
+
+    private function revision(Product $product): string
+    {
+        return hash('sha256', serialize([$product->getKey(), $product->supplier_id, $product->category_id, $this->auditSnapshot($product)]));
     }
 
     public function edit(Request $request, Product $product): View
     {
         return view('products.edit', [
+            'revision' => $this->revision($product),
+            'hasPhoto' => DB::table('product_photos')->where('product_id', $product->id)->exists(),
             'catalogFilters' => $this->catalogFilters($request),
             'product' => $product,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
@@ -243,10 +326,15 @@ class ProductController extends Controller
             'name' => ['required', 'string', 'max:150'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
+            'location' => ['nullable', 'string', 'max:100'],
+            'unit_label' => ['nullable', 'string', 'in:Unidad,Caja,Paquete,Par,Metro,Kilo,Litro'],
+            'photo' => ['nullable', 'file', 'max:512', 'mimetypes:image/jpeg,image/png,image/webp', 'dimensions:max_width=1600,max_height=1600'],
+            'remove_photo' => ['sometimes', 'boolean'],
             'minimum_stock' => ['required', 'integer', 'min:0', 'max:1000000'],
             'buy_price' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
             'sale_price' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
         ]);
+        unset($data['photo'], $data['remove_photo']);
         $data['category'] = Category::findOrFail($data['category_id'])->name;
 
         foreach (['buy_price', 'sale_price'] as $price) {
@@ -255,11 +343,15 @@ class ProductController extends Controller
             }
         }
 
-        DB::transaction(function () use ($product, $data): void {
+        DB::transaction(function () use ($product, $data, $request): void {
             $lockedProduct = Product::query()
                 ->whereKey($product->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($request->has('revision') && $request->input('revision') !== $this->revision($lockedProduct)) {
+                throw ValidationException::withMessages(['revision' => 'Otra persona modificó este producto. Vuelve a abrir la ficha antes de guardar.']);
+            }
 
             $before = $this->auditSnapshot($lockedProduct);
             $lockedProduct->fill($data);
@@ -268,6 +360,7 @@ class ProductController extends Controller
                 throw new RuntimeException('No se pudo actualizar el producto.');
             }
 
+            $this->savePhoto($lockedProduct, $request);
             $after = $this->auditSnapshot($lockedProduct);
             $changes = $this->buildAuditChanges($before, $after);
 
@@ -336,6 +429,9 @@ class ProductController extends Controller
             'name' => (string) $product->name,
             'category' => (string) $product->category,
             'supplier' => $product->supplier?->name,
+            'location' => $product->location,
+            'unit_label' => $product->unit_label,
+            'photo' => DB::table('product_photos')->where('product_id', $product->id)->value('fingerprint'),
             'minimum_stock' => (int) $product->minimum_stock,
             'buy_price' => number_format((float) $product->buy_price, 2, '.', ''),
             'sale_price' => number_format((float) $product->sale_price, 2, '.', ''),

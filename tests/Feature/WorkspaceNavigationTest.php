@@ -2,18 +2,31 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Support\ViewErrorBag;
+use App\Models\Category;
+use App\Models\Product;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 class WorkspaceNavigationTest extends TestCase
 {
+    use RefreshDatabase;
+
     private function workspace(): string
     {
         $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin']);
-        request()->setLaravelSession(session()->driver());
+        $category = Category::create(['name' => 'Pruebas']);
+        Product::create([
+            'name' => 'Papel tamaño carta',
+            'category' => $category->name,
+            'category_id' => $category->id,
+            'stock' => 3,
+            'minimum_stock' => 5,
+            'buy_price' => 200,
+            'sale_price' => 300,
+        ]);
 
-        return view('layouts.app', ['errors' => new ViewErrorBag])->render();
+        return $this->get(route('dashboard'))->assertOk()->getContent();
     }
 
     public function test_workspace_loads_current_navigation_assets_directly(): void
@@ -38,20 +51,28 @@ class WorkspaceNavigationTest extends TestCase
         // Exercise the rendered shell offline, without Vite or a running Laravel server.
         $html = preg_replace('~<link [^>]*>|<script [^>]*></script>~', '', $this->workspace());
         $styles = '';
-        foreach (['fallback', 'workspace', 'inventory', 'navigation'] as $name) {
+        foreach (['fallback', 'workspace', 'inventory', 'navigation', 'operations'] as $name) {
             $styles .= '<link rel="stylesheet" href="file://'.public_path("css/{$name}.css").'">';
         }
         $html = str_replace('</head>', $styles.'</head>', $html);
-        $scripts = '';
-        foreach (['theme', 'navigation', 'profile'] as $name) {
+        $scripts = '<script>window.fetch = async () => ({ok:true, json:async () => ({alerts:[{key:"stock",label:"Existencias",detail:"1",url:"#productos"}]})});</script>';
+        foreach (['theme', 'navigation', 'profile', 'operations'] as $name) {
             $scripts .= '<script src="file://'.public_path("js/workspace-{$name}.js").'"></script>';
+        }
+        foreach (['product-autocomplete', 'inventory'] as $name) {
+            $scripts .= '<script src="file://'.public_path("js/{$name}.js").'"></script>';
         }
         $check = <<<'HTML'
         <script>
         document.addEventListener('DOMContentLoaded', () => {
             const get = selector => document.querySelector(selector);
             const top = get('main').getBoundingClientRect().top;
+            const bell = get('.wm-alerts');
+            bell.querySelector('summary').click();
+            const inbox = get('.wm-inbox').getBoundingClientRect();
+            if (!inbox.width || inbox.left < 0 || inbox.right > innerWidth || get('main').getBoundingClientRect().top !== top) return;
             get('.profile-summary').click();
+            if (bell.open) return;
             const panel = get('.workspace-actions').getBoundingClientRect();
             if (!panel.height || panel.right > innerWidth || panel.left < 0 || get('main').getBoundingClientRect().top !== top) return;
             const picker = get('[data-theme-picker]');
@@ -74,6 +95,36 @@ class WorkspaceNavigationTest extends TestCase
                 get('.mobile-navigation .wm-close').click();
                 if (get('.mobile-navigation').open) return;
             }
+            if (get('[data-activity]').hidden || get('.wm-alerts').hidden) return;
+            get('.catalog-toggle button').click();
+            get('[data-movement-product]').click();
+            if (!get('#movement-product-id').value) return;
+            get('#movement-reason').value = 'loss';
+            get('#movement-reason').dispatchEvent(new Event('change', { bubbles: true }));
+            if (get('#movement-type').value !== 'exit') return;
+            get('#movement-notes').value = 'Revisión interna';
+            get('#movement-notes').form.requestSubmit();
+            if (!get('#operation-confirm').open || !get('#operation-description').textContent.includes('Papel tamaño carta')) return;
+            get('#operation-confirm [data-cancel]').click();
+            const form = document.createElement('form');
+            form.method = 'post';
+            form.dataset.confirm = 'Eliminar producto de prueba';
+            form.innerHTML = '<button type="submit">Eliminar</button>';
+            get('main').append(form);
+            let submissions = 0;
+            document.addEventListener('submit', event => {
+                if (!event.defaultPrevented) submissions++;
+                event.preventDefault();
+            });
+            form.requestSubmit();
+            const dialog = get('#operation-confirm');
+            if (!dialog.open || submissions || dialog.getBoundingClientRect().width > innerWidth) return;
+            dialog.querySelector('[data-cancel]').click();
+            if (dialog.open || submissions) return;
+            form.requestSubmit();
+            dialog.querySelector('[data-accept]').click();
+            form.requestSubmit();
+            if (submissions !== 1 || dialog.open) return;
             document.body.dataset.navigation = 'passed';
         });
         </script>

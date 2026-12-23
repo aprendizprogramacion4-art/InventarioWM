@@ -8,6 +8,8 @@ use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -413,6 +415,10 @@ class InventoryManagementTest extends TestCase
             ->assertDontSee(route('products.edit', $product))
             ->assertDontSee('aria-label="Eliminar ', false);
 
+        $this->get(route('products.show', $product))->assertOk()->assertDontSee('Últimas órdenes de compra');
+        $this->get(route('settings.edit'))->assertForbidden();
+        $this->put(route('settings.update'), ['company' => 'Otro'])->assertForbidden();
+        $this->post(route('products.import'), ['sheet' => 'datos'])->assertForbidden();
         $this->get(route('products.edit', $product))->assertForbidden();
         $this->delete(route('products.destroy', $product))->assertForbidden();
     }
@@ -672,6 +678,135 @@ class InventoryManagementTest extends TestCase
             ->assertSessionHasErrors('product');
 
         $this->assertDatabaseHas('products', ['id' => $product->id]);
+    }
+
+    public function test_replaying_an_inventory_form_does_not_change_stock_twice(): void
+    {
+        $product = $this->createProduct(5);
+        $payload = [
+            'request_id' => (string) Str::uuid(),
+            'product_id' => $product->id,
+            'type' => 'exit',
+            'quantity' => 2,
+            'notes' => 'Entrega al equipo',
+        ];
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('dashboard'))->assertSee('name="request_id"', false);
+        $this->post(route('movements.store'), $payload)->assertSessionHasNoErrors();
+        $this->post(route('movements.store'), $payload)->assertSessionHasErrors('quantity');
+        $this->assertSame(3, $product->fresh()->stock);
+        $this->assertDatabaseCount('inventory_movements', 1);
+    }
+
+    public function test_workspace_activity_separates_periods_and_alerts_link_to_low_stock(): void
+    {
+        $this->freezeTime();
+        $product = $this->createProduct(1);
+        foreach ([['entry', 5, 7], ['entry', 4, 6], ['exit', 3, 0]] as [$type, $quantity, $ago]) {
+            $movement = new InventoryMovement(['type' => $type, 'quantity' => $quantity, 'product_id' => $product->id, 'notes' => 'Prueba']);
+            $movement->created_at = now()->subDays($ago);
+            $movement->save();
+        }
+
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('workspace.activity', ['days' => 7]))
+            ->assertOk()
+            ->assertViewHas('incoming', 4)
+            ->assertViewHas('outgoing', 3)
+            ->assertViewHas('previousIn', 5)
+            ->assertViewHas('series', fn ($series) => count($series) === 7 && $series[6]['net'] === 1);
+        $this->getJson(route('workspace.activity', ['days' => 365]))->assertUnprocessable();
+        $this->getJson(route('workspace.alerts'))->assertOk()
+            ->assertJsonPath('alerts.0.url', route('dashboard', ['availability' => 'low']).'#productos');
+    }
+
+    public function test_product_detail_shows_location_and_rejects_an_obsolete_edit(): void
+    {
+        $category = Category::create(['name' => 'Insumos']);
+        $product = $this->createProduct(1);
+        $product->update(['location' => 'Estante B', 'unit_label' => 'Caja']);
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('products.show', $product))
+            ->assertOk()->assertSee('Estante B')->assertSee('Caja')->assertViewHas('reorder', 1);
+        $revision = $this->get(route('products.edit', $product))->viewData('revision');
+        $product->update(['name' => 'Nombre nuevo']);
+        $this->put(route('products.update', $product), [
+            'sku' => 'CAJA-100',
+            'name' => 'Nombre anterior',
+            'category_id' => $category->id,
+            'minimum_stock' => 3,
+            'revision' => $revision,
+        ])->assertSessionHasErrors('revision');
+        $this->assertSame('Nombre nuevo', $product->fresh()->name);
+    }
+
+    public function test_administrator_can_brand_reports(): void
+    {
+        $this->get(route('settings.edit'))->assertRedirect(route('login'));
+        $this->withSession(['admin_authenticated' => true])
+            ->put(route('settings.update'), ['company' => 'Bodega de prueba', 'nit' => '123'])
+            ->assertRedirect(route('settings.edit'));
+        $this->get(route('settings.edit'))->assertOk()->assertSee('Bodega de prueba');
+        $this->get(route('reports.index'))->assertOk()->assertSee('Bodega de prueba');
+    }
+
+    public function test_sheet_requires_preview_and_rechecks_duplicates_before_writing(): void
+    {
+        Category::create(['name' => 'Papelería']);
+        $url = route('products.import');
+        $row = "A-10\tCarpeta\tPapelería\t7\t2";
+        $this->withSession(['admin_authenticated' => true])->get($url)->assertOk();
+        $this->post($url, ['sheet' => $row."\n".$row])->assertSee('SKU repetido');
+        $revision = $this->post($url, ['sheet' => $row])->assertOk()->viewData('revision');
+        $this->post($url, ['sheet' => $row, 'approve' => 'invalid'])->assertSee('La información cambió');
+        $this->assertDatabaseCount('products', 0);
+        $this->post($url, ['sheet' => $row, 'approve' => $revision])->assertRedirect(route('dashboard'));
+        $this->post($url, ['sheet' => $row, 'approve' => $revision])->assertSee('ya está registrado');
+        $this->assertDatabaseCount('products', 1);
+        $this->assertDatabaseCount('product_audits', 1);
+        $this->assertDatabaseHas('inventory_movements', ['stock_before' => 0, 'stock_after' => 7]);
+    }
+
+    public function test_loss_requires_an_exit_and_can_be_traced_by_lot(): void
+    {
+        $product = $this->createProduct(7);
+        $payload = [
+            'product_id' => $product->id,
+            'quantity' => 3,
+            'notes' => 'Verificado',
+            'reason' => 'loss',
+            'lot' => 'ABC-1',
+            'expires_on' => '2028-01-01',
+        ];
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('movements.store'), $payload + ['type' => 'entry'])->assertSessionHasErrors('reason');
+        $this->assertSame(7, $product->fresh()->stock);
+        $this->post(route('movements.store'), $payload + ['type' => 'exit'])->assertSessionHasNoErrors();
+        $this->assertSame(4, $product->fresh()->stock);
+        $this->get(route('movements.index', ['lot' => 'ABC-1', 'reason' => 'loss']))
+            ->assertOk()->assertSee('Pérdida · Lote ABC-1 · Vence 2028-01-01');
+        $this->get(route('movements.index', ['lot' => 'ABC-2']))->assertDontSee('Verificado');
+    }
+
+    public function test_product_photo_can_be_saved_viewed_and_removed(): void
+    {
+        $category = Category::create(['name' => 'Prueba']);
+        $photo = UploadedFile::fake()->createWithContent('producto.png', base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+        ));
+        $data = [
+            'sku' => 'FOTO-01',
+            'name' => 'Producto con foto',
+            'category_id' => $category->id,
+            'minimum_stock' => 2,
+        ];
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('products.store'), $data + ['stock' => 1, 'photo' => $photo])
+            ->assertSessionHasNoErrors();
+        $product = Product::where('sku', 'FOTO-01')->firstOrFail();
+        $this->get(route('products.show', $product))->assertOk()->assertSee('data:image/png;base64,', false);
+        $this->put(route('products.update', $product), $data + ['remove_photo' => 1])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('product_photos', 0);
     }
 
     private function createNamedProduct(string $name): Product

@@ -49,7 +49,7 @@
                                 <span class="muted text-wm-muted">Sin acceso</span>
                             @endif
                         </td>
-                        <td class="actions flex flex-wrap items-center gap-3"><a href="{{ route('suppliers.edit', $supplier) }}">Editar</a><form method="POST" action="{{ route('suppliers.destroy', $supplier) }}" onsubmit="return confirm('¿Eliminar este proveedor?')">@csrf @method('DELETE')<button class="text-danger" type="submit">Eliminar</button></form></td>
+                        <td class="actions flex flex-wrap items-center gap-3"><a href="{{ route('suppliers.edit', $supplier) }}">Editar</a><form method="POST" action="{{ route('suppliers.destroy', $supplier) }}" data-confirm="Se eliminará el registro de proveedor «{{ $supplier->name }}». Esta acción no se puede deshacer." data-action="Eliminar">@csrf @method('DELETE')<button class="text-danger" type="submit">Eliminar</button></form></td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="empty">No hay proveedores registrados.</td></tr>

@@ -14,6 +14,8 @@ class Product extends Model
         'category',
         'category_id',
         'supplier_id',
+        'location',
+        'unit_label',
         'stock',
         'minimum_stock',
         'buy_price',

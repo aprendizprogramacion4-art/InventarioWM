@@ -1,11 +1,19 @@
 @extends('layouts.app')
 @section('title', 'Reportes | Inventario WM')
 @section('content')
+<div class="wm-letterhead">
+    @if ($company?->logo)<img src="{{ $company->logo }}" width="90" alt="">@endif
+    <strong>{{ $company?->company ?: 'Inventario WM' }}</strong>
+    @if ($company?->nit)<span>NIT {{ $company->nit }}</span>@endif
+    <span>{{ $company?->address }} {{ $company?->phone }}</span>
+    <p>Período del {{ $fromDate }} al {{ $toDate }}</p>
+</div>
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
         <h1>Informes de inventario</h1>
         <p class="muted text-wm-muted">Analiza el valor actual de tus existencias, las alertas de stock y la salida de productos durante un periodo.</p>
     </div>
+    <button hidden type="button" class="button button-outline" data-print>Imprimir / Guardar PDF</button>
     <a class="button button-orange wm-action" href="{{ route('reports.excel') }}"><x-wm.icon name="download" /> Descargar inventario Excel</a>
 </section>
 

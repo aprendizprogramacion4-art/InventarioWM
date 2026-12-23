@@ -11,7 +11,9 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SupplierDeliveryController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WorkspaceInsightsController;
 use App\Http\Controllers\WorkspaceProfileController;
+use App\Http\Controllers\WorkspaceSettingsController;
 use Illuminate\Support\Facades\Route;
 
 // Separate counters by operation so a product lookup cannot consume a login or export.
@@ -21,9 +23,12 @@ Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
 Route::middleware('admin')->group(function () {
     Route::post('/profile', WorkspaceProfileController::class)->middleware('throttle:10,1,profile')->name('profile.update');
+    Route::get('/workspace/activity', [WorkspaceInsightsController::class, 'activity'])->name('workspace.activity');
+    Route::get('/workspace/alerts', [WorkspaceInsightsController::class, 'alerts'])->name('workspace.alerts');
     Route::get('/products/lookup', [ProductController::class, 'lookup'])
         ->middleware('throttle:60,1,lookups')
         ->name('products.lookup');
+    Route::get('/products/{product}', [ProductController::class, 'show'])->whereNumber('product')->name('products.show');
     Route::get('/', [ProductController::class, 'index'])->name('dashboard');
     Route::get('/movements/export.csv', [InventoryMovementController::class, 'export'])->middleware('throttle:5,1,exports')->name('movements.export');
     Route::get('/movements', [InventoryMovementController::class, 'index'])->name('movements.index');
@@ -34,6 +39,8 @@ Route::middleware('admin')->group(function () {
     Route::get('/reports/products.xlsx', [ReportController::class, 'excel'])->middleware('throttle:5,1,exports')->name('reports.excel');
 
     Route::middleware('inventory.role:admin')->group(function () {
+        Route::get('/settings', [WorkspaceSettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('/settings', [WorkspaceSettingsController::class, 'update'])->name('settings.update');
         Route::get('/stock-count/export.csv', [InventoryCountController::class, 'export'])
             ->middleware('throttle:5,1,exports')
             ->name('stock-count.export');
@@ -54,6 +61,7 @@ Route::middleware('admin')->group(function () {
             ->middleware('throttle:30,1,stock-count')
             ->name('stock-count.reject');
 
+        Route::match(['get', 'post'], '/products/import', [ProductController::class, 'import'])->middleware('throttle:10,1,product-import')->name('products.import');
         Route::post('/products', [ProductController::class, 'store'])->middleware('throttle:20,1,catalog')->name('products.store');
         Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
         Route::put('/products/{product}', [ProductController::class, 'update'])->middleware('throttle:20,1,catalog')->name('products.update');

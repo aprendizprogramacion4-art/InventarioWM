@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -65,6 +66,11 @@ class AuthController extends Controller
                 ->onlyInput('username');
         }
 
+        DB::table('workspace_accesses')->insert([
+            'username' => $configuredAdmin ? config('inventory.admin_username') : $user->username,
+            'role' => $configuredAdmin ? 'admin' : $user->role,
+            'created_at' => now(),
+        ]);
         $limiter->clear($throttleKey);
         $request->session()->regenerate();
         $request->session()->put([

@@ -79,7 +79,7 @@
                         @endphp
                         <tr>
                             <th scope="row">
-                                <strong>{{ $product->name }}</strong>
+                                <strong><a href="{{ route('products.show', ['product' => $product] + $catalogFilters) }}">{{ $product->name }}</a></strong>
                                 <small>{{ $product->sku ?: 'Sin código' }}</small>
                             </th>
                             <td class="catalog-source">{{ $product->category }}<small>{{ $supplierName }}</small></td>
@@ -111,7 +111,7 @@
                                     <a href="{{ route('movements.index', ['product_id' => $product->id]) }}">Ver historial</a>
                                     @if ($canManageCatalog)
                                         <a href="{{ route('products.edit', ['product' => $product] + $catalogFilters) }}" aria-label="Editar {{ $product->name }}">Editar</a>
-                                        <form method="POST" action="{{ route('products.destroy', ['product' => $product] + $catalogFilters) }}" onsubmit="return confirm('¿Seguro que deseas eliminar este producto?')">
+                                        <form method="POST" action="{{ route('products.destroy', ['product' => $product] + $catalogFilters) }}" data-confirm="Se eliminará el registro de producto «{{ $product->name }}». Esta acción no se puede deshacer." data-action="Eliminar">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" aria-label="Eliminar {{ $product->name }}">Eliminar</button>

@@ -3,6 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="manifest" href="{{ asset('wm.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/wm-192.png') }}">
     <meta name="theme-color" content="#102a47">
     <meta name="description" content="Gestiona productos, materiales y existencias de cualquier tipo de negocio con Inventario WM.">
     <title>@yield('title', 'Inventario WM')</title>
@@ -16,6 +18,7 @@
     @endif
     {{-- La navegación debe coincidir con Blade incluso si el manifiesto de Vite es anterior. --}}
     <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v={{ hash_file('crc32b', public_path('css/navigation.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/operations.css') }}?v={{ hash_file('crc32b', public_path('css/operations.css')) }}">
 </head>
 @php
     $signedIn = session('inventory_authenticated') || session('admin_authenticated');
@@ -58,6 +61,7 @@
                             ['Revisar entregas', 'supplier-deliveries.index', ['supplier-deliveries.*'], 'truck'],
                             ['Historial de cambios', 'product-audits.index', ['product-audits.*'], 'history'],
                             ['Usuarios', 'users.index', ['users.*'], 'users-round'],
+                            ['Configuración', 'settings.edit', ['settings.*'], 'building-2'],
                         ];
                     }
                 @endphp
@@ -84,6 +88,25 @@
             </div>
         </dialog>
         <div class="workspace-account">
+            @unless ($supplier)
+                <details class="wm-alerts" data-alerts="{{ route('workspace.alerts') }}" data-owner="{{ hash('sha256', session('inventory_role').'|'.session('inventory_username', config('inventory.admin_username'))) }}" hidden>
+                    <summary aria-label="Notificaciones" title="Notificaciones">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+                        <span hidden></span>
+                    </summary>
+                    <div class="wm-inbox">
+                        <strong>Notificaciones</strong>
+                        <div data-list-alerts role="status">Consultando pendientes…</div>
+                        <button type="button" class="button button-outline" data-read hidden>Marcar como leídas</button>
+                        <details>
+                            <summary>Preferencias e historial</summary>
+                            <label><input type="checkbox" data-count checked> Mostrar contador</label>
+                            <p>Últimos cambios en este navegador</p>
+                            <ol></ol>
+                        </details>
+                    </div>
+                </details>
+            @endunless
             @include('layouts.profile')
         </div>
     @endif
@@ -113,6 +136,15 @@
         <script src="{{ asset('js/workspace-profile.js') }}?v={{ hash_file('crc32b', public_path('js/workspace-profile.js')) }}" defer></script>
         <script src="{{ asset('js/product-autocomplete.js') }}?v=2" defer></script>
         @stack('scripts')
+        <dialog id="operation-confirm" class="wm-dialog" aria-labelledby="operation-title" aria-describedby="operation-description">
+            <h2 id="operation-title">Confirmar operación</h2>
+            <p id="operation-description"></p>
+            <div class="profile-buttons">
+                <button type="button" class="button button-outline" data-cancel autofocus>Cancelar</button>
+                <button type="button" class="button button-dark" data-accept>Confirmar</button>
+            </div>
+        </dialog>
+        <script src="{{ asset('js/workspace-operations.js') }}?v={{ hash_file('crc32b', public_path('js/workspace-operations.js')) }}" defer></script>
     @endif
 </body>
 </html>
