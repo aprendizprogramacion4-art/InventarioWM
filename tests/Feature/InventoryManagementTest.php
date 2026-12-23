@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\TestCase;
@@ -414,6 +415,10 @@ class InventoryManagementTest extends TestCase
             ->assertDontSee(route('products.edit', $product))
             ->assertDontSee('aria-label="Eliminar ', false);
 
+        $this->get(route('products.show', $product))->assertOk()->assertDontSee('Últimas órdenes de compra');
+        $this->get(route('settings.edit'))->assertForbidden();
+        $this->put(route('settings.update'), ['company' => 'Otro'])->assertForbidden();
+        $this->post(route('products.import'), ['sheet' => 'datos'])->assertForbidden();
         $this->get(route('products.edit', $product))->assertForbidden();
         $this->delete(route('products.destroy', $product))->assertForbidden();
     }
@@ -781,6 +786,27 @@ class InventoryManagementTest extends TestCase
         $this->get(route('movements.index', ['lot' => 'ABC-1', 'reason' => 'loss']))
             ->assertOk()->assertSee('Pérdida · Lote ABC-1 · Vence 2028-01-01');
         $this->get(route('movements.index', ['lot' => 'ABC-2']))->assertDontSee('Verificado');
+    }
+
+    public function test_product_photo_can_be_saved_viewed_and_removed(): void
+    {
+        $category = Category::create(['name' => 'Prueba']);
+        $photo = UploadedFile::fake()->createWithContent('producto.png', base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+        ));
+        $data = [
+            'sku' => 'FOTO-01',
+            'name' => 'Producto con foto',
+            'category_id' => $category->id,
+            'minimum_stock' => 2,
+        ];
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('products.store'), $data + ['stock' => 1, 'photo' => $photo])
+            ->assertSessionHasNoErrors();
+        $product = Product::where('sku', 'FOTO-01')->firstOrFail();
+        $this->get(route('products.show', $product))->assertOk()->assertSee('data:image/png;base64,', false);
+        $this->put(route('products.update', $product), $data + ['remove_photo' => 1])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('product_photos', 0);
     }
 
     private function createNamedProduct(string $name): Product
