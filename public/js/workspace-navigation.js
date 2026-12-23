@@ -1,22 +1,38 @@
 const menuButton = document.querySelector('[data-menu-toggle]');
 const navigation = document.getElementById('workspace-navigation');
 const menu = document.querySelector('.mobile-navigation');
-const accountActions = document.querySelector('.workspace-actions');
+const sidebarToggle = document.querySelector('[data-sidebar-toggle]');
+const accountMenu = document.querySelector('.workspace-account-menu');
 
-if (menuButton && navigation && accountActions && menu?.showModal) {
+if (menuButton && navigation && sidebarToggle && menu?.showModal) {
     const narrowScreen = window.matchMedia('(max-width: 900px)');
     const sidebar = navigation.parentElement;
-    const account = accountActions.parentElement;
+    let collapsed = false;
+    try { collapsed = localStorage.getItem('wm-sidebar-collapsed') === 'true'; } catch {}
+
+    function applySidebar() {
+        const compact = !narrowScreen.matches && collapsed;
+        document.body.classList.toggle('workspace-compact', compact);
+        sidebarToggle.setAttribute('aria-expanded', String(!compact));
+        sidebarToggle.querySelector('span').textContent = compact ? 'Expandir menú' : 'Contraer menú';
+    }
+
+    sidebarToggle.addEventListener('click', () => {
+        collapsed = !collapsed;
+        applySidebar();
+        try { localStorage.setItem('wm-sidebar-collapsed', String(collapsed)); } catch {}
+    });
 
     // Move the same role-specific links and theme selector between layouts.
     function placeNavigation() {
         menu.close();
         menuButton.hidden = !narrowScreen.matches;
+        sidebarToggle.hidden = narrowScreen.matches;
+        applySidebar();
         if (narrowScreen.matches) {
-            menu.append(navigation, accountActions);
+            menu.append(navigation);
         } else {
             sidebar.append(navigation);
-            account.append(accountActions);
         }
     }
 
@@ -33,6 +49,18 @@ if (menuButton && navigation && accountActions && menu?.showModal) {
         const outside = event.target === menu && event.clientX < menu.getBoundingClientRect().left;
         if (outside || event.target.closest('a')) {
             menu.close();
+        }
+    });
+}
+
+if (accountMenu) {
+    document.addEventListener('click', event => {
+        if (!accountMenu.contains(event.target)) accountMenu.open = false;
+    });
+    accountMenu.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && accountMenu.open) {
+            accountMenu.open = false;
+            accountMenu.querySelector('summary').focus();
         }
     });
 }
