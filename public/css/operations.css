@@ -141,3 +141,9 @@ body.app-shell .inventory-search .wm-scan { min-width: 2.75rem; min-height: 2.75
     display: block !important;
     visibility: hidden;
 }
+
+.receipt-tools { display: flex; flex-wrap: wrap; gap: .6rem; }
+.receipt-summary { display: block; padding: .85rem 1rem; border-radius: .65rem; background: var(--ui-surface-soft); color: var(--ui-text); font-weight: 650; }
+@media (max-width: 520px) {
+    .receipt-tools .button { flex: 1 1 100%; min-height: 2.75rem; }
+}

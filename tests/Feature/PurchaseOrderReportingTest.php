@@ -81,6 +81,7 @@ class PurchaseOrderReportingTest extends TestCase
 
         $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
             ->post(route('purchases.receive', $receivedOrder), [
+                'received_before' => 0,
                 'received' => [$receivedItem->id => 2],
             ])
             ->assertRedirect(route('purchases.show', $receivedOrder));
@@ -121,6 +122,7 @@ class PurchaseOrderReportingTest extends TestCase
 
         $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
             ->post(route('purchases.receive', $pendingOrder), [
+                'received_before' => 0,
                 'received' => [$pendingItem->id => 1],
             ])
             ->assertRedirect(route('purchases.show', $pendingOrder));
@@ -199,6 +201,7 @@ class PurchaseOrderReportingTest extends TestCase
 
         $this->withSession(['admin_authenticated' => true])
             ->post(route('purchases.receive', $order), [
+                'received_before' => 0,
                 'received' => [$item->id => 1],
             ])
             ->assertRedirect();

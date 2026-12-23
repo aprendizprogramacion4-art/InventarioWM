@@ -53,6 +53,7 @@ class PurchaseOrderTest extends TestCase
 
         $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
             ->post(route('purchases.receive', $selectedOrder), [
+                'received_before' => 0,
                 'received' => [$item->id => 2],
             ])
             ->assertRedirect(route('purchases.show', $selectedOrder));
@@ -135,6 +136,7 @@ class PurchaseOrderTest extends TestCase
 
         $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
             ->post(route('purchases.receive', $order), [
+                'received_before' => 0,
                 'received' => [$item->id => 3],
             ])
             ->assertRedirect(route('purchases.show', $order));
@@ -191,7 +193,7 @@ class PurchaseOrderTest extends TestCase
         $product = $item->product;
 
         $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
-            ->post(route('purchases.receive', $order), ['received' => [$item->id => 4]])
+            ->post(route('purchases.receive', $order), ['received_before' => 0, 'received' => [$item->id => 4]])
             ->assertRedirect(route('purchases.show', $order));
 
         $this->assertSame(8, $product->fresh()->stock);
@@ -217,15 +219,57 @@ class PurchaseOrderTest extends TestCase
         $this->assertSame('2400.00', $audit->changes['buy_price']['new']);
     }
 
+    public function test_replaying_a_partial_receipt_does_not_increase_stock_twice(): void
+    {
+        $order = $this->order(quantity: 10);
+        $item = $order->items()->first();
+        $url = route('purchases.show', $order);
+        $payload = ['received_before' => 0, 'received' => [$item->id => 2]];
+        $this->withSession(['admin_authenticated' => true])->get($url)
+            ->assertSee('name="received_before" value="0"', false);
+
+        $this->from($url)->post(route('purchases.receive', $order), $payload)->assertSessionHasNoErrors();
+        $this->from($url)->post(route('purchases.receive', $order), $payload)
+            ->assertRedirect($url)->assertSessionHasErrors('received_before');
+
+        $this->get($url)->assertSee('Ya se registró otra recepción')
+            ->assertSee('name="received_before" value="2"', false)
+            ->assertSee('max="8" value="0"', false);
+        $this->assertSame(6, $item->product->fresh()->stock);
+        $this->assertDatabaseCount('purchase_order_receipts', 1);
+        $this->assertDatabaseCount('inventory_movements', 1);
+
+        $payload['received_before'] = 2;
+        $this->post(route('purchases.receive', $order), $payload)->assertSessionHasNoErrors();
+        $this->assertSame(8, $item->product->fresh()->stock);
+        $this->assertDatabaseCount('purchase_order_receipts', 2);
+    }
+
+    public function test_receipts_require_a_version_and_reject_unrelated_lines_atomically(): void
+    {
+        $order = $this->order(quantity: 10);
+        $item = $order->items()->first();
+        $this->withSession(['admin_authenticated' => true])
+            ->post(route('purchases.receive', $order), ['received' => [$item->id => 1]])
+            ->assertSessionHasErrors('received_before');
+        $this->post(route('purchases.receive', $order), [
+            'received_before' => 0,
+            'received' => [$item->id => 1, $item->id + 1 => 1],
+        ])->assertSessionHasErrors('received');
+        $this->assertSame(4, $item->product->fresh()->stock);
+        $this->assertDatabaseCount('purchase_order_receipts', 0);
+        $this->assertDatabaseCount('inventory_movements', 0);
+    }
+
     public function test_admin_can_finish_a_purchase_in_multiple_receipts(): void
     {
         $order = $this->order(quantity: 5);
         $item = $order->items()->first();
 
         $this->withSession(['admin_authenticated' => true])
-            ->post(route('purchases.receive', $order), ['received' => [$item->id => 2]])
+            ->post(route('purchases.receive', $order), ['received_before' => 0, 'received' => [$item->id => 2]])
             ->assertRedirect();
-        $this->post(route('purchases.receive', $order), ['received' => [$item->id => 3]])
+        $this->post(route('purchases.receive', $order), ['received_before' => 2, 'received' => [$item->id => 3]])
             ->assertRedirect();
 
         $this->assertSame('received', $order->fresh()->status);
@@ -243,7 +287,7 @@ class PurchaseOrderTest extends TestCase
         $item = $order->items()->first();
 
         $this->withSession(['admin_authenticated' => true])
-            ->post(route('purchases.receive', $order), ['received' => [$item->id => 4]])
+            ->post(route('purchases.receive', $order), ['received_before' => 0, 'received' => [$item->id => 4]])
             ->assertSessionHasErrors();
 
         $this->assertSame(4, $item->product->fresh()->stock);
@@ -278,7 +322,7 @@ class PurchaseOrderTest extends TestCase
         $item = $order->items()->first();
 
         $this->withSession(['admin_authenticated' => true])
-            ->post(route('purchases.receive', $order), ['received' => [$item->id => 0]])
+            ->post(route('purchases.receive', $order), ['received_before' => 0, 'received' => [$item->id => 0]])
             ->assertSessionHasErrors('received');
 
         $this->assertSame(4, $item->product->fresh()->stock);
@@ -293,7 +337,7 @@ class PurchaseOrderTest extends TestCase
         $item = $order->items()->first();
 
         $this->withSession(['admin_authenticated' => true])
-            ->post(route('purchases.receive', $order), ['received' => [$item->id => 2]])
+            ->post(route('purchases.receive', $order), ['received_before' => 0, 'received' => [$item->id => 2]])
             ->assertSessionHasErrors('received.'.$item->id);
 
         $this->assertSame(999999, $item->product->fresh()->stock);
@@ -315,7 +359,7 @@ class PurchaseOrderTest extends TestCase
 
         try {
             $this->withSession(['admin_authenticated' => true])
-                ->post(route('purchases.receive', $order), ['received' => [$item->id => 2]]);
+                ->post(route('purchases.receive', $order), ['received_before' => 0, 'received' => [$item->id => 2]]);
 
             $this->fail('La recepción debe revertirse cuando no se puede guardar su movimiento.');
         } catch (RuntimeException $exception) {
@@ -354,7 +398,7 @@ class PurchaseOrderTest extends TestCase
         $item = $order->items()->first();
 
         $this->withSession(['admin_authenticated' => true])
-            ->post(route('purchases.receive', $order), ['received' => [$item->id => 1]])
+            ->post(route('purchases.receive', $order), ['received_before' => 0, 'received' => [$item->id => 1]])
             ->assertRedirect();
 
         try {
@@ -395,15 +439,15 @@ class PurchaseOrderTest extends TestCase
         ]);
 
         $this->withSession(['admin_authenticated' => true])
-            ->post(route('purchases.receive', $order), ['received' => [$firstItem->id => 2]])
+            ->post(route('purchases.receive', $order), ['received_before' => 0, 'received' => [$firstItem->id => 2]])
             ->assertRedirect();
         $this->assertSame('partially_received', $order->fresh()->status);
 
-        $this->post(route('purchases.receive', $order), ['received' => [$secondItem->id => 2]])
+        $this->post(route('purchases.receive', $order), ['received_before' => 2, 'received' => [$secondItem->id => 2]])
             ->assertRedirect();
         $this->assertSame('partially_received', $order->fresh()->status);
 
-        $this->post(route('purchases.receive', $order), ['received' => [$firstItem->id => 1]])
+        $this->post(route('purchases.receive', $order), ['received_before' => 4, 'received' => [$firstItem->id => 1]])
             ->assertRedirect();
         $this->assertSame('received', $order->fresh()->status);
         $this->assertSame(3, $firstItem->fresh()->quantity_received);
@@ -509,6 +553,7 @@ class PurchaseOrderTest extends TestCase
         $this->withSession(['admin_authenticated' => true])
             ->from(route('purchases.show', $order))
             ->post(route('purchases.receive', $order), [
+                'received_before' => 0,
                 'received' => [$item->id => 4],
             ])
             ->assertRedirect(route('purchases.show', $order))
@@ -554,6 +599,7 @@ class PurchaseOrderTest extends TestCase
         $this->withSession(['admin_authenticated' => true])
             ->from(route('purchases.show', $order))
             ->post(route('purchases.receive', $order), [
+                'received_before' => 0,
                 'received' => [$item->id => 3],
             ])
             ->assertRedirect(route('purchases.show', $order))

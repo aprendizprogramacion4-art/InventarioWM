@@ -289,6 +289,7 @@ class PurchaseOrderController extends Controller
     public function receive(Request $request, PurchaseOrder $purchase): RedirectResponse
     {
         $data = $request->validate([
+            'received_before' => ['required', 'integer', 'min:0'],
             'received' => ['required', 'array'],
             'received.*' => ['nullable', 'integer', 'min:0', 'max:1000000'],
         ]);
@@ -309,6 +310,20 @@ class PurchaseOrderController extends Controller
             }
 
             $order->load('items');
+            // Receipt quantities only increase. Check the version the user saw
+            // inside the same transaction that reserves the remaining units.
+            if ((int) $data['received_before'] !== (int) $order->items->sum('quantity_received')) {
+                throw ValidationException::withMessages([
+                    'received_before' => 'Ya se registró otra recepción. Revisa el historial y los pendientes antes de ingresar nuevas cantidades.',
+                ]);
+            }
+
+            if (array_diff(array_keys($data['received']), $order->items->modelKeys())) {
+                throw ValidationException::withMessages([
+                    'received' => 'Hay productos que no pertenecen a esta orden. Actualiza la página.',
+                ]);
+            }
+
             $actor = (string) session('inventory_username', config('inventory.admin_username', 'admin'));
             $receiptAt = now();
             $requestedItems = $order->items->filter(

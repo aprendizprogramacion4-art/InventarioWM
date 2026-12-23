@@ -34,6 +34,34 @@
         form.addEventListener('reset', () => queueMicrotask(update));
     });
 
+    const receipt = document.querySelector('form[data-receipt]');
+    if (receipt) {
+        const lines = [...receipt.querySelectorAll('input[data-line]')];
+        const output = receipt.querySelector('.receipt-summary');
+        const submit = receipt.querySelector('[type="submit"]');
+        const pending = lines.reduce((sum, line) => sum + Number(line.max), 0);
+        const format = value => value.toLocaleString('es-CO');
+        const refresh = () => {
+            const units = lines.reduce((sum, line) => sum + line.valueAsNumber, 0);
+            const valid = lines.every(line => line.validity.valid);
+            output.textContent = valid
+                ? 'Unidades a recibir: ' + format(units) + ' · Pendientes después: ' + format(pending - units)
+                : 'Usa cantidades enteras entre cero y el pendiente de cada producto.';
+            submit.disabled = !valid || units === 0;
+        };
+        receipt.addEventListener('input', refresh);
+        receipt.querySelector('.receipt-tools').hidden = false;
+        output.hidden = false;
+        for (const action of ['fill', 'clear']) {
+            receipt.querySelector('[data-' + action + ']').addEventListener('click', () => {
+                for (const line of lines) line.value = action === 'fill' ? line.max : '0';
+                receipt.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+        }
+        window.addEventListener('pageshow', refresh);
+        refresh();
+    }
+
     function ask(message, action, callback) {
         if (dialog.open) return;
         if (!dialog.showModal) {
@@ -86,6 +114,12 @@
                 messages.push(form.querySelector('#movement-product-search').value, form.querySelector('#movement-preview').textContent);
                 if (form.elements.reason?.value) messages.push(form.elements.reason.selectedOptions[0].textContent);
                 if (form.elements.lot?.value) messages.push('Lote ' + form.elements.lot.value);
+            }
+            if (form === receipt) {
+                for (const line of receipt.querySelectorAll('input[data-line]')) {
+                    if (line.valueAsNumber > 0) messages.push(line.dataset.line + ' × ' + line.value);
+                }
+                messages.push(receipt.querySelector('.receipt-summary').textContent);
             }
             if (otherChanges) messages.push('Se perderán los cambios sin guardar de otros formularios.');
             ask(messages.filter(Boolean).join('\n'), form.dataset.action || 'Continuar', () => {

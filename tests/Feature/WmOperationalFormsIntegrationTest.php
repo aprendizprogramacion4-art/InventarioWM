@@ -148,6 +148,7 @@ class WmOperationalFormsIntegrationTest extends TestCase
         $this->from(route('purchases.show', $order))
             ->withSession($this->adminSession())
             ->post(route('purchases.receive', $order), [
+                'received_before' => 0,
                 'received' => [$item->id => 4],
             ])
             ->assertRedirect(route('purchases.show', $order))
