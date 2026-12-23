@@ -15,7 +15,7 @@
             @endif
             <label class="sr-only" for="product-search">Nombre, código, categoría o proveedor</label>
             <div class="catalog-search-field">
-                <input class="wm-control" id="product-search" name="search" type="search" value="{{ $search }}" placeholder="Buscar producto, SKU o proveedor" maxlength="150">
+                <input class="wm-control" id="product-search" name="search" type="search" value="{{ $search }}" placeholder="Producto, SKU, categoría o proveedor" maxlength="150">
                 <button type="submit" aria-label="Buscar"><x-wm.icon name="search" /></button>
             </div>
             @if ($search !== '')
@@ -110,8 +110,8 @@
                                         data-label="{{ $product->name }} · {{ $product->sku ?: 'Sin código' }} · {{ $product->stock }} disponibles">Registrar movimiento</button>
                                     <a href="{{ route('movements.index', ['product_id' => $product->id]) }}">Ver historial</a>
                                     @if ($canManageCatalog)
-                                        <a href="{{ route('products.edit', $product) }}" aria-label="Editar {{ $product->name }}">Editar</a>
-                                        <form method="POST" action="{{ route('products.destroy', $product) }}" onsubmit="return confirm('¿Seguro que deseas eliminar este producto?')">
+                                        <a href="{{ route('products.edit', ['product' => $product] + $catalogFilters) }}" aria-label="Editar {{ $product->name }}">Editar</a>
+                                        <form method="POST" action="{{ route('products.destroy', ['product' => $product] + $catalogFilters) }}" onsubmit="return confirm('¿Seguro que deseas eliminar este producto?')">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" aria-label="Eliminar {{ $product->name }}">Eliminar</button>
