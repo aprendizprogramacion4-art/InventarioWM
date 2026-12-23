@@ -1,7 +1,8 @@
 (() => {
     const trigger = document.querySelector('.profile-trigger');
+    const summary = document.querySelector('.profile-summary');
     const editor = document.getElementById('profile-editor');
-    if (!trigger || !editor?.showModal) return;
+    if (!trigger || !summary || !editor?.showModal) return;
 
     const form = editor.querySelector('form');
     const name = form.elements.display_name;
@@ -10,8 +11,8 @@
     const remove = form.querySelector('[data-remove-photo]');
     const submit = form.querySelector('[type="submit"]');
     const error = form.querySelector('[role="alert"]');
-    const headerName = trigger.querySelector('.profile-name');
-    const headerPhoto = trigger.querySelector('img');
+    const headerName = summary.querySelector('.profile-name');
+    const headerPhoto = summary.querySelector('img');
     let photo;
     let preview;
     let saving = false;
@@ -50,10 +51,10 @@
     }
 
     trigger.disabled = false;
-    trigger.querySelector('.profile-edit').hidden = false;
     trigger.addEventListener('click', () => {
         name.value = headerName.textContent;
         setPhoto(headerPhoto.getAttribute('src'));
+        summary.closest('details').open = false;
         editor.showModal();
     });
 
@@ -63,7 +64,7 @@
     editor.addEventListener('cancel', event => {
         if (saving) event.preventDefault();
     });
-    editor.addEventListener('close', () => setPhoto());
+    editor.addEventListener('close', () => { setPhoto(); summary.focus(); });
     name.addEventListener('input', refreshPreview);
     remove.addEventListener('click', () => setPhoto());
     choose.addEventListener('click', () => file.click());
@@ -139,7 +140,7 @@
                 return;
             }
             headerName.textContent = result.name;
-            renderAvatar(trigger, result.photo ? 'data:image/jpeg;base64,' + result.photo : null, result.initials);
+            renderAvatar(summary, result.photo ? 'data:image/jpeg;base64,' + result.photo : null, result.initials);
             editor.close();
         } catch {
             showError('No se pudo guardar el perfil. Verifica la conexión y vuelve a intentarlo.');
