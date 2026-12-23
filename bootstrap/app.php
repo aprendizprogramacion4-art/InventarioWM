@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnsureAdminAuthenticated;
+use App\Http\Middleware\EnsureInventoryRole;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,9 +15,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up'
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Only the non-sensitive layout preference is written by the browser.
+        $middleware->encryptCookies(except: ['wm_sidebar']);
+
         $middleware->alias([
-            'admin' => App\Http\Middleware\EnsureAdminAuthenticated::class,
-            'inventory.role' => App\Http\Middleware\EnsureInventoryRole::class,
+            'admin' => EnsureAdminAuthenticated::class,
+            'inventory.role' => EnsureInventoryRole::class,
         ]);
 
         // Only trust forwarded headers from a known reverse proxy. GitHub
@@ -36,7 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
         }
 
         // Apply baseline security headers to every web and health response.
-        $middleware->append(App\Http\Middleware\SecurityHeaders::class);
+        $middleware->append(SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Laravel registra el manejo estándar de excepciones.

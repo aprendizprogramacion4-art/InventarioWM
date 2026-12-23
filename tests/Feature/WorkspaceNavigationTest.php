@@ -41,6 +41,25 @@ class WorkspaceNavigationTest extends TestCase
         $this->assertStringNotContainsString('navigation.css', file_get_contents(resource_path('css/app.css')));
     }
 
+    public function test_saved_sidebar_width_is_in_the_html_before_scripts_run(): void
+    {
+        $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin']);
+        $this->withUnencryptedCookie('wm_sidebar', 'compact');
+
+        foreach (['dashboard', 'movements.index', 'stock-count.index', 'reports.index'] as $page) {
+            $this->get(route($page))->assertOk()
+                ->assertSee('class="workspace-compact"', false)
+                ->assertSee('data-sidebar-saved', false)
+                ->assertSee('aria-expanded="false" aria-label="Expandir menú"', false);
+        }
+
+        foreach (['expanded', 'invalid'] as $mode) {
+            $this->withUnencryptedCookie('wm_sidebar', $mode)->get(route('dashboard'))
+                ->assertDontSee('class="workspace-compact"', false)
+                ->assertSee('aria-expanded="true" aria-label="Contraer menú"', false);
+        }
+    }
+
     public function test_account_does_not_move_content_and_menu_changes_width_in_chrome(): void
     {
         $chrome = '/usr/bin/google-chrome';
@@ -66,6 +85,8 @@ class WorkspaceNavigationTest extends TestCase
         // Measure the layout before deferred navigation scripts can correct it.
         $scripts .= <<<'HTML'
         <script>
+        const initialMain = document.querySelector('main').getBoundingClientRect().top;
+        const initialCatalog = document.querySelector('.inventory-catalog').getBoundingClientRect().top;
         const initialWidth = document.querySelector('.workspace-sidebar').offsetWidth;
         const initialLeft = document.querySelector('main').offsetLeft;
         const initialTop = document.querySelector('.workspace-nav-link').getBoundingClientRect().top;
@@ -82,6 +103,7 @@ class WorkspaceNavigationTest extends TestCase
         document.addEventListener('DOMContentLoaded', () => {
             const get = selector => document.querySelector(selector);
             const top = get('main').getBoundingClientRect().top;
+            if (top !== initialMain || get('.inventory-catalog').getBoundingClientRect().top !== initialCatalog) return;
             const bell = get('.wm-alerts');
             bell.querySelector('summary').click();
             const inbox = get('.wm-inbox').getBoundingClientRect();

@@ -25,12 +25,17 @@
         }
     }
 
-    // Restore the desktop layout before the browser paints any page content.
-    try {
-        document.documentElement.classList.toggle('workspace-compact',
-            localStorage.getItem('wm-sidebar-collapsed') === 'true');
-    } catch {
-        // Keep the expanded layout when storage is blocked.
+    // Laravel already rendered the saved width. Fall back for older installations.
+    const root = document.documentElement;
+    root.classList.add('wm-js');
+    // Restore the plain navigation if a deferred asset fails to load.
+    document.addEventListener('DOMContentLoaded', () => root.classList.remove('wm-js'));
+    if (!root.hasAttribute('data-sidebar-saved')) {
+        try {
+            root.classList.toggle('workspace-compact', localStorage.getItem('wm-sidebar-collapsed') === 'true');
+        } catch {
+            // Leave the server-rendered layout intact.
+        }
     }
 
     preference = readPreference();
