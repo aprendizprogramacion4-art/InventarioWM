@@ -8,7 +8,7 @@
     const busy = new Set();
     const tracked = new Map();
     const changed = new Set();
-    const snapshot = form => JSON.stringify([...new FormData(form)].filter(([key]) => key !== '_token')
+    const snapshot = form => JSON.stringify([...new FormData(form)].filter(([key]) => key !== '_token' && !key.includes('password'))
         .map(([key, value]) => [key, value instanceof File ? [value.name, value.size, value.lastModified] : value]));
     const warn = event => {
         event.preventDefault();
@@ -25,7 +25,7 @@
         if (!form.querySelector('input:not([type="hidden"]), select, textarea')) return;
         tracked.set(form, snapshot(form));
         const update = () => {
-            if (snapshot(form) === tracked.get(form)) changed.delete(form);
+            if (snapshot(form) === tracked.get(form) && ![...form.querySelectorAll('input[type="password"]')].some(field => field.value)) changed.delete(form);
             else changed.add(form);
             syncWarning();
         };
@@ -136,4 +136,124 @@
             search.select();
         });
     }
+})();
+
+(() => {
+    const activity = document.querySelector('[data-activity]');
+    if (activity) {
+        const result = activity.querySelector('[data-result]');
+        const buttons = activity.querySelectorAll('[data-days]');
+        let request;
+        async function load(button) {
+            request?.abort();
+            const controller = new AbortController();
+            request = controller;
+            buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+            result.setAttribute('aria-busy', 'true');
+            result.textContent = 'Consultando movimientos…';
+            try {
+                const url = new URL(activity.dataset.activity);
+                url.searchParams.set('days', button.dataset.days);
+                const response = await fetch(url, { signal: controller.signal, redirect: 'error' });
+                if (!response.ok) throw new Error();
+                const html = await response.text();
+                if (controller.signal.aborted) return;
+                const fragment = new DOMParser().parseFromString(html, 'text/html').querySelector('.wm-activity-body');
+                if (!fragment) throw new Error();
+                result.replaceChildren(fragment);
+            } catch {
+                if (!controller.signal.aborted) result.textContent = 'No se pudo cargar la actividad. Selecciona un período para reintentar.';
+            } finally {
+                if (!controller.signal.aborted) result.removeAttribute('aria-busy');
+            }
+        }
+        buttons.forEach(button => button.addEventListener('click', () => load(button)));
+        activity.addEventListener('toggle', () => {
+            if (activity.open && !request) load(buttons[0]);
+        });
+        activity.hidden = false;
+    }
+
+    const bell = document.querySelector('[data-alerts]');
+    if (!bell) return;
+    const summary = bell.querySelector('summary');
+    const badge = summary.querySelector('span');
+    const list = bell.querySelector('[data-list-alerts]');
+    const read = bell.querySelector('[data-read]');
+    const count = bell.querySelector('[data-count]');
+    const history = bell.querySelector('ol');
+    const key = 'wm-alerts-' + bell.dataset.owner;
+    let state = {};
+    try { state = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
+    let notices = [];
+    function redraw() {
+        const unseen = notices.filter(item => state.read?.[item.key] !== item.detail).length;
+        badge.textContent = String(unseen);
+        badge.hidden = !unseen || !count.checked;
+        read.hidden = !unseen;
+        summary.setAttribute('aria-label', 'Notificaciones pendientes de leer: ' + unseen);
+        state.count = count.checked;
+        try { localStorage.setItem(key, JSON.stringify(state)); } catch {}
+    }
+    count.checked = state.count !== false;
+    count.addEventListener('change', redraw);
+    read.addEventListener('click', () => {
+        state.read = Object.fromEntries(notices.map(item => [item.key, item.detail]));
+        redraw();
+        summary.focus();
+    });
+    bell.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            bell.open = false;
+            summary.focus();
+        }
+    });
+    document.addEventListener('click', event => {
+        if (!bell.contains(event.target)) bell.open = false;
+    });
+    bell.hidden = false;
+    async function refresh() {
+        try {
+            const response = await fetch(bell.dataset.alerts, { headers: { Accept: 'application/json' } });
+            if (!response.ok) throw new Error();
+            notices = (await response.json()).alerts;
+            list.replaceChildren();
+            if (!notices.length) list.textContent = 'Todo al día. No hay alertas pendientes.';
+            const changes = [];
+            state.read ||= {};
+            for (const item of notices) {
+                const link = document.createElement('a');
+                const detail = document.createElement('small');
+                link.href = item.url;
+                link.textContent = item.label;
+                detail.textContent = item.detail;
+                link.append(detail);
+                list.append(link);
+                if (state.last?.[item.key] !== item.detail) {
+                    delete state.read[item.key];
+                    changes.push(item.label + ' · ' + item.detail);
+                }
+            }
+            for (const [id, label] of [['stock', 'Reposición'], ['deliveries', 'Entregas']]) {
+                if (state.last?.[id] && !notices.some(item => item.key === id)) changes.push(label + ' sin pendientes');
+            }
+            state.last = Object.fromEntries(notices.map(item => [item.key, item.detail]));
+            state.history = [...changes.map(text => new Date().toLocaleDateString('es-CO') + ' · ' + text), ...(state.history || [])].slice(0, 8);
+            history.replaceChildren();
+            for (const text of state.history) {
+                const li = document.createElement('li');
+                li.textContent = text;
+                history.append(li);
+            }
+            if (!state.history.length) history.textContent = 'Sin cambios recientes.';
+            redraw();
+        } catch {
+            list.textContent = 'No se pudieron consultar las alertas. Vuelve a abrir el panel.';
+            read.hidden = badge.hidden = true;
+        }
+    }
+    bell.addEventListener('toggle', event => {
+        if (event.target === bell && bell.open) refresh();
+    });
+    refresh();
 })();

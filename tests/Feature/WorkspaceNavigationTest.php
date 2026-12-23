@@ -42,7 +42,7 @@ class WorkspaceNavigationTest extends TestCase
             $styles .= '<link rel="stylesheet" href="file://'.public_path("css/{$name}.css").'">';
         }
         $html = str_replace('</head>', $styles.'</head>', $html);
-        $scripts = '';
+        $scripts = '<script>window.fetch = async () => ({ok:true, json:async () => ({alerts:[{key:"stock",label:"Existencias",detail:"1",url:"#productos"}]})});</script>';
         foreach (['theme', 'navigation', 'profile', 'operations'] as $name) {
             $scripts .= '<script src="file://'.public_path("js/workspace-{$name}.js").'"></script>';
         }
@@ -51,7 +51,12 @@ class WorkspaceNavigationTest extends TestCase
         document.addEventListener('DOMContentLoaded', () => {
             const get = selector => document.querySelector(selector);
             const top = get('main').getBoundingClientRect().top;
+            const bell = get('.wm-alerts');
+            bell.querySelector('summary').click();
+            const inbox = get('.wm-inbox').getBoundingClientRect();
+            if (!inbox.width || inbox.left < 0 || inbox.right > innerWidth || get('main').getBoundingClientRect().top !== top) return;
             get('.profile-summary').click();
+            if (bell.open) return;
             const panel = get('.workspace-actions').getBoundingClientRect();
             if (!panel.height || panel.right > innerWidth || panel.left < 0 || get('main').getBoundingClientRect().top !== top) return;
             const picker = get('[data-theme-picker]');

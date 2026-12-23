@@ -71,6 +71,16 @@
     </div>
 </dl>
 
+<details class="wm-activity panel" data-activity="{{ route('workspace.activity') }}" hidden>
+    <summary><x-wm.icon name="chart-column" /> Actividad del inventario</summary>
+    <div class="wm-period" role="group" aria-label="Período de actividad">
+        @foreach ([7, 30, 90] as $days)
+            <button type="button" data-days="{{ $days }}" aria-pressed="{{ $days === 7 ? 'true' : 'false' }}">{{ $days }} días</button>
+        @endforeach
+    </div>
+    <div data-result></div>
+</details>
+
 @include('products.catalog')
 
 @push('scripts')

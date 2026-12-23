@@ -85,6 +85,25 @@
             </div>
         </dialog>
         <div class="workspace-account">
+            @unless ($supplier)
+                <details class="wm-alerts" data-alerts="{{ route('workspace.alerts') }}" data-owner="{{ hash('sha256', session('inventory_role').'|'.session('inventory_username', config('inventory.admin_username'))) }}" hidden>
+                    <summary aria-label="Notificaciones" title="Notificaciones">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+                        <span hidden></span>
+                    </summary>
+                    <div class="wm-inbox">
+                        <strong>Notificaciones</strong>
+                        <div data-list-alerts role="status">Consultando pendientes…</div>
+                        <button type="button" class="button button-outline" data-read hidden>Marcar como leídas</button>
+                        <details>
+                            <summary>Preferencias e historial</summary>
+                            <label><input type="checkbox" data-count checked> Mostrar contador</label>
+                            <p>Últimos cambios en este navegador</p>
+                            <ol></ol>
+                        </details>
+                    </div>
+                </details>
+            @endunless
             @include('layouts.profile')
         </div>
     @endif

@@ -37,3 +37,68 @@ body.app-shell .wm-toast {
     body.app-shell .table-scroll:focus-visible { outline: 2px solid var(--ui-accent); }
     #operation-confirm .profile-buttons > button { flex: 1 1 100%; }
 }
+
+.wm-alerts[hidden], .wm-activity[hidden], .wm-alerts [hidden] { display: none; }
+.wm-alerts > summary, .wm-activity > summary {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    list-style: none;
+    color: var(--ui-text);
+    min-height: 2.75rem;
+    gap: .6rem;
+}
+.wm-alerts > summary::-webkit-details-marker, .wm-activity > summary::-webkit-details-marker { display: none; }
+.wm-alerts > summary { position: relative; width: 2.75rem; justify-content: center; border-radius: 50%; }
+.wm-alerts > summary:hover, .wm-alerts[open] > summary { background: var(--ui-surface-hover); }
+.wm-alerts > summary span {
+    position: absolute; top: 0; right: 0; font-size: .72rem; font-weight: 700;
+    background: var(--wm-primary); color: var(--wm-on-primary); padding: .1rem .35rem; border-radius: 1rem;
+}
+.wm-inbox {
+    position: absolute; top: calc(100% + .25rem); right: clamp(1rem, 2.5vw, 2.75rem);
+    width: min(22rem, 100vw - 2rem); max-height: calc(100dvh - 11rem); overflow: auto;
+    background: var(--ui-surface); border: 1px solid var(--ui-border); box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+    border-radius: .85rem; padding: 1rem; color: var(--ui-text); z-index: 25;
+}
+.wm-inbox a, .wm-inbox small { display: block; }
+.wm-inbox a { padding: .7rem; border-radius: .6rem; background: var(--ui-surface-soft); color: var(--ui-accent); margin-bottom: .5rem; font-weight: 650; }
+.wm-inbox a:hover { text-decoration: underline; }
+.wm-inbox small, .wm-inbox ol, .wm-inbox p { color: var(--ui-muted); font-size: .85rem; font-weight: 450; }
+.wm-inbox ol { padding-left: 1rem; }
+.wm-inbox [data-list-alerts], .wm-inbox details { margin-block: .7rem; }
+.wm-inbox summary, .wm-activity summary { cursor: pointer; padding-block: .5rem; }
+body.app-shell .wm-inbox input[type="checkbox"] { width: 1rem; min-height: 1rem; height: 1rem; }
+body.app-shell .wm-activity { margin-block: 0 1rem; padding: .4rem 1.2rem; }
+.wm-activity > summary { font-weight: 650; }
+.wm-activity > summary svg { color: var(--ui-accent); }
+.wm-activity > summary::after { content: '+'; margin-left: auto; color: var(--ui-accent); font-size: 1.3rem; }
+.wm-activity[open] > summary::after { content: '−'; }
+.wm-period, .wm-stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .45rem; margin-block: .75rem; }
+.wm-period { max-width: 23rem; }
+.wm-period button {
+    color: var(--ui-text); border: 1px solid var(--ui-border); min-height: 2.75rem;
+    background: transparent; border-radius: .55rem; cursor: pointer; font-weight: 600;
+}
+.wm-period button[aria-pressed="true"] { border-color: var(--ui-accent); background: var(--ui-accent-soft); color: var(--ui-accent); }
+.wm-stats div { padding: .85rem; border-radius: .7rem; background: var(--ui-surface-soft); overflow-wrap: anywhere; }
+.wm-stats strong { display: block; font-size: clamp(1.1rem, 2vw, 1.6rem); }
+.wm-stats :is(span, small), .wm-activity-body p, .wm-axis, .wm-legend { color: var(--ui-muted); font-size: .88rem; }
+.wm-activity-body p { margin-block: .75rem; }
+.wm-plot { max-width: 54rem; margin: 1rem auto; }
+.wm-plot svg { display: block; width: 100%; }
+.wm-axis, .wm-rank { display: flex; justify-content: space-between; gap: .75rem; padding-block: .45rem; }
+.wm-axis { border-top: 1px solid var(--ui-border); margin-bottom: .5rem; }
+.wm-in { fill: var(--ui-accent); }
+.wm-out { fill: #e89a39; }
+.wm-legend span::before { content: ''; display: inline-block; width: .65rem; height: .65rem; border-radius: .2rem; background: var(--ui-accent); margin-right: .3rem; }
+.wm-legend span + span::before { background: #e89a39; margin-left: .6rem; }
+.wm-rank { border-top: 1px solid var(--ui-border); overflow-wrap: anywhere; }
+.wm-days { max-height: 19rem; overflow: auto; }
+@media (max-width: 600px) {
+    .workspace-account .workspace-account-menu { max-width: calc(100% - 5rem); }
+    .wm-stats div { padding: .5rem; }
+    .wm-stats :is(span, small) { font-size: .78rem; }
+    .wm-stats span { display: block; min-height: 2.4em; }
+    body.app-shell .wm-activity { padding-inline: .75rem; }
+}
