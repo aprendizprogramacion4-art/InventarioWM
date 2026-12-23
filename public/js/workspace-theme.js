@@ -28,6 +28,8 @@
     // Laravel already rendered the saved width. Fall back for older installations.
     const root = document.documentElement;
     root.classList.add('wm-js');
+    // Restore the plain navigation if a deferred asset fails to load.
+    document.addEventListener('DOMContentLoaded', () => root.classList.remove('wm-js'));
     if (!root.hasAttribute('data-sidebar-saved')) {
         try {
             root.classList.toggle('workspace-compact', localStorage.getItem('wm-sidebar-collapsed') === 'true');
