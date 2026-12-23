@@ -12,7 +12,7 @@
     @else
         <link rel="stylesheet" href="{{ asset('css/fallback.css') }}?v=1">
         <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=7">
-        <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v=2">
+        <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v=3">
         <link rel="stylesheet" href="{{ asset('css/inventory.css') }}?v=1">
     @endif
 </head>
@@ -30,8 +30,9 @@
             <div class="workspace-sidebar-head">
                 <a class="workspace-brand" href="{{ route($home) }}">
                     <span class="workspace-logo" aria-hidden="true"></span>
-                    <span>Inventario <strong>WM</strong></span>
+                    <span class="workspace-brand-label">Inventario <strong>WM</strong></span>
                 </a>
+                <button class="workspace-menu workspace-collapse" type="button" data-sidebar-toggle aria-controls="workspace-navigation" aria-expanded="true" hidden><x-wm.icon name="menu" /><span>Contraer menú</span></button>
                 <button class="workspace-menu" type="button" data-menu-toggle aria-haspopup="dialog" aria-controls="workspace-navigation" aria-expanded="false" hidden>
                     <x-wm.icon name="menu" /> Menú
                 </button>
@@ -83,13 +84,16 @@
         </dialog>
         <div class="workspace-account">
             @include('layouts.profile')
-            <div class="workspace-actions">
+            <details class="workspace-account-menu">
+                <summary>Cuenta y preferencias</summary>
+                <div class="workspace-actions">
                 <x-wm.theme-picker />
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button class="button button-outline" type="submit"><x-wm.icon name="log-out" />Cerrar sesión</button>
                 </form>
-            </div>
+                </div>
+            </details>
         </div>
     @endif
 
@@ -114,7 +118,7 @@
     </main>
 
     @if ($signedIn)
-        <script src="{{ asset('js/workspace-navigation.js') }}?v=2" defer></script>
+        <script src="{{ asset('js/workspace-navigation.js') }}?v=3" defer></script>
         <script src="{{ asset('js/workspace-profile.js') }}?v=1" defer></script>
         <script src="{{ asset('js/product-autocomplete.js') }}?v=2" defer></script>
         @stack('scripts')
