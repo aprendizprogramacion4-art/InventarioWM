@@ -2,18 +2,31 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Support\ViewErrorBag;
+use App\Models\Category;
+use App\Models\Product;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 class WorkspaceNavigationTest extends TestCase
 {
+    use RefreshDatabase;
+
     private function workspace(): string
     {
         $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin']);
-        request()->setLaravelSession(session()->driver());
+        $category = Category::create(['name' => 'Pruebas']);
+        Product::create([
+            'name' => 'Papel tamaño carta',
+            'category' => $category->name,
+            'category_id' => $category->id,
+            'stock' => 3,
+            'minimum_stock' => 5,
+            'buy_price' => 200,
+            'sale_price' => 300,
+        ]);
 
-        return view('layouts.app', ['errors' => new ViewErrorBag])->render();
+        return $this->get(route('dashboard'))->assertOk()->getContent();
     }
 
     public function test_workspace_loads_current_navigation_assets_directly(): void
@@ -45,6 +58,9 @@ class WorkspaceNavigationTest extends TestCase
         $scripts = '<script>window.fetch = async () => ({ok:true, json:async () => ({alerts:[{key:"stock",label:"Existencias",detail:"1",url:"#productos"}]})});</script>';
         foreach (['theme', 'navigation', 'profile', 'operations'] as $name) {
             $scripts .= '<script src="file://'.public_path("js/workspace-{$name}.js").'"></script>';
+        }
+        foreach (['product-autocomplete', 'inventory'] as $name) {
+            $scripts .= '<script src="file://'.public_path("js/{$name}.js").'"></script>';
         }
         $check = <<<'HTML'
         <script>
@@ -79,6 +95,17 @@ class WorkspaceNavigationTest extends TestCase
                 get('.mobile-navigation .wm-close').click();
                 if (get('.mobile-navigation').open) return;
             }
+            if (get('[data-activity]').hidden || get('.wm-alerts').hidden) return;
+            get('.catalog-toggle button').click();
+            get('[data-movement-product]').click();
+            if (!get('#movement-product-id').value) return;
+            get('#movement-reason').value = 'loss';
+            get('#movement-reason').dispatchEvent(new Event('change', { bubbles: true }));
+            if (get('#movement-type').value !== 'exit') return;
+            get('#movement-notes').value = 'Revisión interna';
+            get('#movement-notes').form.requestSubmit();
+            if (!get('#operation-confirm').open || !get('#operation-description').textContent.includes('Papel tamaño carta')) return;
+            get('#operation-confirm [data-cancel]').click();
             const form = document.createElement('form');
             form.method = 'post';
             form.dataset.confirm = 'Eliminar producto de prueba';

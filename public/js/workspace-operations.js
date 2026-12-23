@@ -22,7 +22,7 @@
 
     // Compare against the initial values, so reverting an edit clears the warning.
     document.querySelectorAll('main form[method="post" i]').forEach(form => {
-        if (!form.querySelector('input:not([type="hidden"]), select, textarea')) return;
+        if (!form.querySelector('input:not([type="hidden"]), select, textarea:not([hidden])')) return;
         tracked.set(form, snapshot(form));
         const update = () => {
             if (snapshot(form) === tracked.get(form) && ![...form.querySelectorAll('input[type="password"]')].some(field => field.value)) changed.delete(form);
@@ -186,6 +186,7 @@
     const history = bell.querySelector('ol');
     const key = 'wm-alerts-' + bell.dataset.owner;
     let state = {};
+    let activeRequest;
     try { state = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
     let notices = [];
     function redraw() {
@@ -215,10 +216,15 @@
     });
     bell.hidden = false;
     async function refresh() {
+        activeRequest?.abort();
+        const controller = new AbortController();
+        activeRequest = controller;
         try {
-            const response = await fetch(bell.dataset.alerts, { headers: { Accept: 'application/json' } });
+            const response = await fetch(bell.dataset.alerts, { headers: { Accept: 'application/json' }, signal: controller.signal });
             if (!response.ok) throw new Error();
-            notices = (await response.json()).alerts;
+            const data = await response.json();
+            if (controller.signal.aborted) return;
+            notices = data.alerts;
             list.replaceChildren();
             if (!notices.length) list.textContent = 'Todo al día. No hay alertas pendientes.';
             const changes = [];
@@ -250,6 +256,7 @@
             if (!state.history.length) history.textContent = 'Sin cambios recientes.';
             redraw();
         } catch {
+            if (controller.signal.aborted) return;
             list.textContent = 'No se pudieron consultar las alertas. Vuelve a abrir el panel.';
             read.hidden = badge.hidden = true;
         }
@@ -313,6 +320,9 @@
     controls.append(message);
     form.prepend(controls);
     const photo = field('photo');
+    form.querySelector('.wm-extra')?.addEventListener('invalid', event => {
+        event.currentTarget.open = true;
+    }, true);
     photo.addEventListener('change', () => {
         photo.setCustomValidity(photo.files[0]?.size > 524288 ? 'La imagen supera los 512 KB.' : '');
         photo.reportValidity();
