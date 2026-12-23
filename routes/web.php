@@ -11,6 +11,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SupplierDeliveryController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WorkspaceInsightsController;
 use App\Http\Controllers\WorkspaceProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,8 @@ Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
 Route::middleware('admin')->group(function () {
     Route::post('/profile', WorkspaceProfileController::class)->middleware('throttle:10,1,profile')->name('profile.update');
+    Route::get('/workspace/activity', [WorkspaceInsightsController::class, 'activity'])->name('workspace.activity');
+    Route::get('/workspace/alerts', [WorkspaceInsightsController::class, 'alerts'])->name('workspace.alerts');
     Route::get('/products/lookup', [ProductController::class, 'lookup'])
         ->middleware('throttle:60,1,lookups')
         ->name('products.lookup');

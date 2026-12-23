@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -678,7 +679,7 @@ class InventoryManagementTest extends TestCase
     {
         $product = $this->createProduct(5);
         $payload = [
-            'request_id' => (string) \Illuminate\Support\Str::uuid(),
+            'request_id' => (string) Str::uuid(),
             'product_id' => $product->id,
             'type' => 'exit',
             'quantity' => 2,
@@ -690,6 +691,28 @@ class InventoryManagementTest extends TestCase
         $this->post(route('movements.store'), $payload)->assertSessionHasErrors('quantity');
         $this->assertSame(3, $product->fresh()->stock);
         $this->assertDatabaseCount('inventory_movements', 1);
+    }
+
+    public function test_workspace_activity_separates_periods_and_alerts_link_to_low_stock(): void
+    {
+        $this->freezeTime();
+        $product = $this->createProduct(1);
+        foreach ([['entry', 5, 7], ['entry', 4, 6], ['exit', 3, 0]] as [$type, $quantity, $ago]) {
+            $movement = new InventoryMovement(['type' => $type, 'quantity' => $quantity, 'product_id' => $product->id, 'notes' => 'Prueba']);
+            $movement->created_at = now()->subDays($ago);
+            $movement->save();
+        }
+
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('workspace.activity', ['days' => 7]))
+            ->assertOk()
+            ->assertViewHas('incoming', 4)
+            ->assertViewHas('outgoing', 3)
+            ->assertViewHas('previousIn', 5)
+            ->assertViewHas('series', fn ($series) => count($series) === 7 && $series[6]['net'] === 1);
+        $this->getJson(route('workspace.activity', ['days' => 365]))->assertUnprocessable();
+        $this->getJson(route('workspace.alerts'))->assertOk()
+            ->assertJsonPath('alerts.0.url', route('dashboard', ['availability' => 'low']).'#productos');
     }
 
     private function createNamedProduct(string $name): Product
