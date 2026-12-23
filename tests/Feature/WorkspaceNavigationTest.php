@@ -49,14 +49,29 @@ class WorkspaceNavigationTest extends TestCase
         }
 
         // Exercise the rendered shell offline, without Vite or a running Laravel server.
-        $html = preg_replace('~<link [^>]*>|<script [^>]*></script>~', '', $this->workspace());
+        $html = $this->workspace();
+        $theme = asset('js/workspace-theme.js').'?v='.hash_file('crc32b', public_path('js/workspace-theme.js'));
+        $this->assertStringContainsString('<script src="'.$theme.'"></script>', strstr($html, '</head>', true));
+        $html = str_replace('<script src="'.$theme.'"></script>', '<!-- preferences -->', $html);
+        $html = preg_replace('~<link [^>]*>|<script [^>]*></script>~', '', $html);
+        $preferences = '<script>localStorage.setItem("wm-sidebar-collapsed", "true");</script>'
+            .'<script src="file://'.public_path('js/workspace-theme.js').'"></script>';
+        $html = str_replace('<!-- preferences -->', $preferences, $html);
         $styles = '';
         foreach (['fallback', 'workspace', 'inventory', 'navigation', 'operations'] as $name) {
             $styles .= '<link rel="stylesheet" href="file://'.public_path("css/{$name}.css").'">';
         }
         $html = str_replace('</head>', $styles.'</head>', $html);
         $scripts = '<script>window.fetch = async () => ({ok:true, json:async () => ({alerts:[{key:"stock",label:"Existencias",detail:"1",url:"#productos"}]})});</script>';
-        foreach (['theme', 'navigation', 'profile', 'operations'] as $name) {
+        // Measure the layout before deferred navigation scripts can correct it.
+        $scripts .= <<<'HTML'
+        <script>
+        const initialWidth = document.querySelector('.workspace-sidebar').offsetWidth;
+        const initialLeft = document.querySelector('main').offsetLeft;
+        const initialTop = document.querySelector('.workspace-nav-link').getBoundingClientRect().top;
+        </script>
+        HTML;
+        foreach (['navigation', 'profile', 'operations'] as $name) {
             $scripts .= '<script src="file://'.public_path("js/workspace-{$name}.js").'"></script>';
         }
         foreach (['product-autocomplete', 'inventory'] as $name) {
@@ -85,10 +100,14 @@ class WorkspaceNavigationTest extends TestCase
             if (innerWidth > 900) {
                 const sidebar = get('.workspace-sidebar');
                 const width = sidebar.offsetWidth;
-                get('[data-sidebar-toggle]').click();
-                if (sidebar.offsetWidth >= width) return;
-                get('[data-sidebar-toggle]').click();
-                if (sidebar.offsetWidth !== width) return;
+                const toggle = get('[data-sidebar-toggle]');
+                if (width !== initialWidth || get('main').offsetLeft !== initialLeft) return;
+                if (get('.workspace-nav-link').getBoundingClientRect().top !== initialTop) return;
+                if (toggle.getAttribute('aria-expanded') !== 'false') return;
+                toggle.click();
+                if (sidebar.offsetWidth <= width || localStorage.getItem('wm-sidebar-collapsed') !== 'false') return;
+                toggle.click();
+                if (sidebar.offsetWidth !== width || localStorage.getItem('wm-sidebar-collapsed') !== 'true') return;
             } else {
                 get('[data-menu-toggle]').click();
                 if (!get('.mobile-navigation').open) return;
