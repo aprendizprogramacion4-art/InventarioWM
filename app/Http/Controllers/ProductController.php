@@ -22,36 +22,51 @@ class ProductController extends Controller
 {
     public function lookup(Request $request): JsonResponse
     {
-        $request->merge(['q' => trim((string) $request->query('q', ''))]);
-
         $data = $request->validate([
             'q' => ['required', 'string', 'min:2', 'max:100'],
         ]);
 
         $term = $data['q'];
+        $prefix = $this->literalPattern($term).'%';
 
         $products = Product::query()
-            ->where(function ($query) use ($term) {
-                $query->where('name', 'like', $term.'%')
-                    ->orWhere('sku', 'like', $term.'%');
+            ->where(function ($query) use ($prefix) {
+                $query->whereRaw("name LIKE ? ESCAPE '!'", [$prefix])
+                    ->orWhereRaw("sku LIKE ? ESCAPE '!'", [$prefix]);
             })
+            ->orderByRaw('CASE WHEN sku = ? THEN 0 ELSE 1 END', [Str::upper($term)])
             ->orderBy('name')
+            ->orderBy('id')
             ->limit(20)
             ->get(['id', 'name', 'sku', 'stock']);
 
         return response()->json(['data' => $products]);
     }
 
-    public function index(Request $request): View
+    private function literalPattern(string $term): string
     {
-        $filters = $request->validate([
+        return strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']);
+    }
+
+    private function catalogFilters(Request $request): array
+    {
+        $filters = validator($request->query(), [
             'search' => ['nullable', 'string', 'max:150'],
             'availability' => ['nullable', 'string', 'in:low,empty,available'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:100000000'],
         ], [
             'search.string' => 'Escribe un nombre, código, categoría o proveedor.',
             'search.max' => 'La búsqueda admite hasta 150 caracteres.',
+            'page.*' => 'Selecciona una página válida.',
             'availability.*' => 'Selecciona un filtro de existencias válido.',
-        ]);
+        ])->validate();
+
+        return array_filter($filters, fn ($value) => $value !== null && $value !== '');
+    }
+
+    public function index(Request $request): View|RedirectResponse
+    {
+        $filters = $this->catalogFilters($request);
         $search = trim($filters['search'] ?? '');
         $availability = $filters['availability'] ?? '';
         $products = Product::query()
@@ -59,17 +74,28 @@ class ProductController extends Controller
             ->when($availability === 'low', fn ($query) => $query->whereColumn('stock', '<=', 'minimum_stock'))
             ->when($availability === 'empty', fn ($query) => $query->where('stock', 0))
             ->when($availability === 'available', fn ($query) => $query->whereColumn('stock', '>', 'minimum_stock'))
-            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('sku', 'like', "%{$search}%")
-                    ->orWhere('category', 'like', "%{$search}%")
-                    ->orWhereHas('supplier', fn ($supplierQuery) => $supplierQuery->where('name', 'like', "%{$search}%"));
-            }))
+            ->when($search !== '', function ($query) use ($search) {
+                $pattern = '%'.$this->literalPattern($search).'%';
+                $query->where(function ($query) use ($pattern) {
+                    $query->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])
+                        ->orWhereRaw("sku LIKE ? ESCAPE '!'", [$pattern])
+                        ->orWhereRaw("category LIKE ? ESCAPE '!'", [$pattern])
+                        ->orWhereHas('supplier', fn ($supplierQuery) => $supplierQuery->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]));
+                })->orderByRaw('CASE WHEN sku = ? THEN 0 ELSE 1 END', [Str::upper($search)]);
+            })
             ->orderBy('name')
             ->orderBy('id')
             ->paginate(12)
             ->appends($filters)
             ->fragment('productos');
+
+        // An edit or deletion may remove the last match on this page.
+        if ($products->currentPage() > $products->lastPage()) {
+            $filters['page'] = $products->lastPage();
+            $request->session()->keep(['status', 'errors', '_old_input']);
+
+            return redirect()->route('dashboard', $filters);
+        }
 
         // Keep the full catalog summary independent of filters and pagination.
         $inventorySummary = Product::query()
@@ -120,6 +146,7 @@ class ProductController extends Controller
 
         return view('dashboard', [
             'products' => $products,
+            'catalogFilters' => $filters,
             'selectedMovementProduct' => $selectedMovementProduct,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
             'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name']),
@@ -193,9 +220,10 @@ class ProductController extends Controller
         return redirect()->route('dashboard')->with('status', "Producto registrado correctamente. Código: {$sku}.");
     }
 
-    public function edit(Product $product): View
+    public function edit(Request $request, Product $product): View
     {
         return view('products.edit', [
+            'catalogFilters' => $this->catalogFilters($request),
             'product' => $product,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
             'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name']),
@@ -204,6 +232,7 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product): RedirectResponse
     {
+        $filters = $this->catalogFilters($request);
         $request->merge([
             'sku' => Str::upper(trim((string) $request->input('sku'))),
             'name' => trim((string) $request->input('name')),
@@ -247,11 +276,12 @@ class ProductController extends Controller
             }
         });
 
-        return redirect()->route('dashboard')->with('status', 'Producto actualizado.');
+        return redirect()->route('dashboard', $filters)->with('status', 'Producto actualizado.');
     }
 
-    public function destroy(Product $product): RedirectResponse
+    public function destroy(Request $request, Product $product): RedirectResponse
     {
+        $filters = $this->catalogFilters($request);
         $deleted = DB::transaction(function () use ($product): bool {
             $lockedProduct = Product::query()
                 ->whereKey($product->getKey())
@@ -285,7 +315,7 @@ class ProductController extends Controller
             return back()->withErrors(['product' => 'No se puede eliminar un producto con movimientos, órdenes de compra, entregas de proveedores o conteos físicos pendientes.']);
         }
 
-        return redirect()->route('dashboard')->with('status', 'Producto eliminado.');
+        return redirect()->route('dashboard', $filters)->with('status', 'Producto eliminado.');
     }
 
     private function currentActor(): string

@@ -323,6 +323,62 @@ class InventoryManagementTest extends TestCase
             ->assertDontSee('Aún no hay productos registrados.');
     }
 
+    public function test_catalog_preserves_context_after_edit_and_recovers_an_empty_last_page(): void
+    {
+        $category = Category::create(['name' => 'Pruebas']);
+        foreach (range(1, 13) as $number) {
+            $product = $this->createNamedProduct(sprintf('Caja %02d', $number));
+        }
+
+        $filters = ['search' => 'Caja', 'availability' => 'low', 'page' => 2];
+        $params = ['product' => $product] + $filters;
+        $catalog = route('dashboard', $filters);
+        $this->withSession(['admin_authenticated' => true])
+            ->get($catalog)
+            ->assertSee(route('products.edit', $params))
+            ->assertSee(route('products.destroy', $params));
+
+        $this->get(route('products.edit', $params + ['return_url' => 'ignored']))
+            ->assertSee($catalog.'#productos')
+            ->assertSee(route('products.update', $params))
+            ->assertDontSee('return_url');
+
+        $this->put(route('products.update', $params), [
+            'sku' => 'CAJA-13',
+            'name' => $product->name,
+            'category_id' => $category->id,
+            'minimum_stock' => 2,
+        ])->assertRedirect($catalog);
+
+        $this->delete(route('products.destroy', $params))->assertRedirect($catalog);
+        $filters['page'] = 1;
+        $this->get($catalog)->assertRedirect(route('dashboard', $filters));
+        $this->get(route('dashboard', $filters))
+            ->assertOk()
+            ->assertSee('Producto eliminado.')
+            ->assertSee('Caja 12')
+            ->assertDontSee('Caja 13');
+    }
+
+    public function test_catalog_and_lookup_treat_wildcards_literally_and_prioritize_exact_codes(): void
+    {
+        $this->createNamedProduct('CAJAX01');
+        $this->createNamedProduct('CAJA_01 adicional');
+        $exact = $this->createNamedProduct('Zinc 10%!');
+        $exact->update(['sku' => 'CAJA_01']);
+        $this->withSession(['admin_authenticated' => true]);
+
+        $this->get(route('dashboard', ['search' => 'caja_01']))
+            ->assertViewHas('products', fn ($products) => $products->total() === 2 && $products->first()->is($exact));
+        $this->get(route('dashboard', ['search' => '%!']))
+            ->assertViewHas('products', fn ($products) => $products->total() === 1 && $products->first()->is($exact));
+        $this->getJson(route('products.lookup', ['q' => 'caja_01']))
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', $exact->id);
+        $this->getJson(route('products.lookup', ['q' => ['bad']]))->assertUnprocessable();
+    }
+
     public function test_catalog_rejects_malformed_filters(): void
     {
         $this->withSession(['admin_authenticated' => true])
