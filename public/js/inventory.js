@@ -1,6 +1,32 @@
 (() => {
     'use strict';
 
+    const density = document.querySelector('.catalog-density');
+    if (density) {
+        const key = 'inventariowm-compact';
+        const catalog = density.closest('.inventory-catalog');
+        const setCompact = (compact) => {
+            catalog.classList.toggle('is-compact', compact);
+            density.setAttribute('aria-checked', String(compact));
+        };
+
+        try {
+            setCompact(localStorage.getItem(key) === 'true');
+        } catch {
+            // The control still works if the browser blocks storage.
+        }
+        density.hidden = false;
+        density.addEventListener('click', () => {
+            const compact = density.getAttribute('aria-checked') !== 'true';
+            setCompact(compact);
+            try {
+                localStorage.setItem(key, String(compact));
+            } catch {
+                // Keep the current page usable without persistence.
+            }
+        });
+    }
+
     // Without JavaScript the additional columns and actions stay visible.
     document.querySelectorAll('.catalog-toggle button').forEach((button) => {
         const row = document.getElementById(button.getAttribute('aria-controls'));

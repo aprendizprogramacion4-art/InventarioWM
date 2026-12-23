@@ -23,7 +23,7 @@
                 <h2>{{ $item->product?->name ?? $item->proposed_name }}</h2>
                 <p class="muted text-wm-muted">{{ $item->product?->sku ?? $item->proposed_sku ?? 'SKU por asignar' }} · {{ $item->proposal_status === 'pending' ? 'Producto propuesto, requiere aprobación' : ($item->product ? 'Producto del catálogo' : 'Sin producto asociado') }}</p>
             </div>
-            <span class="badge {{ in_array($item->status, ['approved', 'closed']) ? 'badge-good' : ($item->status === 'returned' ? 'badge-warning' : '') }}"><i></i>{{ match($item->status) { 'pending' => 'Pendiente', 'partially_approved' => 'Parcial', 'approved' => 'Aprobada', 'returned' => 'Devuelta', 'closed' => 'Cerrada', default => $item->status } }}</span>
+            <span class="badge {{ in_array($item->status, ['approved', 'closed']) ? 'badge-good' : 'badge-warning' }}">{{ match($item->status) { 'pending' => 'Pendiente', 'partially_approved' => 'Parcial', 'approved' => 'Aprobada', 'returned' => 'Devuelta', 'closed' => 'Cerrada', default => $item->status } }}</span>
         </div>
         <div class="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <div><span class="text-xs text-wm-muted">Entregadas</span><strong class="block text-xl">{{ $item->quantity_delivered }}</strong></div>

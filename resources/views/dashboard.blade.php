@@ -36,24 +36,45 @@
         <dd>{{ number_format($totalUnits, 0, ',', '.') }}</dd>
     </div>
     <div class="inventory-metric">
-        <dt>Productos por reponer</dt>
-        <dd>
-            {{ number_format($lowStockCount, 0, ',', '.') }}
+        <dt>Valor al costo (COP)</dt>
+        <dd>$ {{ number_format($inventoryValue, 2, ',', '.') }}</dd>
+    </div>
+    <div class="stock-overview">
+        <dt>
+            <span>Productos por reponer <strong>{{ number_format($lowStockCount, 0, ',', '.') }}</strong></span>
             @if ($lowStockCount > 0)
                 <a href="{{ route('dashboard', ['availability' => 'low']) }}#productos" aria-label="Ver lista de productos por reponer">Ver lista</a>
             @endif
+        </dt>
+        <dd>
+            @php
+                // El filtro de reposición ya incluye los agotados. La barra los separa.
+                $stockGroups = [
+                    ['good', $totalProducts - $lowStockCount, 'Disponible', 'Disponibles'],
+                    ['warning', $lowStockCount - $emptyStockCount, 'Stock bajo', 'Stock bajo'],
+                    ['danger', $emptyStockCount, 'Agotado', 'Agotados'],
+                ];
+            @endphp
+            <div class="stock-bar" aria-hidden="true">
+                @foreach ($stockGroups as [$tone, $count])
+                    @if ($count > 0)
+                        <span class="stock-{{ $tone }}" style="flex-grow: {{ $count }}"></span>
+                    @endif
+                @endforeach
+            </div>
+            <div class="stock-key">
+                @foreach ($stockGroups as [$tone, $count, $singular, $plural])
+                    <span class="stock-{{ $tone }}">{{ $count === 1 ? $singular : $plural }} <strong>{{ number_format($count, 0, ',', '.') }}</strong></span>
+                @endforeach
+            </div>
         </dd>
-    </div>
-    <div class="inventory-metric">
-        <dt>Valor al costo (COP)</dt>
-        <dd>$ {{ number_format($inventoryValue, 2, ',', '.') }}</dd>
     </div>
 </dl>
 
 @include('products.catalog')
 
 @push('scripts')
-    <script src="{{ asset('js/inventory.js') }}?v=1" defer></script>
+    <script src="{{ asset('js/inventory.js') }}?v=2" defer></script>
 @endpush
 
 <details class="workspace-guide panel">

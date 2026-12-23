@@ -43,7 +43,7 @@
                         <td>{{ $supplier->products_count }}</td>
                         <td>
                             @if ($supplier->portalUser)
-                                <span class="badge {{ $supplier->portalUser->is_active ? 'badge-good' : 'badge-warning' }}"><i></i>{{ $supplier->portalUser->is_active ? 'Activo' : 'Inactivo' }}</span>
+                                <span class="badge {{ $supplier->portalUser->is_active ? 'badge-good' : 'badge-warning' }}">{{ $supplier->portalUser->is_active ? 'Activo' : 'Inactivo' }}</span>
                                 <small class="muted text-wm-muted">{{ $supplier->portalUser->username }}</small>
                             @else
                                 <span class="muted text-wm-muted">Sin acceso</span>

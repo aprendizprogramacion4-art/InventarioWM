@@ -21,6 +21,10 @@ Cada producto tiene un código único (SKU), una categoría y un saldo en unidad
 
 En **Inventario**, el resumen superior siempre corresponde al catálogo completo. **Ver lista** abre todos los productos por reponer. En el catálogo puedes buscar por nombre, código, categoría o proveedor. Los filtros se conservan al cambiar de página.
 
+La barra de existencias cuenta productos, no unidades. Agrupa cada producto una sola vez. **Disponible** indica que supera el mínimo, **Stock bajo** que tiene unidades y está en el mínimo o por debajo, y **Agotado** que llegó a cero. Si hay tres con stock bajo y uno agotado, verás cuatro por reponer.
+
+Activa **Vista compacta** para ver más filas sin reducir el tamaño de los códigos y las cifras. El navegador recuerda la opción cuando permite guardar preferencias.
+
 | Filtro | Productos incluidos |
 |---|---|
 | Todos | Todas las coincidencias de la búsqueda. |

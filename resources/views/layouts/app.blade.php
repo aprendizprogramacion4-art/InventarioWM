@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#102e32">
+    <meta name="theme-color" content="#102a47">
     <meta name="description" content="Gestiona productos, materiales y existencias de cualquier tipo de negocio con Inventario WM.">
     <title>@yield('title', 'Inventario WM')</title>
     <script src="{{ asset('js/workspace-theme.js') }}?v=1"></script>
@@ -11,9 +11,9 @@
         @vite('resources/css/app.css')
     @else
         <link rel="stylesheet" href="{{ asset('css/fallback.css') }}?v=1">
-        <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=7">
+        <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=8">
         <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v=2">
-        <link rel="stylesheet" href="{{ asset('css/inventory.css') }}?v=1">
+        <link rel="stylesheet" href="{{ asset('css/inventory.css') }}?v=2">
     @endif
 </head>
 @php
