@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "../../public/css/app.css" layer(components);
 @import "../../public/css/workspace.css";
-@import "../../public/css/navigation.css";
 @import "../../public/css/inventory.css";
 
 @source "../views/**/*.blade.php";

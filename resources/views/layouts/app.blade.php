@@ -6,15 +6,16 @@
     <meta name="theme-color" content="#102a47">
     <meta name="description" content="Gestiona productos, materiales y existencias de cualquier tipo de negocio con Inventario WM.">
     <title>@yield('title', 'Inventario WM')</title>
-    <script src="{{ asset('js/workspace-theme.js') }}?v=1"></script>
+    <script src="{{ asset('js/workspace-theme.js') }}?v={{ hash_file('crc32b', public_path('js/workspace-theme.js')) }}"></script>
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite('resources/css/app.css')
     @else
         <link rel="stylesheet" href="{{ asset('css/fallback.css') }}?v=1">
         <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=8">
-        <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v=6">
         <link rel="stylesheet" href="{{ asset('css/inventory.css') }}?v=2">
     @endif
+    {{-- La navegación debe coincidir con Blade incluso si el manifiesto de Vite es anterior. --}}
+    <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v={{ hash_file('crc32b', public_path('css/navigation.css')) }}">
 </head>
 @php
     $signedIn = session('inventory_authenticated') || session('admin_authenticated');
@@ -108,8 +109,8 @@
     </main>
 
     @if ($signedIn)
-        <script src="{{ asset('js/workspace-navigation.js') }}?v=6" defer></script>
-        <script src="{{ asset('js/workspace-profile.js') }}?v=2" defer></script>
+        <script src="{{ asset('js/workspace-navigation.js') }}?v={{ hash_file('crc32b', public_path('js/workspace-navigation.js')) }}" defer></script>
+        <script src="{{ asset('js/workspace-profile.js') }}?v={{ hash_file('crc32b', public_path('js/workspace-profile.js')) }}" defer></script>
         <script src="{{ asset('js/product-autocomplete.js') }}?v=2" defer></script>
         @stack('scripts')
     @endif
