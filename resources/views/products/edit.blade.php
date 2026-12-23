@@ -3,10 +3,10 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div><p class="eyebrow font-mono tracking-[0.12em]">Catálogo / Modificar artículo</p><h1>Editar producto</h1><p class="muted text-wm-muted">Actualiza los datos del artículo. Para cambiar las unidades disponibles, registra un movimiento.</p></div>
-    <a class="button button-outline wm-action" href="{{ route('dashboard') }}"><span aria-hidden="true">←</span> Volver al inventario</a>
+    <a class="button button-outline wm-action" href="{{ route('dashboard') }}"><x-wm.icon name="arrow-left" /> Volver al inventario</a>
 </section>
 <section class="panel form-panel edit-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 max-w-4xl p-5 sm:p-7">
-    <div class="panel-heading mb-5 flex items-center gap-3"><div class="panel-heading-icon">✎</div><div><p class="eyebrow font-mono tracking-[0.12em]">Ficha del producto · <code>{{ $product->sku }}</code></p><h2>{{ $product->name }}</h2></div></div>
+    <div class="panel-heading mb-5 flex items-center gap-3"><div><p class="eyebrow font-mono tracking-[0.12em]">Ficha del producto · <code>{{ $product->sku }}</code></p><h2>{{ $product->name }}</h2></div></div>
     <form method="POST" action="{{ route('products.update', $product) }}" class="form-grid edit-form grid grid-cols-1 gap-4 sm:grid-cols-2">
         @csrf @method('PUT')
         <x-wm.field label="Código del producto (SKU)" for="edit-product-sku" :required="true" hint="Identificador único que permite reconocer este producto." :error="$errors->first('sku')">
@@ -41,7 +41,7 @@
             <input class="wm-control" id="edit-product-sale-price" type="number" name="sale_price" value="{{ old('sale_price', $product->sale_price) }}" min="0" step="0.01" @if ($errors->has('sale_price')) aria-invalid="true" aria-describedby="edit-product-sale-price-hint edit-product-sale-price-error" @else aria-describedby="edit-product-sale-price-hint" @endif>
         </x-wm.field>
         <div class="stock-note rounded-xl border border-wm-border bg-wm-panel-soft p-4"><span>Unidades disponibles actualmente</span><strong>{{ $product->stock }} <small>unidades</small></strong><p>Para cambiar esta cantidad, registra una entrada o salida. Así se conserva el historial de movimientos.</p></div>
-        <div class="form-actions flex flex-wrap items-center gap-3 pt-2"><button class="button button-dark wm-action" type="submit">Guardar cambios <span aria-hidden="true">↗</span></button><a class="button quiet wm-action" href="{{ route('dashboard') }}">Cancelar</a></div>
+        <div class="form-actions flex flex-wrap items-center gap-3 pt-2"><button class="button button-dark wm-action" type="submit">Guardar cambios</button><a class="button quiet wm-action" href="{{ route('dashboard') }}">Cancelar</a></div>
     </form>
 </section>
 @endsection

@@ -13,7 +13,7 @@
         <bdi class="profile-name">{{ $profile['name'] }}</bdi>
         <span class="profile-role">{{ $role }}</span>
     </span>
-    <span class="profile-edit" hidden><x-wm.icon name="edit" /></span>
+    <span class="profile-edit" hidden><x-wm.icon name="pencil" /></span>
 </button>
 
 <dialog id="profile-editor" class="wm-dialog" aria-labelledby="profile-title">
@@ -21,7 +21,7 @@
         @csrf
         <div class="wm-dialog-head">
             <h2 id="profile-title">Mi perfil</h2>
-            <button type="button" class="wm-close" aria-label="Cerrar perfil"><x-wm.icon name="close" /></button>
+            <button type="button" class="wm-close" aria-label="Cerrar perfil"><x-wm.icon name="x" /></button>
         </div>
         <div class="profile-photo-field">
             <span class="profile-avatar" aria-hidden="true"><img alt="" hidden><span></span></span>

@@ -2,12 +2,12 @@
 @section('title', 'Historial de movimientos | Inventario WM')
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-    <div><p class="eyebrow font-mono tracking-[0.12em]">Control y trazabilidad / 02</p><h1>Historial de movimientos</h1><p class="muted text-wm-muted">Cada entrada y salida, con su fecha, motivo y responsable.</p></div>
-    <a class="button button-outline wm-action" href="{{ route('dashboard') }}"><span aria-hidden="true">←</span> Volver al inventario</a>
+    <div><h1>Historial de movimientos</h1><p class="muted text-wm-muted">Cada entrada y salida, con su fecha, motivo y responsable.</p></div>
+    <a class="button button-outline wm-action" href="{{ route('dashboard') }}"><x-wm.icon name="arrow-left" /> Volver al inventario</a>
 </section>
 
 <section class="panel filter-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
-    <div class="panel-heading mb-5 flex items-center gap-3"><div class="panel-heading-icon icon-orange">⌕</div><div><p class="eyebrow font-mono tracking-[0.12em]">Afinar consulta</p><h2>Filtrar movimientos</h2></div></div>
+    <div class="panel-heading mb-5 flex items-center gap-3"><h2>Filtrar movimientos</h2></div>
     <form method="GET" action="{{ route('movements.index') }}" class="movement-filters grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-5">
         <label for="movement-filter-product">Producto
             <input class="wm-control"
@@ -20,7 +20,7 @@
                 data-list="#movement-filter-options"
                 data-hint="#movement-filter-hint"
                 value="{{ $selectedProduct ? $selectedProduct->name.' · '.($selectedProduct->sku ?: 'Sin SKU').' ('.$selectedProduct->stock.' disponibles)' : '' }}"
-                placeholder="Todos los productos o busca uno…"
+                placeholder="Todos los productos"
                 autocomplete="off"
             >
             <input type="hidden" id="movement-filter-product-id" name="product_id" value="{{ $selectedProduct?->id }}">
@@ -46,16 +46,16 @@
 
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-        <div><p class="eyebrow font-mono tracking-[0.12em]">Registro completo</p><h2>Movimientos registrados</h2><p class="muted result-count text-wm-muted">{{ $movements->total() }} registros encontrados</p></div>
-        <a class="button button-orange wm-action" href="{{ route('movements.export', request()->only(['product_id', 'type', 'from', 'to'])) }}">Descargar CSV para Excel</a>
+        <div><h2>Movimientos registrados</h2><p class="muted result-count text-wm-muted">{{ $movements->total() }} registros encontrados</p></div>
+        <a class="button button-orange wm-action" href="{{ route('movements.export', request()->only(['product_id', 'type', 'from', 'to'])) }}"><x-wm.icon name="download" /> Descargar CSV para Excel</a>
     </div>
-    <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
+    <div class="table-scroll movement-history max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
         <thead><tr><th scope="col">Fecha y hora</th><th scope="col">Producto</th><th scope="col">Tipo</th><th scope="col">Cantidad</th><th scope="col">Saldo anterior</th><th scope="col">Saldo posterior</th><th scope="col">Motivo / observación</th><th scope="col">Responsable</th></tr></thead>
         <tbody>
             @forelse ($movements as $movement)
                 <tr><td>{{ $movement->created_at->format('d/m/Y H:i') }}</td><td><strong>{{ $movement->product?->name ?? 'Producto no disponible' }}</strong></td><td><span class="movement-type {{ $movement->type === 'entry' ? 'entry' : 'exit' }}">{{ $movement->type === 'entry' ? 'Entrada' : 'Salida' }}</span></td><td><strong>{{ $movement->quantity }}</strong></td><td>{{ $movement->stock_before ?? 'No disponible' }}</td><td>{{ $movement->stock_after ?? 'No disponible' }}</td><td>{{ $movement->notes ?: '—' }}</td><td>{{ $movement->created_by ?: 'Histórico anterior' }}</td></tr>
             @empty
-                <tr><td colspan="8" class="empty"><span class="empty-mark">↔</span><strong>No hay movimientos que coincidan.</strong><span>Modifica los filtros para consultar otros registros.</span></td></tr>
+                <tr><td colspan="8" class="empty"><strong>No hay movimientos que coincidan.</strong><span>Modifica los filtros para consultar otros registros.</span></td></tr>
             @endforelse
         </tbody>
     </table></div>

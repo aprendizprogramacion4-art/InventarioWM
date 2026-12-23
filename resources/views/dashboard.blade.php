@@ -6,127 +6,55 @@
     $needsCategory = $canManageCatalog && $categories->isEmpty();
     $showProductForm = $canManageCatalog && ! $needsCategory;
     $showMovementForm = $totalProducts > 0 || $errors->has('product_id');
-    $stats = [
-        ['Productos en catálogo', number_format($totalProducts, 0, ',', '.'), '▦'],
-        ['Unidades disponibles', number_format($totalUnits, 0, ',', '.'), '□'],
-        ['Productos por reponer', number_format($lowStockCount, 0, ',', '.'), '!'],
-        ['Valor al costo', '$ '.number_format($inventoryValue, 2, ',', '.'), '$'],
-    ];
 @endphp
 
 <section class="inventory-intro" aria-labelledby="inventory-title">
-    <div>
-        <h1 id="inventory-title">Inventario</h1>
-        <p>Consulta tus existencias y registra los cambios en tu inventario.</p>
-    </div>
+    <h1 id="inventory-title">Inventario</h1>
     <div class="inventory-intro-actions">
         @if ($needsCategory)
-            <a class="button button-dark" href="{{ route('categories.index') }}"><span aria-hidden="true">+</span> Crear primera categoría</a>
+            <a class="button button-dark" href="{{ route('categories.index') }}">Crear primera categoría</a>
         @elseif ($canManageCatalog)
-            <a class="button button-dark" href="#nuevo-producto"><span aria-hidden="true">+</span> Nuevo producto</a>
+            <a class="button {{ $totalProducts ? 'button-outline' : 'button-dark' }}" href="#nuevo-producto">
+                <x-wm.icon name="plus" /> Nuevo producto
+            </a>
         @endif
         @if ($totalProducts > 0)
-            <a class="button button-outline" href="#registrar-movimiento"><span aria-hidden="true">↕</span> Registrar movimiento</a>
+            <a class="button button-dark" href="#registrar-movimiento">
+                <x-wm.icon name="arrow-left-right" /> Registrar movimiento
+            </a>
         @endif
     </div>
 </section>
 
-<dl class="inventory-metrics" aria-label="Resumen del inventario">
-    @foreach ($stats as [$label, $value, $symbol])
-        <div class="inventory-metric">
-            <span class="inventory-metric-icon" aria-hidden="true">{{ $symbol }}</span>
-            <dt>{{ $label }}</dt>
-            <dd>{{ $value }}</dd>
-        </div>
-    @endforeach
+<dl class="inventory-metrics" aria-label="Resumen de todo el inventario">
+    <div class="inventory-metric">
+        <dt>Productos en catálogo</dt>
+        <dd>{{ number_format($totalProducts, 0, ',', '.') }}</dd>
+    </div>
+    <div class="inventory-metric">
+        <dt>Unidades disponibles</dt>
+        <dd>{{ number_format($totalUnits, 0, ',', '.') }}</dd>
+    </div>
+    <div class="inventory-metric">
+        <dt>Productos por reponer</dt>
+        <dd>
+            {{ number_format($lowStockCount, 0, ',', '.') }}
+            @if ($lowStockCount > 0)
+                <a href="{{ route('dashboard', ['availability' => 'low']) }}#productos" aria-label="Ver lista de productos por reponer">Ver lista</a>
+            @endif
+        </dd>
+    </div>
+    <div class="inventory-metric">
+        <dt>Valor al costo (COP)</dt>
+        <dd>$ {{ number_format($inventoryValue, 2, ',', '.') }}</dd>
+    </div>
 </dl>
 
-<section class="panel panel-table inventory-catalog" id="productos" aria-labelledby="catalog-title">
-    <div class="inventory-catalog-head">
-        <div>
-            <h2 id="catalog-title">Catálogo de productos</h2>
-            <p>{{ number_format($products->total(), 0, ',', '.') }} {{ $products->total() === 1 ? 'producto' : 'productos' }}{{ $search !== '' ? ' en la búsqueda' : '' }}</p>
-        </div>
-        <form method="GET" action="{{ route('dashboard') }}#productos" class="inventory-search" role="search" aria-label="Buscar en el catálogo">
-            <label class="sr-only" for="product-search">Nombre, código, categoría o proveedor</label>
-            <input class="wm-control" id="product-search" name="search" type="search" value="{{ $search }}" placeholder="Buscar productos">
-            <button class="button button-dark" type="submit">Buscar</button>
-            @if ($search !== '')
-                <a class="button button-outline" href="{{ route('dashboard') }}#productos">Limpiar</a>
-            @endif
-        </form>
-    </div>
+@include('products.catalog')
 
-    <div class="table-scroll catalog-table">
-        <table>
-            <thead>
-                <tr>
-                    <th scope="col">Producto y código</th>
-                    <th scope="col">Unidades</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col">Categoría</th>
-                    <th scope="col">Mínimo</th>
-                    <th scope="col">Proveedor</th>
-                    <th scope="col">Costo unitario</th>
-                    <th scope="col">Precio de venta</th>
-                    @if ($canManageCatalog)
-                        <th scope="col">Acciones</th>
-                    @endif
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($products as $product)
-                    @php
-                        $lowStock = $product->stock <= $product->minimum_stock;
-                        $status = $product->stock === 0 ? 'Agotado' : ($lowStock ? 'Reponer' : 'Disponible');
-                    @endphp
-                    <tr>
-                        <th scope="row">
-                            <strong>{{ $product->name }}</strong>
-                            <small>{{ $product->sku ?: 'Sin código' }}</small>
-                        </th>
-                        <td><strong>{{ number_format($product->stock, 0, ',', '.') }}</strong></td>
-                        <td><span class="badge {{ $lowStock ? 'badge-warning' : 'badge-good' }}">{{ $status }}</span></td>
-                        <td>{{ $product->category }}</td>
-                        <td>{{ number_format($product->minimum_stock, 0, ',', '.') }}</td>
-                        <td>{{ $product->supplier?->name ?? 'Sin proveedor' }}</td>
-                        <td>$ {{ number_format((float) $product->buy_price, 2, ',', '.') }}</td>
-                        <td>$ {{ number_format((float) $product->sale_price, 2, ',', '.') }}</td>
-                        @if ($canManageCatalog)
-                            <td class="catalog-actions">
-                                <div class="catalog-action-links">
-                                    <a href="{{ route('products.edit', $product) }}" aria-label="Editar {{ $product->name }}">Editar</a>
-                                    <form method="POST" action="{{ route('products.destroy', $product) }}" onsubmit="return confirm('¿Seguro que deseas eliminar este producto?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" aria-label="Eliminar {{ $product->name }}">Eliminar</button>
-                                    </form>
-                                </div>
-                            </td>
-                        @endif
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="{{ $canManageCatalog ? 9 : 8 }}" class="empty">
-                            <strong>{{ $search !== '' ? 'No encontramos productos para esa búsqueda.' : 'Aún no hay productos registrados.' }}</strong>
-                            @if ($search !== '')
-                                <span>Prueba con otro nombre o código.</span>
-                            @elseif ($needsCategory)
-                                <span>Primero <a href="{{ route('categories.index') }}">crea una categoría</a>. Después podrás registrar productos y movimientos.</span>
-                            @elseif ($canManageCatalog)
-                                <a href="#nuevo-producto">Registra tu primer producto</a>
-                            @else
-                                <span>El catálogo aparecerá cuando un administrador registre productos.</span>
-                            @endif
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    {{ $products->links() }}
-</section>
+@push('scripts')
+    <script src="{{ asset('js/inventory.js') }}?v=1" defer></script>
+@endpush
 
 <details class="workspace-guide panel">
     <summary>¿Cómo usar Inventario WM?</summary>
@@ -151,8 +79,8 @@
 
     @if ($showProductForm)
         <section id="nuevo-producto" class="panel panel-form panel-create rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
-            <div class="panel-heading mb-2 flex items-center gap-3"><div class="panel-heading-icon grid size-10 shrink-0 place-items-center rounded-xl border border-wm-border bg-wm-panel-soft text-xl font-semibold text-wm-orange">＋</div><div><h2 class="text-xl font-bold tracking-tight text-wm-text">Nuevo producto</h2></div></div>
-            <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Añade un artículo al catálogo y registra las unidades que ya tienes.</p>
+            <h2 class="text-xl font-bold tracking-tight text-wm-text">Nuevo producto</h2>
+            <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Si indicas una cantidad inicial, se registrará una entrada por esas unidades.</p>
             <form method="POST" action="{{ route('products.store') }}" class="form-grid product-form-grid gap-x-4 gap-y-4">
                 @csrf
 
@@ -186,7 +114,7 @@
                     <input class="wm-control" id="product-stock" type="number" name="stock" value="{{ old('stock', 0) }}" min="0" required @if ($errors->has('stock')) aria-invalid="true" aria-describedby="product-stock-hint product-stock-error" @else aria-describedby="product-stock-hint" @endif>
                 </x-wm.field>
 
-                <x-wm.field class="product-form-field" label="Nivel mínimo de existencias" for="product-minimum-stock" :required="true" hint="Recibirás una alerta cuando llegue a esta cantidad." :error="$errors->first('minimum_stock')">
+                <x-wm.field class="product-form-field" label="Nivel mínimo de existencias" for="product-minimum-stock" :required="true" hint="El producto aparecerá por reponer al llegar a este nivel o por debajo." :error="$errors->first('minimum_stock')">
                     <input class="wm-control" id="product-minimum-stock" type="number" name="minimum_stock" value="{{ old('minimum_stock', 5) }}" min="0" required @if ($errors->has('minimum_stock')) aria-invalid="true" aria-describedby="product-minimum-stock-hint product-minimum-stock-error" @else aria-describedby="product-minimum-stock-hint" @endif>
                 </x-wm.field>
 
@@ -198,15 +126,15 @@
                     <input class="wm-control" id="product-sale-price" type="number" name="sale_price" value="{{ old('sale_price') }}" min="0" step="0.01" @if ($errors->has('sale_price')) aria-invalid="true" aria-describedby="product-sale-price-hint product-sale-price-error" @else aria-describedby="product-sale-price-hint" @endif>
                 </x-wm.field>
 
-                <button class="button button-dark wm-action" type="submit">Guardar producto <span aria-hidden="true">↗</span></button>
+                <button class="button button-dark wm-action" type="submit">Guardar producto</button>
             </form>
         </section>
     @endif
 
     @if ($showMovementForm)
     <section id="registrar-movimiento" class="panel panel-form panel-movement rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
-        <div class="panel-heading mb-2 flex items-center gap-3"><div class="panel-heading-icon icon-orange grid size-10 shrink-0 place-items-center rounded-xl border border-wm-border bg-wm-orange-soft text-xl font-semibold text-wm-orange-strong">⇄</div><div><h2 class="text-xl font-bold tracking-tight text-wm-text">Registrar movimiento</h2></div></div>
-        <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Actualiza la cantidad disponible de un artículo al recibirlo, usarlo, trasladarlo o venderlo.</p>
+        <h2 class="text-xl font-bold tracking-tight text-wm-text">Registrar movimiento</h2>
+        <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Si ya recibiste una compra o aprobaste una entrega, evita volver a sumar esas unidades.</p>
         <form method="POST" action="{{ route('movements.store') }}" class="form-stack gap-4">
             @csrf
             <x-wm.field label="Producto" for="movement-product-search" :required="true" hint="Escribe al menos 2 caracteres del nombre o del SKU." :error="$errors->first('product_id')">
@@ -216,6 +144,7 @@
                     type="search"
                     list="movement-product-options"
                     data-product-autocomplete
+                    data-stock="{{ $selectedMovementProduct?->stock }}"
                     data-endpoint="{{ route('products.lookup') }}"
                     data-target="#movement-product-id"
                     data-list="#movement-product-options"
@@ -238,13 +167,14 @@
                     </select>
                 </x-wm.field>
                 <x-wm.field label="Cantidad" for="movement-quantity" :required="true" :error="$errors->first('quantity')">
-                    <input class="wm-control" id="movement-quantity" type="number" name="quantity" value="{{ old('quantity', 1) }}" min="1" required @if ($errors->has('quantity')) aria-invalid="true" aria-describedby="movement-quantity-error" @endif>
+                    <input class="wm-control" id="movement-quantity" type="number" max="1000000" name="quantity" value="{{ old('quantity', 1) }}" min="1" required @if ($errors->has('quantity')) aria-invalid="true" aria-describedby="movement-quantity-error" @endif>
                 </x-wm.field>
             </div>
+            <output id="movement-preview" for="movement-product-search movement-type movement-quantity" hidden></output>
             <x-wm.field label="Motivo del movimiento" for="movement-notes" :required="true" hint="Ej. recepción, consumo interno, venta o traslado." :error="$errors->first('notes')">
                 <input class="wm-control" id="movement-notes" name="notes" value="{{ old('notes') }}" maxlength="500"  required @if ($errors->has('notes')) aria-invalid="true" aria-describedby="movement-notes-hint movement-notes-error" @else aria-describedby="movement-notes-hint" @endif>
             </x-wm.field>
-            <button class="button button-orange wm-action" type="submit">Guardar movimiento <span aria-hidden="true">↗</span></button>
+            <button class="button button-orange wm-action" type="submit">Guardar movimiento</button>
         </form>
     </section>
     @endif
@@ -252,7 +182,7 @@
 
 
 <section class="panel panel-table recent-panel rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
-    <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 xl:flex-row xl:items-end"><div><h2>Últimos movimientos</h2></div><a class="button button-outline wm-action" href="{{ route('movements.index') }}">Ver todos los movimientos <span aria-hidden="true">→</span></a></div>
+    <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 xl:flex-row xl:items-end"><div><h2>Últimos movimientos</h2></div><a class="button button-outline wm-action" href="{{ route('movements.index') }}">Ver todos los movimientos</a></div>
     <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
         <thead><tr><th scope="col">Fecha</th><th scope="col">Producto</th><th scope="col">Movimiento</th><th scope="col">Cantidad</th><th scope="col">Motivo / observación</th><th scope="col">Responsable</th></tr></thead>
         <tbody>
@@ -272,7 +202,7 @@
                 <h2 class="text-xl font-bold tracking-tight text-wm-text">Entregas de proveedores</h2>
                 <p class="muted text-sm text-wm-muted">Revisa propuestas, cantidades recibidas y correcciones pendientes.</p>
             </div>
-            <a class="button button-outline wm-action" href="{{ route('supplier-deliveries.index') }}">Abrir bandeja de entregas <span aria-hidden="true">↗</span></a>
+            <a class="button button-outline wm-action" href="{{ route('supplier-deliveries.index') }}">Abrir bandeja de entregas</a>
         </div>
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -301,7 +231,7 @@
         <div class="mt-5">
             <div class="mb-3 flex items-center justify-between gap-3">
                 <h3 class="font-semibold text-wm-text">Entregas recientes que requieren atención</h3>
-                <a class="text-sm font-semibold text-wm-orange-strong" href="{{ route('supplier-deliveries.index') }}">Ver todas →</a>
+                <a class="text-sm font-semibold text-wm-orange-strong" href="{{ route('supplier-deliveries.index') }}">Ver todas</a>
             </div>
             <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
                 <table>
@@ -314,7 +244,7 @@
                                 <td>{{ $delivery->submitted_at->format('d/m/Y H:i') }}</td>
                                 <td>{{ number_format((int) $delivery->pending_items_count, 0, ',', '.') }}</td>
                                 <td>{{ number_format((int) $delivery->returned_items_count, 0, ',', '.') }}</td>
-                                <td><a href="{{ route('supplier-deliveries.show', $delivery) }}">Revisar →</a></td>
+                                <td><a href="{{ route('supplier-deliveries.show', $delivery) }}">Revisar</a></td>
                             </tr>
                         @empty
                             <tr><td colspan="6" class="empty">No hay entregas pendientes de revisión.</td></tr>

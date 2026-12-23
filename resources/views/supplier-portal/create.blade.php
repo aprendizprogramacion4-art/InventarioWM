@@ -99,7 +99,7 @@
         @endfor
 
         <div class="form-actions flex flex-wrap items-center gap-3">
-            <button class="button button-orange wm-action" type="submit">Enviar entrega para revisión <span aria-hidden="true">↗</span></button>
+            <button class="button button-orange wm-action" type="submit">Enviar entrega para revisión</button>
             <a class="button quiet wm-action" href="{{ route('supplier.dashboard') }}">Cancelar</a>
         </div>
     </form>

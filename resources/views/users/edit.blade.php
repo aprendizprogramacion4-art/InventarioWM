@@ -12,10 +12,7 @@
 
 <div class="columns operation-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
     <section class="panel panel-form rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
-        <div class="panel-heading mb-5 flex items-center gap-3">
-            <div class="panel-heading-icon">✎</div>
-            <div><p class="eyebrow">Cuenta seleccionada</p><h2>Datos del empleado</h2></div>
-        </div>
+        <div class="panel-heading mb-5 flex items-center gap-3"><h2>Datos del empleado</h2></div>
         <p class="panel-description">Los permisos del empleado se mantienen. Este formulario no permite cambiar su rol ni activar o desactivar la cuenta.</p>
 
         <form method="POST" action="{{ route('users.update', $user) }}" class="form-stack grid gap-4">

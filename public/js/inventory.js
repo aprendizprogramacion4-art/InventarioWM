@@ -1,0 +1,63 @@
+(() => {
+    'use strict';
+
+    // Without JavaScript the additional columns and actions stay visible.
+    document.querySelectorAll('.catalog-toggle button').forEach((button) => {
+        const row = document.getElementById(button.getAttribute('aria-controls'));
+        row.hidden = true;
+        button.hidden = false;
+        button.addEventListener('click', () => {
+            row.hidden = !row.hidden;
+            button.setAttribute('aria-expanded', String(!row.hidden));
+        });
+    });
+
+    const product = document.getElementById('movement-product-search');
+    if (!product) {
+        return;
+    }
+
+    const quantity = document.getElementById('movement-quantity');
+    const type = document.getElementById('movement-type');
+    const preview = document.getElementById('movement-preview');
+    const formatter = new Intl.NumberFormat('es-CO');
+
+    document.querySelectorAll('[data-movement-product]').forEach((button) => {
+        button.hidden = false;
+        button.addEventListener('click', () => {
+            const { movementProduct, label, stock } = button.dataset;
+            product.dispatchEvent(new CustomEvent('product:select', {
+                detail: { productId: movementProduct, label, stock },
+            }));
+            type.focus({ preventScroll: true });
+            product.closest('section').scrollIntoView({ block: 'start' });
+        });
+    });
+
+    // The balance is an estimate. The server checks current stock when saving.
+    function updatePreview() {
+        const stock = Number(product.dataset.stock);
+        const units = quantity.valueAsNumber;
+        preview.hidden = !product.dataset.stock || !quantity.validity.valid;
+        if (preview.hidden) {
+            preview.textContent = '';
+            return;
+        }
+
+        const balance = type.value === 'entry' ? stock + units : stock - units;
+        preview.classList.toggle('out-of-range', balance < 0 || balance > Number(quantity.max));
+        if (balance < 0) {
+            preview.textContent = 'Stock insuficiente. Unidades disponibles: ' + formatter.format(stock) + '.';
+        } else if (balance > Number(quantity.max)) {
+            preview.textContent = 'La entrada superaría el límite de ' + formatter.format(quantity.max) + ' unidades.';
+        } else {
+            preview.textContent = 'Saldo actual: ' + formatter.format(stock) + ' · Saldo previsto: ' + formatter.format(balance);
+        }
+    }
+
+    product.addEventListener('input', updatePreview);
+    product.addEventListener('change', updatePreview);
+    type.addEventListener('change', updatePreview);
+    quantity.addEventListener('input', updatePreview);
+    updatePreview();
+})();

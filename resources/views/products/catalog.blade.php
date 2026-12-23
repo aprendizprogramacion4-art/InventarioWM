@@ -1,0 +1,124 @@
+@php
+    $filters = ['' => 'Todos', 'low' => 'Por reponer', 'empty' => 'Agotados', 'available' => 'Disponibles'];
+    $searchQuery = $search === '' ? [] : ['search' => $search];
+@endphp
+
+<section class="panel inventory-catalog" id="productos" aria-labelledby="catalog-title">
+    <div class="inventory-catalog-head">
+        <h2 id="catalog-title">Catálogo de productos</h2>
+        <form method="GET" action="{{ route('dashboard') }}#productos" class="inventory-search" role="search" aria-label="Buscar en el catálogo">
+            @if ($availability !== '')
+                <input type="hidden" name="availability" value="{{ $availability }}">
+            @endif
+            <label class="sr-only" for="product-search">Nombre, código, categoría o proveedor</label>
+            <input class="wm-control" id="product-search" name="search" type="search" value="{{ $search }}" placeholder="Buscar productos" maxlength="150">
+            <button class="button button-outline" type="submit" aria-label="Buscar"><x-wm.icon name="search" /></button>
+            @if ($search !== '')
+                <a href="{{ route('dashboard', $availability === '' ? [] : ['availability' => $availability]) }}#productos">Limpiar</a>
+            @endif
+        </form>
+    </div>
+    <div class="catalog-toolbar">
+        <nav class="catalog-filters" aria-label="Filtrar por existencias">
+            @foreach ($filters as $key => $label)
+                <a href="{{ route('dashboard', $searchQuery + ($key === '' ? [] : ['availability' => $key])) }}#productos"
+                    @if ($availability === $key) aria-current="true" @endif>{{ $label }}</a>
+            @endforeach
+        </nav>
+        <span>{{ number_format($products->total(), 0, ',', '.') }} {{ $products->total() === 1 ? 'producto' : 'productos' }}</span>
+    </div>
+    @if ($availability === 'low')
+        <p class="catalog-note">Incluye los productos agotados y los que están en el mínimo o por debajo.</p>
+    @endif
+
+    @if ($products->isEmpty())
+        <div class="catalog-empty">
+            @if ($search !== '' || $availability !== '' || $totalProducts > 0)
+                <strong>No hay productos que coincidan con los filtros.</strong>
+                <a href="{{ route('dashboard') }}#productos">Ver todo el catálogo</a>
+            @elseif ($needsCategory)
+                <strong>Aún no hay productos registrados.</strong>
+                <span>Primero <a href="{{ route('categories.index') }}">crea una categoría</a> para organizar los productos.</span>
+            @elseif ($canManageCatalog)
+                <strong>Aún no hay productos registrados.</strong>
+                <a href="#nuevo-producto">Registra tu primer producto</a>
+            @else
+                <span>El catálogo aparecerá cuando un administrador registre productos.</span>
+            @endif
+        </div>
+    @else
+        <div class="table-scroll catalog-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Producto y código</th>
+                        <th scope="col" class="catalog-source">Categoría y proveedor</th>
+                        <th scope="col" class="catalog-number">Unidades</th>
+                        <th scope="col" class="catalog-state">Estado</th>
+                        <th scope="col" class="catalog-price catalog-number">Costo unitario</th>
+                        <th scope="col" class="catalog-price catalog-number">Precio de venta</th>
+                        <th scope="col" class="catalog-toggle"><span class="sr-only">Detalles y acciones</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($products as $product)
+                        @php
+                            [$status, $badge] = match (true) {
+                                $product->stock === 0 => ['Agotado', 'badge-danger'],
+                                $product->stock <= $product->minimum_stock => ['Reponer', 'badge-warning'],
+                                default => ['Disponible', 'badge-good'],
+                            };
+                            $supplierName = $product->supplier?->name ?? 'Sin proveedor';
+                            $cost = '$ '.number_format((float) $product->buy_price, 2, ',', '.');
+                            $price = '$ '.number_format((float) $product->sale_price, 2, ',', '.');
+                        @endphp
+                        <tr>
+                            <th scope="row">
+                                <strong>{{ $product->name }}</strong>
+                                <small>{{ $product->sku ?: 'Sin código' }}</small>
+                            </th>
+                            <td class="catalog-source">{{ $product->category }}<small>{{ $supplierName }}</small></td>
+                            <td class="catalog-number">
+                                <strong>{{ number_format($product->stock, 0, ',', '.') }}</strong>
+                                <small>Mín. {{ number_format($product->minimum_stock, 0, ',', '.') }}</small>
+                                <span class="catalog-mobile-state badge {{ $badge }}">{{ $status }}</span>
+                            </td>
+                            <td class="catalog-state"><span class="badge {{ $badge }}">{{ $status }}</span></td>
+                            <td class="catalog-price catalog-number">{{ $cost }}</td>
+                            <td class="catalog-price catalog-number">{{ $price }}</td>
+                            <td class="catalog-toggle">
+                                <button type="button" hidden aria-label="Detalles y acciones de {{ $product->name }}" aria-controls="details-{{ $product->id }}" aria-expanded="false">
+                                    <x-wm.icon name="chevron-down" />
+                                </button>
+                            </td>
+                        </tr>
+                        <tr class="catalog-details" id="details-{{ $product->id }}">
+                            <td colspan="7">
+                                <dl>
+                                    <div class="catalog-source-detail"><dt>Categoría</dt><dd>{{ $product->category }}</dd></div>
+                                    <div class="catalog-source-detail"><dt>Proveedor</dt><dd>{{ $supplierName }}</dd></div>
+                                    <div><dt>Costo unitario</dt><dd>{{ $cost }}</dd></div>
+                                    <div><dt>Precio de venta</dt><dd>{{ $price }}</dd></div>
+                                </dl>
+                                <div class="catalog-actions">
+                                    <button type="button" hidden data-movement-product="{{ $product->id }}" data-stock="{{ $product->stock }}"
+                                        data-label="{{ $product->name }} · {{ $product->sku ?: 'Sin código' }} · {{ $product->stock }} disponibles">Registrar movimiento</button>
+                                    <a href="{{ route('movements.index', ['product_id' => $product->id]) }}">Ver historial</a>
+                                    @if ($canManageCatalog)
+                                        <a href="{{ route('products.edit', $product) }}" aria-label="Editar {{ $product->name }}">Editar</a>
+                                        <form method="POST" action="{{ route('products.destroy', $product) }}" onsubmit="return confirm('¿Seguro que deseas eliminar este producto?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" aria-label="Eliminar {{ $product->name }}">Eliminar</button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        {{ $products->links() }}
+    @endif
+</section>

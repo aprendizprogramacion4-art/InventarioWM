@@ -44,9 +44,21 @@ class ProductController extends Controller
 
     public function index(Request $request): View
     {
-        $search = trim((string) $request->query('search', ''));
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:150'],
+            'availability' => ['nullable', 'string', 'in:low,empty,available'],
+        ], [
+            'search.string' => 'Escribe un nombre, código, categoría o proveedor.',
+            'search.max' => 'La búsqueda admite hasta 150 caracteres.',
+            'availability.*' => 'Selecciona un filtro de existencias válido.',
+        ]);
+        $search = trim($filters['search'] ?? '');
+        $availability = $filters['availability'] ?? '';
         $products = Product::query()
-            ->with(['supplier:id,name', 'categoryRecord:id,name'])
+            ->with('supplier:id,name')
+            ->when($availability === 'low', fn ($query) => $query->whereColumn('stock', '<=', 'minimum_stock'))
+            ->when($availability === 'empty', fn ($query) => $query->where('stock', 0))
+            ->when($availability === 'available', fn ($query) => $query->whereColumn('stock', '>', 'minimum_stock'))
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
                 $query->where('name', 'like', "%{$search}%")
                     ->orWhere('sku', 'like', "%{$search}%")
@@ -54,8 +66,10 @@ class ProductController extends Controller
                     ->orWhereHas('supplier', fn ($supplierQuery) => $supplierQuery->where('name', 'like', "%{$search}%"));
             }))
             ->orderBy('name')
+            ->orderBy('id')
             ->paginate(12)
-            ->withQueryString();
+            ->appends($filters)
+            ->fragment('productos');
 
         // Consolidate dashboard KPIs into one aggregate query instead of four
         // independent table scans on every dashboard request.
@@ -118,6 +132,7 @@ class ProductController extends Controller
             'supplierReviewSummary' => $supplierReviewSummary,
             'supplierDeliveriesNeedingAttention' => $supplierDeliveriesNeedingAttention,
             'search' => $search,
+            'availability' => $availability,
         ]);
     }
 

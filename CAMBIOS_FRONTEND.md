@@ -2,14 +2,17 @@
 
 ## Interfaz actual
 
-La aplicación usa una paleta azul con modos claro y oscuro. El selector **Tema** permite elegir **Sistema**, **Claro** u **Oscuro**. El navegador guarda la preferencia en `localStorage` si está disponible. La opción **Sistema** sigue los cambios del dispositivo.
+La aplicación usa una paleta verde petróleo con modos claro y oscuro. El selector **Tema** permite elegir **Sistema**, **Claro** u **Oscuro**. El navegador guarda la preferencia en `localStorage` si está disponible. La opción **Sistema** sigue los cambios del dispositivo.
 
 | Para modificar | Archivo de referencia |
 |---|---|
 | Navegación, menú por perfil y cabecera | [Plantilla principal](resources/views/layouts/app.blade.php) |
 | Colores, superficies y estilos adaptables | [Estilos del área de trabajo](public/css/workspace.css) |
+| Catálogo, filtros y acciones por producto | [Vista del catálogo](resources/views/products/catalog.blade.php), [estilos](public/css/inventory.css) y [comportamiento](public/js/inventory.js) |
 | Entrada de Tailwind y archivos CSS importados | [Hoja principal](resources/css/app.css) |
 | Selector de tema y persistencia | [Componente Blade](resources/views/components/wm/theme-picker.blade.php) y [script del navegador](public/js/workspace-theme.js) |
+
+Los iconos de navegación y acciones provienen de [Lucide 1.96.0](public/images/Lucide-LICENSE.txt). El [componente de icono](resources/views/components/wm/icon.blade.php) busca el nombre en [icons.svg](public/images/icons.svg). La tipografía [Inter](public/fonts/Inter-LICENSE.txt) se sirve en formato WOFF2 desde el proyecto. Los dos recursos funcionan sin conexión a servidores de terceros.
 
 Después de cambiar los estilos ejecuta `npm run build`. Para comprobar la navegación y los formularios, consulta las [pruebas del proyecto](docs/PRUEBAS_Y_CALIDAD.md) y la [guía de uso](docs/GUIA_DE_USO.md).
 
