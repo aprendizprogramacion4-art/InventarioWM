@@ -1,0 +1,93 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Support\ViewErrorBag;
+use Symfony\Component\Process\Process;
+use Tests\TestCase;
+
+class WorkspaceNavigationTest extends TestCase
+{
+    private function workspace(): string
+    {
+        $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin']);
+        request()->setLaravelSession(session()->driver());
+
+        return view('layouts.app', ['errors' => new ViewErrorBag])->render();
+    }
+
+    public function test_workspace_loads_current_navigation_assets_directly(): void
+    {
+        $html = $this->workspace();
+
+        foreach (['css/navigation.css', 'js/workspace-navigation.js', 'js/workspace-profile.js', 'js/workspace-theme.js'] as $path) {
+            $url = asset($path).'?v='.hash_file('crc32b', public_path($path));
+            $this->assertSame(1, substr_count($html, $url), $path);
+        }
+
+        $this->assertStringNotContainsString('navigation.css', file_get_contents(resource_path('css/app.css')));
+    }
+
+    public function test_account_does_not_move_content_and_menu_changes_width_in_chrome(): void
+    {
+        $chrome = '/usr/bin/google-chrome';
+        if (! is_executable($chrome)) {
+            $this->markTestSkipped('Google Chrome is not installed.');
+        }
+
+        // Exercise the rendered shell offline, without Vite or a running Laravel server.
+        $html = preg_replace('~<link [^>]*>|<script [^>]*></script>~', '', $this->workspace());
+        $styles = '';
+        foreach (['fallback', 'workspace', 'inventory', 'navigation'] as $name) {
+            $styles .= '<link rel="stylesheet" href="file://'.public_path("css/{$name}.css").'">';
+        }
+        $html = str_replace('</head>', $styles.'</head>', $html);
+        $scripts = '';
+        foreach (['theme', 'navigation', 'profile'] as $name) {
+            $scripts .= '<script src="file://'.public_path("js/workspace-{$name}.js").'"></script>';
+        }
+        $check = <<<'HTML'
+        <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const get = selector => document.querySelector(selector);
+            const top = get('main').getBoundingClientRect().top;
+            get('.profile-summary').click();
+            const panel = get('.workspace-actions').getBoundingClientRect();
+            if (!panel.height || panel.right > innerWidth || panel.left < 0 || get('main').getBoundingClientRect().top !== top) return;
+            const picker = get('[data-theme-picker]');
+            picker.value = 'dark';
+            picker.dispatchEvent(new Event('change'));
+            if (document.documentElement.dataset.theme !== 'dark') return;
+            get('.profile-trigger').click();
+            if (!get('#profile-editor').open) return;
+            get('#profile-editor').close();
+            if (innerWidth > 900) {
+                const sidebar = get('.workspace-sidebar');
+                const width = sidebar.offsetWidth;
+                get('[data-sidebar-toggle]').click();
+                if (sidebar.offsetWidth >= width) return;
+                get('[data-sidebar-toggle]').click();
+                if (sidebar.offsetWidth !== width) return;
+            } else {
+                get('[data-menu-toggle]').click();
+                if (!get('.mobile-navigation').open) return;
+                get('.mobile-navigation .wm-close').click();
+                if (get('.mobile-navigation').open) return;
+            }
+            document.body.dataset.navigation = 'passed';
+        });
+        </script>
+        HTML;
+        $file = sys_get_temp_dir().'/wm-'.bin2hex(random_bytes(12)).'.html';
+        try {
+            file_put_contents($file, str_replace('</body>', $scripts.$check.'</body>', $html));
+            foreach ([1280, 390] as $width) {
+                $process = new Process([$chrome, '--headless', '--disable-gpu', '--no-first-run', "--window-size={$width},800", '--dump-dom', 'file://'.$file]);
+                $process->mustRun();
+                $this->assertStringContainsString('data-navigation="passed"', $process->getOutput());
+            }
+        } finally {
+            @unlink($file);
+        }
+    }
+}
