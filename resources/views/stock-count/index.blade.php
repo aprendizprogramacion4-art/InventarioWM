@@ -142,9 +142,9 @@
                         <td><strong>{{ number_format($count->stock_counted, 0, ',', '.') }}</strong></td>
                         <td>
                             @if ($count->difference > 0)
-                                <span class="movement-type entry">+{{ number_format($count->difference, 0, ',', '.') }} unidades</span>
+                                <span class="badge badge-warning">+{{ number_format($count->difference, 0, ',', '.') }} unidades</span>
                             @elseif ($count->difference < 0)
-                                <span class="movement-type exit">−{{ number_format(abs($count->difference), 0, ',', '.') }} unidades</span>
+                                <span class="badge badge-danger">−{{ number_format(abs($count->difference), 0, ',', '.') }} unidades</span>
                             @else
                                 <span class="badge badge-good">Coincide</span>
                             @endif
@@ -157,7 +157,7 @@
                                 <span class="badge badge-good">Aprobado</span>
                                 <small class="block text-wm-muted">Por {{ $count->reviewed_by }} · {{ $count->reviewed_at?->format('d/m/Y H:i') }}</small>
                             @elseif ($count->status === 'rejected')
-                                <span class="badge">Rechazado</span>
+                                <span class="badge badge-danger">Rechazado</span>
                                 <small class="block text-wm-muted">Por {{ $count->reviewed_by }} · {{ $count->reviewed_at?->format('d/m/Y H:i') }}</small>
                                 <small class="block text-wm-muted">{{ $count->review_notes }}</small>
                             @else

@@ -39,7 +39,7 @@
                         <td>{{ $delivery->submitted_at->format('d/m/Y H:i') }}</td>
                         <td><strong>{{ $delivery->reference ?: 'Entrega #'.$delivery->id }}</strong></td>
                         <td>{{ $delivery->items_count }}</td>
-                        <td><span class="badge {{ in_array($delivery->status, ['approved', 'closed']) ? 'badge-good' : ($delivery->status === 'returned' ? 'badge-warning' : '') }}"><i></i>{{ match($delivery->status) { 'pending' => 'Pendiente de revisión', 'partially_approved' => 'Aprobación parcial', 'approved' => 'Aprobada', 'returned' => 'Devuelta', 'closed' => 'Cerrada', default => $delivery->status } }}</span></td>
+                        <td><span class="badge {{ in_array($delivery->status, ['approved', 'closed']) ? 'badge-good' : 'badge-warning' }}">{{ match($delivery->status) { 'pending' => 'Pendiente de revisión', 'partially_approved' => 'Aprobación parcial', 'approved' => 'Aprobada', 'returned' => 'Devuelta', 'closed' => 'Cerrada', default => $delivery->status } }}</span></td>
                         <td><a href="{{ route('supplier.deliveries.show', $delivery) }}">Ver detalle</a></td>
                     </tr>
                 @empty

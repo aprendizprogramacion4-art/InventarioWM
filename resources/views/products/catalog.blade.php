@@ -4,28 +4,33 @@
 @endphp
 
 <section class="panel inventory-catalog" id="productos" aria-labelledby="catalog-title">
-    <div class="inventory-catalog-head">
-        <h2 id="catalog-title">Catálogo de productos</h2>
+    <div class="catalog-tools">
+        <div class="catalog-title">
+            <h2 id="catalog-title">Catálogo<span> de productos</span></h2>
+            <span class="catalog-count">{{ number_format($products->total(), 0, ',', '.') }} {{ $products->total() === 1 ? 'producto' : 'productos' }}</span>
+        </div>
         <form method="GET" action="{{ route('dashboard') }}#productos" class="inventory-search" role="search" aria-label="Buscar en el catálogo">
             @if ($availability !== '')
                 <input type="hidden" name="availability" value="{{ $availability }}">
             @endif
             <label class="sr-only" for="product-search">Nombre, código, categoría o proveedor</label>
-            <input class="wm-control" id="product-search" name="search" type="search" value="{{ $search }}" placeholder="Buscar productos" maxlength="150">
-            <button class="button button-outline" type="submit" aria-label="Buscar"><x-wm.icon name="search" /></button>
+            <div class="catalog-search-field">
+                <input class="wm-control" id="product-search" name="search" type="search" value="{{ $search }}" placeholder="Buscar producto, SKU o proveedor" maxlength="150">
+                <button type="submit" aria-label="Buscar"><x-wm.icon name="search" /></button>
+            </div>
             @if ($search !== '')
                 <a href="{{ route('dashboard', $availability === '' ? [] : ['availability' => $availability]) }}#productos">Limpiar</a>
             @endif
         </form>
-    </div>
-    <div class="catalog-toolbar">
         <nav class="catalog-filters" aria-label="Filtrar por existencias">
             @foreach ($filters as $key => $label)
                 <a href="{{ route('dashboard', $searchQuery + ($key === '' ? [] : ['availability' => $key])) }}#productos"
                     @if ($availability === $key) aria-current="true" @endif>{{ $label }}</a>
             @endforeach
         </nav>
-        <span>{{ number_format($products->total(), 0, ',', '.') }} {{ $products->total() === 1 ? 'producto' : 'productos' }}</span>
+        @if ($products->isNotEmpty())
+            <button type="button" class="catalog-density" role="switch" aria-checked="false" hidden>Vista compacta</button>
+        @endif
     </div>
     @if ($availability === 'low')
         <p class="catalog-note">Incluye los productos agotados y los que están en el mínimo o por debajo.</p>
@@ -65,7 +70,7 @@
                         @php
                             [$status, $badge] = match (true) {
                                 $product->stock === 0 => ['Agotado', 'badge-danger'],
-                                $product->stock <= $product->minimum_stock => ['Reponer', 'badge-warning'],
+                                $product->stock <= $product->minimum_stock => ['Stock bajo', 'badge-warning'],
                                 default => ['Disponible', 'badge-good'],
                             };
                             $supplierName = $product->supplier?->name ?? 'Sin proveedor';

@@ -71,13 +71,13 @@ class ProductController extends Controller
             ->appends($filters)
             ->fragment('productos');
 
-        // Consolidate dashboard KPIs into one aggregate query instead of four
-        // independent table scans on every dashboard request.
+        // Keep the full catalog summary independent of filters and pagination.
         $inventorySummary = Product::query()
             ->selectRaw(
                 'COUNT(*) AS total_products,
                 COALESCE(SUM(stock), 0) AS total_units,
                 COALESCE(SUM(CASE WHEN stock <= minimum_stock THEN 1 ELSE 0 END), 0) AS low_stock_count,
+                COALESCE(SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END), 0) AS empty_stock_count,
                 COALESCE(SUM(stock * buy_price), 0) AS inventory_value'
             )
             ->first();
@@ -127,6 +127,7 @@ class ProductController extends Controller
             'totalProducts' => (int) $inventorySummary->total_products,
             'totalUnits' => (int) $inventorySummary->total_units,
             'lowStockCount' => (int) $inventorySummary->low_stock_count,
+            'emptyStockCount' => (int) $inventorySummary->empty_stock_count,
             'inventoryValue' => (float) $inventorySummary->inventory_value,
             'canReviewSupplierDeliveries' => $canReviewSupplierDeliveries,
             'supplierReviewSummary' => $supplierReviewSummary,

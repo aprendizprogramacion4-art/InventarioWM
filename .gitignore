@@ -9,6 +9,7 @@
 .env
 .env.*
 !.env.example
+!/.env.testing
 
 # Laravel runtime
 /storage/*.key

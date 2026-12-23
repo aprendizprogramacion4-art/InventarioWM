@@ -74,9 +74,14 @@ test -e database/database.sqlite || touch database/database.sqlite
 
 ### 2. Configurar el primer acceso
 
-Solo para una instalación nueva, genera la clave de Laravel y el hash de la contraseña del administrador.
+Si el navegador muestra `MissingAppKeyException` aunque `php artisan test` haya pasado, Laravel no encuentra la clave de la aplicación web. La plantilla `.env.example` deja `APP_KEY` vacía y PHPUnit usa su propia clave. Detén el servidor con `Ctrl+C` y revisa la línea `APP_KEY` de tu `.env` sin compartir su valor.
+
+**Si esta instalación ya funcionaba**, conserva su clave o recupera la original desde un respaldo. Ejecuta `php artisan config:clear` y reinicia el servidor. Cambiar la clave puede impedir que se lean datos cifrados.
+
+**Solo para una instalación nueva con `APP_KEY=` vacía**, genera la clave de Laravel y el hash de la contraseña del administrador.
 
 ```sh
+php artisan config:clear
 php artisan key:generate
 php artisan inventory:password
 ```
