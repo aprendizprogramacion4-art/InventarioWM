@@ -14,7 +14,8 @@ if (menuButton && navigation && sidebarToggle && menu?.showModal) {
         const compact = !narrowScreen.matches && collapsed;
         document.body.classList.toggle('workspace-compact', compact);
         sidebarToggle.setAttribute('aria-expanded', String(!compact));
-        sidebarToggle.querySelector('span').textContent = compact ? 'Expandir menú' : 'Contraer menú';
+        sidebarToggle.setAttribute('aria-label', compact ? 'Expandir menú' : 'Contraer menú');
+        sidebarToggle.title = compact ? 'Expandir menú' : 'Contraer menú';
     }
 
     sidebarToggle.addEventListener('click', () => {
