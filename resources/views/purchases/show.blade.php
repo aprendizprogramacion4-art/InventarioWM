@@ -39,7 +39,7 @@
                             @endforeach
                         </td>
                         <td>{{ number_format((int) $receipt->items->sum('quantity'), 0, ',', '.') }}</td>
-                        <td>&#36;{{ number_format((float) $receipt->items->sum(fn ($line) => $line->quantity * (float) $line->unit_cost), 0, ',', '.') }}</td>
+                        <td>&#36;{{ number_format((float) $receipt->items->sum(fn ($line) => $line->quantity * (float) $line->unit_cost), 2, ',', '.') }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="empty">Todavía no se han registrado recepciones para esta orden.</td></tr>
@@ -52,17 +52,24 @@
 @if ($order->status !== 'received')
 <section class="panel panel-form rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="panel-heading mb-5 flex items-center gap-3"><h2>Registrar recepción</h2></div>
-    <p class="muted text-wm-muted">Escribe las unidades que llegaron ahora. Puedes recibir parcialmente; cada recepción actualiza el stock y crea su movimiento.</p>
-    <form method="POST" action="{{ route('purchases.receive', $order) }}" data-confirm="Las cantidades recibidas se sumarán al inventario. Verifica las unidades antes de continuar." data-action="Recibir compra" class="form-stack grid gap-4">
+    <p class="muted text-wm-muted">Escribe las unidades que llegaron ahora. Puedes recibir una parte del pedido. Cada recepción actualiza las existencias.</p>
+    <form method="POST" action="{{ route('purchases.receive', $order) }}" data-receipt data-confirm="Se sumarán al inventario las siguientes unidades de la orden #{{ $order->id }}." data-action="Recibir compra" class="form-stack grid gap-4">
         @csrf
+        <input type="hidden" name="received_before" value="{{ $order->items->sum('quantity_received') }}">
+        <div class="receipt-tools" hidden>
+            <button type="button" class="button button-outline" data-fill>Completar pendientes</button>
+            <button type="button" class="button button-outline" data-clear>Limpiar cantidades</button>
+        </div>
         @if ($errors->has('received'))
             <p class="field-error text-sm" role="alert">{{ $errors->first('received') }}</p>
         @endif
         @foreach ($order->items as $item)
-            <x-wm.field :label="$item->product->name.' · Pendientes: '.($item->quantity - $item->quantity_received)" :for="'purchase-received-'.$item->id" :required="true" :error="$errors->first('received.'.$item->id)">
-                <input class="wm-control" id="purchase-received-{{ $item->id }}" type="number" name="received[{{ $item->id }}]" min="0" max="{{ $item->quantity - $item->quantity_received }}" value="{{ old('received.'.$item->id, 0) }}" required @if ($errors->has('received.'.$item->id)) aria-invalid="true" aria-describedby="purchase-received-{{ $item->id }}-error" @endif>
+            @continue($item->quantity_received >= $item->quantity)
+            <x-wm.field :label="$item->product->name.' · '.$item->product->sku.' · Pendientes: '.($item->quantity - $item->quantity_received)" :for="'purchase-received-'.$item->id" :required="true" :error="$errors->first('received.'.$item->id)">
+                <input class="wm-control" id="purchase-received-{{ $item->id }}" type="number" inputmode="numeric" data-line="{{ $item->product->name }} ({{ $item->product->sku }})" name="received[{{ $item->id }}]" min="0" max="{{ $item->quantity - $item->quantity_received }}" value="{{ $errors->has('received_before') ? 0 : old('received.'.$item->id, 0) }}" required @if ($errors->has('received.'.$item->id)) aria-invalid="true" aria-describedby="purchase-received-{{ $item->id }}-error" @endif>
             </x-wm.field>
         @endforeach
+        <output class="receipt-summary" aria-live="polite" hidden></output>
         <button class="button button-dark wm-action" type="submit">Confirmar recepción</button>
     </form>
 </section>

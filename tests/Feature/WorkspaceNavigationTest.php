@@ -85,6 +85,14 @@ class WorkspaceNavigationTest extends TestCase
         // Measure the layout before deferred navigation scripts can correct it.
         $scripts .= <<<'HTML'
         <script>
+        const receiptForm = document.createElement('form');
+        receiptForm.dataset.receipt = '';
+        receiptForm.dataset.confirm = 'Recibir compra';
+        receiptForm.innerHTML = '<div class="receipt-tools" hidden><button type="button" data-fill></button><button type="button" data-clear></button></div>'
+            + '<input type="number" data-line="Papel (P01)" min="0" max="8" value="0" required>'
+            + '<input type="number" data-line="Carpeta (C02)" min="0" max="2" value="0" required>'
+            + '<output class="receipt-summary" hidden></output><button type="submit">Recibir</button>';
+        document.body.append(receiptForm);
         const initialMain = document.querySelector('main').getBoundingClientRect().top;
         const initialCatalog = document.querySelector('.inventory-catalog').getBoundingClientRect().top;
         const initialWidth = document.querySelector('.workspace-sidebar').offsetWidth;
@@ -137,6 +145,20 @@ class WorkspaceNavigationTest extends TestCase
                 if (get('.mobile-navigation').open) return;
             }
             if (get('[data-activity]').hidden || get('.wm-alerts').hidden) return;
+            const receive = receiptForm.querySelector('[type="submit"]');
+            if (!receive.disabled) return;
+            receiptForm.querySelector('[data-fill]').click();
+            if (receive.disabled || !receiptForm.querySelector('output').textContent.includes('recibir: 10')) return;
+            receiptForm.querySelector('[data-clear]').click();
+            if (!receive.disabled) return;
+            const amount = receiptForm.querySelector('input');
+            amount.value = '3';
+            amount.dispatchEvent(new Event('input', { bubbles: true }));
+            receive.click();
+            const review = get('#operation-description').textContent;
+            if (!get('#operation-confirm').open || !review.includes('Papel (P01) × 3') || review.includes('C02') || !review.includes('después: 7')) return;
+            get('#operation-confirm [data-cancel]').click();
+            receiptForm.remove();
             get('.catalog-toggle button').click();
             get('[data-movement-product]').click();
             if (!get('#movement-product-id').value) return;
