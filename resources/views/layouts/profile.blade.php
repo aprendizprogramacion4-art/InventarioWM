@@ -4,7 +4,8 @@
     $role = $supplier ? 'Proveedor' : ($admin ? 'Administrador' : 'Empleado');
 @endphp
 
-<button type="button" class="profile-trigger" aria-haspopup="dialog" aria-controls="profile-editor" title="Editar mi perfil" disabled>
+<details class="workspace-account-menu">
+<summary class="profile-summary" title="Mi cuenta">
     <span class="profile-avatar" aria-hidden="true">
         <img alt="" @if ($profile['photo']) src="data:image/jpeg;base64,{{ $profile['photo'] }}" @else hidden @endif>
         <span @if ($profile['photo']) hidden @endif>{{ $profile['initials'] }}</span>
@@ -13,8 +14,17 @@
         <bdi class="profile-name">{{ $profile['name'] }}</bdi>
         <span class="profile-role">{{ $role }}</span>
     </span>
-    <span class="profile-edit" hidden><x-wm.icon name="pencil" /></span>
-</button>
+    <span aria-hidden="true" class="account-chevron">⌄</span>
+</summary>
+<div class="workspace-actions">
+    <button type="button" class="profile-trigger button button-outline" aria-haspopup="dialog" aria-controls="profile-editor" disabled><x-wm.icon name="pencil" />Editar mi perfil</button>
+    <x-wm.theme-picker />
+    <form method="POST" action="{{ route('logout') }}">
+        @csrf
+        <button class="button button-outline" type="submit"><x-wm.icon name="log-out" />Cerrar sesión</button>
+    </form>
+</div>
+</details>
 
 <dialog id="profile-editor" class="wm-dialog" aria-labelledby="profile-title">
     <form method="POST" action="{{ route($supplier ? 'supplier.profile.update' : 'profile.update') }}" enctype="multipart/form-data">
