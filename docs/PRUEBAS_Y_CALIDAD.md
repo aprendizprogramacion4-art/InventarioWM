@@ -10,7 +10,11 @@ npm ci
 php artisan config:clear
 ```
 
-Comprueba con `php -m` que PHP tenga habilitadas las extensiones SQLite. Si falta `.env`, crea una copia de `.env.example` como se indica en la [instalación local](../README.md#1-crear-los-archivos-locales).
+Comprueba con `php -m` que PHP tenga habilitadas las extensiones SQLite. Puedes ejecutar `php artisan test` sin crear un `.env` local. Laravel usa el archivo [`.env.testing`](../.env.testing) incluido en el repositorio para la suite. Es público y debe permanecer libre de claves y credenciales.
+
+Si cada prueba muestra `file_get_contents(.../.env)` y `No such file or directory`, comprueba que tu copia incluya `.env.testing` en la raíz. En versiones anteriores, en Codespaces puedes ejecutar `test -e .env || cp .env.example .env` y repetir `php artisan test`. Así conservas cualquier `.env` existente.
+
+**Si las pruebas pasan y el navegador muestra `MissingAppKeyException`**, recuerda que [PHPUnit](../phpunit.xml) usa su propia clave. Copiar la plantilla deja `APP_KEY` vacía. Sigue los [pasos de primer acceso](../README.md#2-configurar-el-primer-acceso) para la aplicación web. Nunca copies la clave pública de las pruebas a tu instalación.
 
 **Protege la base local.** [phpunit.xml](../phpunit.xml) fuerza SQLite en memoria, anula `DB_URL` y mantiene las sesiones y la caché en memoria. [TestCase](../tests/TestCase.php) comprueba la configuración efectiva antes de que `RefreshDatabase` reconstruya el esquema. Si la suite se detiene para proteger los datos, ejecuta `php artisan config:clear` y revisa que se use el archivo `phpunit.xml` del proyecto. Las pruebas de respaldo y de la demo crean sus propios archivos temporales.
 

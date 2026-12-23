@@ -91,11 +91,7 @@ jobs:
           printf 'Checking %s changed PHP file(s)...\n' "${#php_files[@]}"
           vendor/bin/pint --test "${php_files[@]}"
 
-
-      - name: Prepare test environment
-        run: cp .env.example .env
-
-      - name: Run Laravel feature tests
+      - name: Run Laravel feature tests without a local .env
         env:
           APP_ENV: testing
           APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
