@@ -3,6 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="manifest" href="{{ asset('wm.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/wm-192.png') }}">
     <meta name="theme-color" content="#102a47">
     <meta name="description" content="Gestiona productos, materiales y existencias de cualquier tipo de negocio con Inventario WM.">
     <title>@yield('title', 'Inventario WM')</title>

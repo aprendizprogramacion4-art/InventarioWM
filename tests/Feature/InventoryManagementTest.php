@@ -745,6 +745,23 @@ class InventoryManagementTest extends TestCase
         $this->get(route('reports.index'))->assertOk()->assertSee('Bodega de prueba');
     }
 
+    public function test_sheet_requires_preview_and_rechecks_duplicates_before_writing(): void
+    {
+        Category::create(['name' => 'Papelería']);
+        $url = route('products.import');
+        $row = "A-10\tCarpeta\tPapelería\t7\t2";
+        $this->withSession(['admin_authenticated' => true])->get($url)->assertOk();
+        $this->post($url, ['sheet' => $row."\n".$row])->assertSee('SKU repetido');
+        $revision = $this->post($url, ['sheet' => $row])->assertOk()->viewData('revision');
+        $this->post($url, ['sheet' => $row, 'approve' => 'invalid'])->assertSee('La información cambió');
+        $this->assertDatabaseCount('products', 0);
+        $this->post($url, ['sheet' => $row, 'approve' => $revision])->assertRedirect(route('dashboard'));
+        $this->post($url, ['sheet' => $row, 'approve' => $revision])->assertSee('ya está registrado');
+        $this->assertDatabaseCount('products', 1);
+        $this->assertDatabaseCount('product_audits', 1);
+        $this->assertDatabaseHas('inventory_movements', ['stock_before' => 0, 'stock_after' => 7]);
+    }
+
     private function createNamedProduct(string $name): Product
     {
         return Product::create([

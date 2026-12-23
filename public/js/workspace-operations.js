@@ -321,3 +321,54 @@ document.querySelectorAll('[data-print]').forEach(button => {
     button.hidden = false;
     button.addEventListener('click', () => window.print());
 });
+
+(() => {
+    const search = document.getElementById('product-search');
+    if (!search || !window.BarcodeDetector || !window.createImageBitmap) return;
+    const file = document.createElement('input');
+    file.type = 'file';
+    file.accept = 'image/*';
+    file.setAttribute('capture', 'environment');
+    file.hidden = true;
+    const scan = document.createElement('button');
+    scan.type = 'button';
+    scan.className = 'button button-outline wm-scan';
+    scan.title = 'Leer un código de barras o QR con el SKU';
+    scan.setAttribute('aria-label', scan.title);
+    scan.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M7 7v10m3-10v10m3-10v10m4-10v10" stroke-width="1.8"/></svg>';
+    const message = document.createElement('p');
+    message.className = 'catalog-note';
+    message.hidden = true;
+    message.setAttribute('role', 'status');
+    search.form.append(scan, file);
+    search.form.after(message);
+    scan.addEventListener('click', () => file.click());
+    file.addEventListener('change', async () => {
+        const photo = file.files[0];
+        if (!photo) return;
+        let bitmap;
+        message.hidden = false;
+        message.textContent = 'Leyendo el código en tu dispositivo…';
+        scan.disabled = true;
+        try {
+            if (photo.size > 12000000) throw new Error();
+            bitmap = await createImageBitmap(photo);
+            const results = await new BarcodeDetector().detect(bitmap);
+            const codes = [...new Set(results.map(item => item.rawValue.trim()).filter(code => /^[\p{L}\p{N}_-]{1,64}$/u.test(code)))];
+            if (codes.length !== 1) throw new Error();
+            search.value = codes[0];
+            search.focus();
+            message.textContent = 'Código leído. Pulsa Buscar para consultar el inventario.';
+        } catch {
+            message.textContent = 'Usa una foto de hasta 12 MB con un solo SKU legible o escríbelo en el buscador.';
+        } finally {
+            bitmap?.close();
+            file.value = '';
+            scan.disabled = false;
+        }
+    });
+})();
+
+document.getElementById('sheet')?.addEventListener('input', () => {
+    document.querySelector('[data-preview]')?.remove();
+});

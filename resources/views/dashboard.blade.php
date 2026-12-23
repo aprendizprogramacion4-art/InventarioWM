@@ -111,7 +111,7 @@
     @if ($showProductForm)
         <section id="nuevo-producto" class="panel panel-form panel-create rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
             <h2 class="text-xl font-bold tracking-tight text-wm-text">Nuevo producto</h2>
-            <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Si indicas una cantidad inicial, se registrará una entrada por esas unidades.</p>
+            <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Si indicas una cantidad inicial, se registrará una entrada por esas unidades. <a href="{{ route('products.import') }}">Pegar varios productos desde Excel</a></p>
             <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data" data-draft="{{ hash('sha256', session()->getId()) }}" class="form-grid product-form-grid gap-x-4 gap-y-4">
                 @csrf
 

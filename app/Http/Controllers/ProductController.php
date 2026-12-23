@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductAudit;
 use App\Models\Supplier;
 use App\Models\SupplierDelivery;
+use App\Services\ProductSheet;
 use App\Services\SupplierDeliveryPendingSummary;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -191,41 +192,74 @@ class ProductController extends Controller
         $data['buy_price'] ??= 0;
         $data['sale_price'] ??= 0;
 
-        $sku = DB::transaction(function () use ($data, $request): string {
-            $product = new Product($data);
-
-            if (! $product->save()) {
-                throw new RuntimeException('No se pudo registrar el producto.');
-            }
-
-            $this->savePhoto($product, $request);
-
-            if ($product->stock > 0) {
-                $movement = new InventoryMovement([
-                    'product_id' => $product->id,
-                    'type' => 'entry',
-                    'quantity' => $product->stock,
-                    'stock_before' => 0,
-                    'stock_after' => (int) $product->stock,
-                    'notes' => 'Existencia inicial del producto',
-                    'created_by' => $this->currentActor(),
-                ]);
-
-                if (! $movement->save()) {
-                    throw new RuntimeException('No se pudo registrar la existencia inicial.');
-                }
-            }
-
-            $this->recordProductAudit(
-                $product,
-                'created',
-                $this->buildAuditChanges([], $this->auditSnapshot($product))
-            );
-
-            return (string) $product->sku;
-        });
+        $sku = DB::transaction(fn () => $this->registerProduct($data, $request));
 
         return redirect()->route('dashboard')->with('status', "Producto registrado correctamente. Código: {$sku}.");
+    }
+
+    private function registerProduct(array $data, ?Request $request = null): string
+    {
+        $product = new Product($data);
+
+        if (! $product->save()) {
+            throw new RuntimeException('No se pudo registrar el producto.');
+        }
+
+        if ($request) {
+            $this->savePhoto($product, $request);
+        }
+
+        if ($product->stock > 0) {
+            $movement = new InventoryMovement([
+                'product_id' => $product->id,
+                'type' => 'entry',
+                'quantity' => $product->stock,
+                'stock_before' => 0,
+                'stock_after' => (int) $product->stock,
+                'notes' => 'Existencia inicial del producto',
+                'created_by' => $this->currentActor(),
+            ]);
+
+            if (! $movement->save()) {
+                throw new RuntimeException('No se pudo registrar la existencia inicial.');
+            }
+        }
+
+        $this->recordProductAudit(
+            $product,
+            'created',
+            $this->buildAuditChanges([], $this->auditSnapshot($product))
+        );
+
+        return (string) $product->sku;
+    }
+
+    public function import(Request $request, ProductSheet $sheet): View|RedirectResponse
+    {
+        if ($request->isMethod('get')) {
+            return view('products.import');
+        }
+
+        $request->validate(['sheet' => ['required', 'string', 'max:25000']]);
+        $source = $request->input('sheet');
+        [$rows, $issues] = $sheet->parse($source);
+        $revision = hash('sha256', serialize($rows));
+
+        if ($request->has('approve') && ! $issues) {
+            if ($request->input('approve') !== $revision) {
+                $issues[] = 'La información cambió. Revisa la vista previa de nuevo.';
+            } else {
+                DB::transaction(function () use ($rows): void {
+                    foreach ($rows as $row) {
+                        $this->registerProduct($row);
+                    }
+                });
+
+                return redirect()->route('dashboard')->with('status', 'Productos registrados: '.count($rows).'.');
+            }
+        }
+
+        return view('products.import', compact('source', 'rows', 'issues', 'revision'));
     }
 
     public function show(Request $request, Product $product): View
