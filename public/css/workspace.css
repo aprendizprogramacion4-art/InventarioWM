@@ -51,6 +51,9 @@
 :root[data-theme="dark"] {
     color-scheme: dark;
     --wm-sidebar: #102039;
+    --wm-sidebar-active: #1e4b80;
+    --wm-mark: #82caff;
+    --ui-info-mark: #38bdf8;
     --wm-sidebar-hover: #1c3557;
     --wm-primary: #94bdff;
     --wm-primary-hover: #b3d3ff;
