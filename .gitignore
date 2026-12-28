@@ -28,6 +28,7 @@
 
 # Tests
 /.phpunit.cache/
+/.browsers/
 
 # Editors and OS
 .idea
