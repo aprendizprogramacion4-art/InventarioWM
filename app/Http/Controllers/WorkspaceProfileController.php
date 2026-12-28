@@ -11,6 +11,8 @@ class WorkspaceProfileController extends Controller
     public function __invoke(Request $request, WorkspaceProfile $profile): JsonResponse
     {
         $data = $request->validate([
+            'area' => ['sometimes', 'nullable', 'string', 'max:48'],
+            'days' => ['sometimes', 'integer', 'in:7,30,90'],
             'display_name' => ['present', 'nullable', 'string', 'max:120'],
             'photo' => ['sometimes', 'file', 'max:256', 'mimetypes:image/jpeg', 'dimensions:max_width=256,max_height=256'],
             'remove_photo' => ['sometimes', 'boolean'],
@@ -19,7 +21,7 @@ class WorkspaceProfileController extends Controller
             'photo.*' => 'No se pudo guardar la foto. Elige otra imagen.',
         ]);
 
-        if (! $profile->save($data['display_name'], $request->file('photo'), $request->boolean('remove_photo'))) {
+        if (! $profile->save($data['display_name'], $request->file('photo'), $request->boolean('remove_photo'), $data)) {
             return response()->json(['message' => 'No se pudo guardar el perfil. Inténtalo de nuevo.'], 500);
         }
 

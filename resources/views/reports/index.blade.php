@@ -11,6 +11,19 @@
 <section class="page-heading report-heading">
     <div class="report-intro">
         <h1>Informes de inventario</h1>
+        <button hidden type="button" class="button button-dark wm-pdf" data-pdf="{{ json_encode([
+            'from' => $fromDate, 'to' => $toDate, 'products' => $totalProducts, 'units' => $totalUnits,
+            'cost' => $inventoryCost, 'sales' => $potentialSalesValue, 'low' => $lowStockCount,
+            'entries' => $totalEntries, 'exits' => $totalExits, 'needed' => $replenishmentUnits,
+            'investment' => $replenishmentCost, 'received' => $purchaseReceivedUnits, 'paid' => $purchaseReceivedValue,
+            'date' => now()->format('d/m/Y H:i'),
+        ]) }}">Descargar PDF corporativo</button>
+        <span class="wm-pdf-message" role="status"></span>
+        @if (is_file(public_path('build/manifest.json')) || is_file(public_path('hot')))
+            @push('scripts')
+                @vite('resources/js/report-pdf.js')
+            @endpush
+        @endif
         <a class="wm-center-link" href="{{ route('reports.monthly') }}">Comparar movimientos por mes →</a>
         <p class="muted text-wm-muted">Consulta el valor de tus existencias, las alertas de stock y las salidas del periodo.</p>
     </div>

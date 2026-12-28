@@ -2,6 +2,9 @@
 @section('title', 'Configuración | Inventario WM')
 @section('content')
 <h1>Configuración</h1>
+@unless (app()->environment('inventory-test'))
+    <a class="wm-center-link" href="{{ route('backups.index') }}">Administrar copias de seguridad →</a>
+@endunless
 <section class="panel wm-sheet">
     <h2>Datos de la empresa</h2>
     <p>El nombre identifica el archivo Excel. Los demás datos aparecen en el informe para imprimir.</p>

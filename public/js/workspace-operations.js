@@ -231,7 +231,10 @@
         }
         buttons.forEach(button => button.addEventListener('click', () => load(button)));
         activity.addEventListener('toggle', () => {
-            if (activity.open && !request) load(buttons[0]);
+            if (activity.open && !request) {
+                const days = document.getElementById('profile-days')?.value;
+                load([...buttons].find(button => button.dataset.days === days) || buttons[0]);
+            }
         });
         activity.hidden = false;
     }

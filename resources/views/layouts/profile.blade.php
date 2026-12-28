@@ -12,7 +12,7 @@
     </span>
     <span class="profile-identity">
         <bdi class="profile-name">{{ $profile['name'] }}</bdi>
-        <span class="profile-role">{{ $role }}</span>
+        <span class="profile-role">{{ $role }}<span data-profile-area>{{ $profile['area'] !== '' ? ' · '.$profile['area'] : '' }}</span></span>
     </span>
     <span aria-hidden="true" class="account-chevron">⌄</span>
 </summary>
@@ -46,6 +46,16 @@
         <input id="profile-name" name="display_name" type="text" maxlength="120" autocomplete="name"
                placeholder="{{ $workspaceProfile->defaultName }}" aria-describedby="profile-hint">
         <p id="profile-hint">Tu usuario de acceso sigue siendo <bdi>{{ session('inventory_username') ?: config('inventory.admin_username') }}</bdi>.</p>
+        <label for="profile-area">Área de trabajo (opcional)</label>
+        <input id="profile-area" name="area" type="text" maxlength="48" placeholder="Ej. Bodega principal" value="{{ $profile['area'] }}">
+        @unless ($supplier)
+            <label for="profile-days">Período inicial del gráfico de actividad</label>
+            <select class="wm-control" id="profile-days" name="days">
+                @foreach ([7, 30, 90] as $days)
+                    <option value="{{ $days }}" @selected($profile['days'] === $days)>{{ $days }} días</option>
+                @endforeach
+            </select>
+        @endunless
         <p class="profile-error" role="alert" hidden></p>
         <div class="profile-buttons">
             <button type="button" class="button quiet" data-cancel-profile>Cancelar</button>

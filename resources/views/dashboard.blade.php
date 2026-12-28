@@ -71,6 +71,24 @@
     </div>
 </dl>
 
+<details class="panel wm-activity wm-scan-tools" @if ($errors->has('code')) open @endif>
+    <summary><x-wm.icon name="search" /> Escanear producto @if ($canManageCatalog) · Margen estimado @endif</summary>
+<section class="wm-tools">
+    <form method="GET" action="{{ route('products.scan') }}">
+        <label for="wm-code">Lector de barras o QR</label>
+        <div><input class="wm-control" id="wm-code" type="text" name="code" maxlength="100" required autocomplete="off" placeholder="Escanea o escribe el SKU">
+        <button type="submit" class="button button-dark">Abrir ficha</button></div>
+        <small>Selecciona el campo y escanea. Pulsa Enter si el lector no lo hace.</small>
+    </form>
+    @if ($canManageCatalog)
+        <div>
+            <strong>Margen bruto potencial</strong>
+            <p>$ {{ number_format($potentialValue - $inventoryValue, 2, ',', '.') }} COP · {{ $potentialValue > 0 ? number_format(100 * ($potentialValue - $inventoryValue) / $potentialValue, 1, ',', '.').' %' : 'Sin base porcentual' }}</p>
+            <small>Si se vendiera todo al precio actual, antes de gastos e impuestos. Incluye productos con precios en cero.</small>
+        </div>
+    @endif
+</section>
+</details>
 <a class="wm-center-link" href="{{ route('workspace.notifications') }}">Revisar riesgo de agotamiento en los próximos 7 días →</a>
 <details class="wm-activity panel" data-activity="{{ route('workspace.activity') }}" hidden>
     <summary><x-wm.icon name="chart-column" /> Actividad del inventario</summary>

@@ -16,6 +16,7 @@
                 @foreach ($labels as $key => $label)
                     <option value="{{ $key }}" @selected($action === $key)>{{ $label }}</option>
                 @endforeach
+                <option value="failed" @selected($action === 'failed')>Intentos fallidos</option>
                 <option value="login" @selected($action === 'login')>Inicios de sesión</option>
             </select>
         </x-wm.field>
@@ -25,12 +26,19 @@
         <button class="button button-dark" type="submit">Consultar</button>
         <a href="{{ route('users.activity') }}">Limpiar</a>
     </form>
+    @if ($action === 'failed')
+        <p class="muted">Intentos rechazados por el inicio de sesión. Las cuentas desconocidas y los intentos ya limitados se muestran sin nombre.</p>
+    @else
     <p class="muted">{{ $action === 'login' ? 'Accesos correctos de administradores, empleados y proveedores. Un acceso no indica que la sesión siga abierta.' : 'Cambios administrativos registrados desde la instalación del historial.' }}</p>
+    @endif
     <ol>
         @forelse ($events as $event)
             <li>
                 <time datetime="{{ str_replace(' ', 'T', $event->created_at) }}">{{ \Illuminate\Support\Carbon::parse($event->created_at)->format('d/m/Y H:i:s') }}</time>
-                @if ($action === 'login')
+                @if ($action === 'failed')
+                    <strong>{{ ['invalid' => 'Credenciales incorrectas', 'disabled' => 'Cuenta deshabilitada', 'limited' => 'Límite de intentos'][$event->reason] ?? 'Acceso denegado' }}</strong>
+                    <span>{{ $event->username ?? 'Sin identificar' }}</span>
+                @elseif ($action === 'login')
                     <strong>Inicio de sesión</strong>
                     <span>{{ $event->username }} · {{ ['admin' => 'Administrador', 'employee' => 'Empleado', 'supplier' => 'Proveedor'][$event->role] ?? 'Cuenta' }}</span>
                 @else
