@@ -111,8 +111,10 @@
                                     <div><dt>Precio de venta</dt><dd>{{ $price }}</dd></div>
                                 </dl>
                                 <div class="catalog-actions">
+                                    @if ($canMove)
                                     <button type="button" hidden data-movement-product="{{ $product->id }}" data-stock="{{ $product->stock }}"
                                         data-label="{{ $product->name }} · {{ $product->sku ?: 'Sin código' }} · {{ $product->stock }} disponibles">Registrar movimiento</button>
+                                    @endif
                                     <a href="{{ route('movements.index', ['product_id' => $product->id]) }}">Ver historial</a>
                                     @if ($canManageCatalog)
                                         <a href="{{ route('products.edit', ['product' => $product] + $catalogFilters) }}" aria-label="Editar {{ $product->name }}">Editar</a>

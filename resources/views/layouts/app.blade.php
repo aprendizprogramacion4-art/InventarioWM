@@ -74,6 +74,7 @@
                         <p>{{ $label }}</p>
                         <ul>
                             @foreach ($links as [$name, $route, $patterns, $icon])
+                                @continue(! \App\Services\EmployeeModules::allows($route))
                                 <li>
                                     <a class="workspace-nav-link" href="{{ route($route) }}" title="{{ $name }}" @if (request()->routeIs(...$patterns)) aria-current="page" @endif>
                                         <x-wm.icon :name="$icon" /><span>{{ $name }}</span>
@@ -102,6 +103,7 @@
                     </summary>
                     <div class="wm-inbox">
                         <strong>Notificaciones</strong>
+                        <a class="wm-center-link" href="{{ route('workspace.notifications') }}">Centro de notificaciones y reposición →</a>
                         <div data-list-alerts role="status">Consultando pendientes…</div>
                         <button type="button" class="button button-outline" data-read hidden>Marcar como leídas</button>
                         <details>
@@ -138,6 +140,9 @@
     </main>
 
     @if ($signedIn)
+        <script src="{{ asset('js/session-idle.js') }}?v={{ hash_file('crc32b', public_path('js/session-idle.js')) }}"
+            data-status="{{ route('session.remaining') }}" data-login="{{ route('login') }}"
+            data-seconds="{{ max(1, (int) config('inventory.idle_minutes', 30)) * 60 }}" defer></script>
         <script src="{{ asset('js/workspace-navigation.js') }}?v={{ hash_file('crc32b', public_path('js/workspace-navigation.js')) }}" defer></script>
         <script src="{{ asset('js/workspace-profile.js') }}?v={{ hash_file('crc32b', public_path('js/workspace-profile.js')) }}" defer></script>
         <script src="{{ asset('js/product-autocomplete.js') }}?v=2" defer></script>

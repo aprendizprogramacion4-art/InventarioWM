@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Services\EmployeeModules;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,7 +23,7 @@ class EnsureAdminAuthenticated
         if (in_array($role, ['employee', 'supplier'], true)) {
             $userId = $request->session()->get('inventory_user_id');
             $account = $userId === null ? null : User::query()
-                ->select(['id', 'name', 'created_at', 'role', 'supplier_id', 'is_active', 'auth_version'])
+                ->select(['id', 'name', 'created_at', 'role', 'supplier_id', 'is_active', 'auth_version', ...array_keys(EmployeeModules::LABELS)])
                 ->whereKey($userId)
                 ->where('role', $role)
                 ->first();
@@ -54,7 +55,7 @@ class EnsureAdminAuthenticated
         }
 
         // Supplier accounts are confined to their own portal routes.
-        if ($role === 'supplier' && ! $request->routeIs('supplier.*')) {
+        if ($role === 'supplier' && ! $request->routeIs('supplier.*', 'session.remaining')) {
             return redirect()->route('supplier.dashboard');
         }
 
@@ -68,6 +69,22 @@ class EnsureAdminAuthenticated
             $request->session()->regenerateToken();
 
             return redirect()->route('login');
+        }
+
+        $now = now()->timestamp;
+        $last = (int) $request->session()->get('inventory_last_activity', $now);
+        $timeout = max(1, (int) config('inventory.idle_minutes', 30)) * 60;
+        if ($now - $last >= $timeout) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->withErrors(['username' => 'Tu sesión se cerró por inactividad. Vuelve a ingresar.']);
+        }
+
+        abort_unless(EmployeeModules::allows((string) $request->route()->getName()), 403);
+        $request->attributes->set('idle_remaining', $timeout - ($now - $last));
+        if (! $request->routeIs('workspace.alerts', 'session.remaining') || ! $request->session()->has('inventory_last_activity')) {
+            $request->session()->put('inventory_last_activity', $now);
         }
 
         return $next($request);

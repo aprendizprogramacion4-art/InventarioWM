@@ -353,6 +353,27 @@ class WorkspaceNavigationTest extends TestCase
         $this->assertLayoutInChrome($chrome, $html, $scripts);
     }
 
+    public function test_replenishment_and_monthly_reports_fit_mobile_and_desktop(): void
+    {
+        $chrome = $this->chromeBinary();
+        $this->workspace();
+        Product::query()->update(['name' => str_repeat('W', 145)]);
+        $scripts = <<<'HTML'
+        <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const panel = document.querySelector('.wm-insights');
+            document.body.dataset.navigation = 'ancho del panel';
+            if (panel.scrollWidth > panel.clientWidth + 1 || panel.getBoundingClientRect().right > innerWidth + 1) return;
+            document.body.dataset.navigation = innerWidth > 900 ? 'escritorio' : 'móvil';
+        });
+        </script>
+        HTML;
+        foreach (['workspace.notifications', 'reports.monthly'] as $route) {
+            $html = $this->get(route($route))->assertOk()->getContent();
+            $this->assertLayoutInChrome($chrome, $this->offlineLayout($html), $scripts);
+        }
+    }
+
     private function assertLayoutInChrome(string $chrome, string $html, string $scripts): void
     {
         $file = sys_get_temp_dir().'/wm-'.bin2hex(random_bytes(12)).'.html';

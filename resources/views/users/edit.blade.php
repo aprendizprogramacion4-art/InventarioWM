@@ -41,6 +41,7 @@
                 <input class="wm-control" id="edit-user-password-confirmation" type="password" name="password_confirmation" minlength="8" maxlength="255" autocomplete="new-password" @if ($errors->has('password_confirmation')) aria-invalid="true" aria-describedby="edit-user-password-confirmation-error" @endif>
             </x-wm.field>
 
+            @include('users.modules', ['employee' => $user])
             <button class="button button-dark wm-action" type="submit">Guardar cambios</button>
         </form>
     </section>

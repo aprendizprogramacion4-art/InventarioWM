@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Cache\RateLimiter;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -88,6 +89,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $request->session()->put([
             'inventory_authenticated' => true,
+            'inventory_last_activity' => now()->timestamp,
             'inventory_role' => $configuredAdmin ? 'admin' : $user->role,
             'inventory_username' => $configuredAdmin ? (string) config('inventory.admin_username') : $user->username,
             'inventory_user_id' => $configuredAdmin ? null : $user->id,
@@ -102,6 +104,12 @@ class AuthController extends Controller
         }
 
         return redirect()->intended(route($configuredAdmin || $user->role !== 'supplier' ? 'dashboard' : 'supplier.dashboard'));
+    }
+
+    public function remaining(Request $request): JsonResponse
+    {
+        return response()->json(['seconds' => $request->attributes->get('idle_remaining')])
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function destroy(Request $request): RedirectResponse

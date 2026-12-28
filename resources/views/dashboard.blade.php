@@ -4,7 +4,8 @@
 @php
     $needsCategory = $canManageCatalog && $categories->isEmpty();
     $showProductForm = $canManageCatalog && ! $needsCategory;
-    $showMovementForm = $totalProducts > 0 || $errors->has('product_id');
+    $canMove = \App\Services\EmployeeModules::allows('movements.store');
+    $showMovementForm = $canMove && ($totalProducts > 0 || $errors->has('product_id'));
 @endphp
 
 <section class="inventory-intro" aria-labelledby="inventory-title">
@@ -17,7 +18,7 @@
                 <x-wm.icon name="plus" /> Nuevo producto
             </a>
         @endif
-        @if ($totalProducts > 0)
+        @if ($canMove && $totalProducts > 0)
             <a class="button button-dark" href="#registrar-movimiento">
                 <x-wm.icon name="arrow-left-right" /> Registrar movimiento
             </a>
@@ -70,6 +71,7 @@
     </div>
 </dl>
 
+<a class="wm-center-link" href="{{ route('workspace.notifications') }}">Revisar riesgo de agotamiento en los próximos 7 días →</a>
 <details class="wm-activity panel" data-activity="{{ route('workspace.activity') }}" hidden>
     <summary><x-wm.icon name="chart-column" /> Actividad del inventario</summary>
     <div class="wm-period" role="group" aria-label="Período de actividad">
@@ -96,12 +98,14 @@
         @else
             <a href="#productos">Consulta los productos <span>Busca por nombre o por código para comprobar las existencias.</span></a>
         @endif
-        @if ($totalProducts > 0)
+        @if ($canMove && $totalProducts > 0)
             <a href="#registrar-movimiento">Registra entradas y salidas <span>Anota cada recepción, consumo, traslado o venta.</span></a>
-        @else
+        @elseif ($canMove)
             <a href="#productos">Registra entradas y salidas <span>Esta opción se habilita cuando hay productos en el catálogo.</span></a>
         @endif
+        @if (\App\Services\EmployeeModules::allows('stock-count.index'))
         <a href="{{ route('stock-count.index') }}">Verificar existencias <span>Compara el conteo físico con las cantidades del sistema.</span></a>
+        @endif
     </div>
 </details>
 
