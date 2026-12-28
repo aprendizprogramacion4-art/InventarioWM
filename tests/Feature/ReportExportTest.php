@@ -77,7 +77,7 @@ class ReportExportTest extends TestCase
 
             try {
                 file_put_contents($temporaryFile, $content);
-                $archive = new \ZipArchive();
+                $archive = new \ZipArchive;
 
                 $this->assertSame(true, $archive->open($temporaryFile));
                 $worksheet = $archive->getFromName('xl/worksheets/sheet1.xml');
