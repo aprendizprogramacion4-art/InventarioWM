@@ -164,3 +164,93 @@ body.app-shell .inventory-search .wm-scan { min-width: 2.75rem; min-height: 2.75
 @media (max-width: 520px) {
     .receipt-tools .button { flex: 1 1 100%; min-height: 2.75rem; }
 }
+
+/* Feedback shared by the login and authenticated forms. */
+[data-error-summary] { overflow-wrap: anywhere; scroll-margin-top: 6rem; }
+[data-error-summary]:focus { outline: 2px solid var(--ui-danger); outline-offset: 3px; }
+[data-error-summary] a, .employee-filters a, .employee-pages a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+.wm-progress-message:not(:empty) {
+    position: fixed;
+    z-index: 60;
+    inset: auto 1rem max(1rem, env(safe-area-inset-bottom)) auto;
+    max-width: calc(100vw - 2rem);
+    padding: .8rem 1rem;
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    border: 1px solid var(--ui-border);
+    border-inline-start: .3rem solid var(--ui-accent);
+    border-radius: .8rem;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+    pointer-events: none;
+}
+body :is(input, select, textarea)[aria-invalid="true"] { scroll-margin-block: 7rem; }
+.employee-editor { max-width: 42rem; }
+.employee-workspace { display: grid; gap: 1.25rem; align-items: start; grid-template-columns: minmax(0, 1fr); }
+.employee-workspace > * { min-width: 0; }
+.employee-heading, .employee-pages { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; }
+.employee-heading h2 { margin: 0; scroll-margin-top: 6rem; }
+.employee-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, .55fr) auto; gap: .75rem; align-items: end; margin-block: 1rem; }
+.employee-filters a { grid-column: 1 / -1; justify-self: start; }
+.employee-filters :is(button, input, select), .employee-pages a { min-height: 2.75rem; }
+.employee-pages { justify-content: flex-end; margin-top: .75rem; font-size: .9rem; }
+.employee-pages a { display: inline-flex; align-items: center; }
+.employee-empty { padding: 1rem; background: var(--ui-surface-soft); border-radius: .6rem; }
+.employee-directory { container-type: inline-size; }
+body.app-shell .employee-directory .table-scroll td { white-space: normal; overflow-wrap: anywhere; }
+.employee-directory :is(a,button,input,select):focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 2px;
+}
+@media (min-width: 1200px) {
+    .employee-workspace { grid-template-columns: minmax(18rem, 1fr) minmax(0, 2fr); }
+}
+@container (max-width: 39rem) {
+    body.app-shell .employee-directory .table-scroll { border: 0; overflow: visible; }
+    body.app-shell .employee-directory .table-scroll :is(table, tbody, tr) {
+        display: block;
+        min-width: 0;
+        width: 100%;
+    }
+    .employee-directory thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .employee-directory tbody tr { border: 1px solid var(--ui-border); border-radius: .75rem; padding: .75rem; box-sizing: border-box; }
+    .employee-directory tbody tr + tr { margin-top: .75rem; }
+    body.app-shell .employee-directory .table-scroll td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: .6rem;
+        padding: .4rem 0;
+        border: 0;
+        text-align: end;
+    }
+    .employee-directory td[data-label]::before { content: attr(data-label); color: var(--ui-muted); flex-shrink: 0; }
+    body.app-shell .employee-directory .table-scroll td.actions {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        border-top: 1px solid var(--ui-border);
+        margin-top: .35rem;
+    }
+    body.app-shell .employee-directory .actions > * { margin: 0; }
+    body.app-shell .employee-directory .actions :is(a,button) { min-height: 44px; display: inline-flex; align-items: center; }
+}
+@container (max-width: 28rem) {
+    .employee-filters { grid-template-columns: minmax(0, 1fr); }
+    .employee-pages { justify-content: center; }
+}
+main .table-scroll[tabindex="0"]:focus-visible { outline: 2px solid var(--wm-focus); outline-offset: 2px; }
+main .wm-field { min-width: 0; align-content: start; }
+main .wm-field :is(.field-label, .field-hint, .field-error) { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+    body:is(.app-shell, .auth-shell) main :is(.employee-filters, .filter-panel, .public-form) .wm-control {
+        max-width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        font-size: 1rem;
+    }
+    main .filter-panel .filter-actions { flex-wrap: wrap; gap: .65rem; }
+    main .filter-panel .filter-actions .button { min-height: 44px; }
+}

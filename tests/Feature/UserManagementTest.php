@@ -140,6 +140,7 @@ class UserManagementTest extends TestCase
 
         $this->withSession(['admin_authenticated' => true])
             ->put(route('users.update', $employee), [
+                'record_version' => $employee->auth_version,
                 'name' => 'Empleado actualizado',
                 'username' => 'employee.new',
                 'password' => 'new-password-2026',
@@ -175,6 +176,7 @@ class UserManagementTest extends TestCase
 
         $this->withSession(['admin_authenticated' => true])
             ->put(route('users.update', $employee), [
+                'record_version' => $employee->auth_version,
                 'name' => 'Nombre corregido',
                 'username' => 'employee.profile',
                 'password' => '',
@@ -208,6 +210,7 @@ class UserManagementTest extends TestCase
 
         $this->withSession(['admin_authenticated' => true])
             ->put(route('users.update', $employee), [
+                'record_version' => $employee->auth_version,
                 'name' => 'Empleado A',
                 'username' => 'employee.b',
             ])
@@ -230,6 +233,7 @@ class UserManagementTest extends TestCase
 
         $this->withSession(['admin_authenticated' => true])
             ->put(route('users.update', $employee), [
+                'record_version' => $employee->auth_version,
                 'name' => 'Empleado',
                 'username' => 'admin',
             ])
@@ -251,6 +255,7 @@ class UserManagementTest extends TestCase
 
         $this->withSession(['admin_authenticated' => true])
             ->put(route('users.update', $employee), [
+                'record_version' => $employee->auth_version,
                 'name' => 'Empleado',
                 'username' => 'employee.password-check',
                 'password' => 'short',
@@ -273,6 +278,7 @@ class UserManagementTest extends TestCase
 
         $this->withSession(['admin_authenticated' => true])
             ->put(route('users.update', $employee), [
+                'record_version' => $employee->auth_version,
                 'name' => 'Empleado actualizado',
                 'username' => 'employee.session',
             ])
@@ -342,10 +348,12 @@ class UserManagementTest extends TestCase
 
         $this->assertDatabaseMissing('workspace_accesses', ['username' => 'inactive.employee']);
 
-        $this->get(route('login'))
+        $page = $this->get(route('login'))
             ->assertSee('Usuario deshabilitado.')
             ->assertDontSee('Revisa los datos de acceso.')
             ->assertDontSee('Usuario o contraseña incorrectos.');
+
+        $this->assertSame(1, substr_count($page->getContent(), 'Usuario deshabilitado.'));
 
         $this->post(route('login.store'), [
             'username' => 'inactive.employee',
@@ -401,7 +409,7 @@ class UserManagementTest extends TestCase
         ]);
 
         $this->withSession(['admin_authenticated' => true])
-            ->patch(route('users.status', $employee))
+            ->patch(route('users.status', $employee), ['record_version' => 1])
             ->assertRedirect(route('users.index'));
 
         $this->assertDatabaseHas('users', [
@@ -411,7 +419,7 @@ class UserManagementTest extends TestCase
         ]);
 
         $this->withSession(['admin_authenticated' => true])
-            ->patch(route('users.status', $employee))
+            ->patch(route('users.status', $employee), ['record_version' => 2])
             ->assertRedirect(route('users.index'));
 
         $this->assertDatabaseHas('users', [
@@ -444,6 +452,78 @@ class UserManagementTest extends TestCase
         $this->get(route('dashboard'))
             ->assertRedirect(route('login'))
             ->assertSessionMissing('inventory_authenticated')
-            ->assertSessionHasErrors('username');
+            ->assertSessionHasErrors(['username' => 'Usuario deshabilitado.']);
+    }
+
+    public function test_directory_filters_literal_usernames_and_keeps_stable_pages(): void
+    {
+        $this->withSession(['admin_authenticated' => true]);
+        $password = Hash::make('employee-password');
+        foreach (range(1, 18) as $number) {
+            User::create([
+                'name' => 'Operador',
+                'username' => $number === 18 ? 'teamX18' : 'team_'.$number,
+                'role' => 'employee',
+                'password' => $password,
+                'is_active' => $number !== 17,
+            ]);
+        }
+
+        $filters = ['q' => 'team_', 'state' => 'active'];
+        $first = $this->get(route('users.index', $filters))->assertOk()
+            ->assertSee('16 resultados')->assertSee('Página 1 de 2')
+            ->assertDontSee('team_16')->assertDontSee('teamX18')
+            ->assertSee('name="record_version"', false);
+        $users = $first->viewData('users');
+        $this->assertCount(15, $users);
+        $this->assertArrayNotHasKey('password', $users->first()->getAttributes());
+
+        $this->get($users->nextPageUrl())->assertOk()
+            ->assertSee('team_16')->assertDontSee('team_17')->assertDontSee('teamX18');
+        $this->get(route('users.index', ['q' => 'Operador', 'state' => 'inactive']))
+            ->assertOk()->assertSee('team_17')->assertDontSee('team_16');
+        $this->get(route('users.index', ['q' => '%']))->assertOk()->assertSee('No hay coincidencias');
+        $this->get(route('users.index', ['page' => 7]))->assertRedirect(route('users.index', ['page' => 2]));
+    }
+
+    public function test_directory_rejects_malformed_filters_and_non_string_login(): void
+    {
+        $this->postJson(route('login.store'), ['username' => ['invalid'], 'password' => 'secret'])
+            ->assertUnprocessable()->assertJsonValidationErrors('username');
+
+        $this->withSession(['admin_authenticated' => true])
+            ->getJson(route('users.index', ['q' => ['bad'], 'state' => 'all', 'page' => 0]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['q', 'state', 'page']);
+    }
+
+    public function test_duplicate_status_change_and_stale_edit_or_delete_are_rejected(): void
+    {
+        $user = User::create([
+            'name' => 'Cuenta original',
+            'username' => 'original',
+            'password' => 'employee-password',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+        $this->withSession(['admin_authenticated' => true]);
+        $version = ['record_version' => 1];
+        $this->patch(route('users.status', $user))->assertSessionHasErrors('record_version');
+        $this->patch(route('users.status', $user), $version)->assertRedirect(route('users.index'));
+        $this->patch(route('users.status', $user), $version)->assertSessionHasErrors('user');
+        $this->put(route('users.update', $user), $version + [
+            'name' => 'Nombre obsoleto',
+            'username' => 'original',
+        ])->assertSessionHasErrors('user');
+        $this->delete(route('users.destroy', $user), $version)->assertSessionHasErrors('user');
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'name' => 'Cuenta original',
+            'is_active' => false,
+            'auth_version' => 2,
+        ]);
+
+        $this->delete(route('users.destroy', $user), ['record_version' => 2])
+            ->assertRedirect(route('users.index'));
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
     }
 }
