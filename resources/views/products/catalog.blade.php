@@ -1,5 +1,5 @@
 @php
-    $filters = ['' => 'Todos', 'low' => 'Por reponer', 'empty' => 'Agotados', 'available' => 'Disponibles'];
+    $filters = ['' => 'Todos', 'low' => 'Por reponer', 'empty' => 'Agotados', 'warning' => 'Stock bajo', 'available' => 'Disponibles'];
     $searchQuery = $search === '' ? [] : ['search' => $search];
 @endphp
 
@@ -13,9 +13,9 @@
             @if ($availability !== '')
                 <input type="hidden" name="availability" value="{{ $availability }}">
             @endif
-            <label class="sr-only" for="product-search">Nombre, código, categoría o proveedor</label>
+            <label class="sr-only" for="product-search">Nombre, código, categoría o proveedor, o ubicación</label>
             <div class="catalog-search-field">
-                <input class="wm-control" id="product-search" name="search" type="search" value="{{ $search }}" placeholder="Producto, SKU, categoría o proveedor" maxlength="150">
+                <input class="wm-control" id="product-search" name="search" type="search" value="{{ $search }}" placeholder="Producto, SKU, categoría, proveedor o ubicación" maxlength="150">
                 <button type="submit" aria-label="Buscar"><x-wm.icon name="search" /></button>
             </div>
             @if ($search !== '')
@@ -32,7 +32,9 @@
             <button type="button" class="catalog-density" role="switch" aria-checked="false" hidden>Vista compacta</button>
         @endif
     </div>
-    @if ($availability === 'low')
+    @if ($availability === 'warning')
+        <p class="catalog-note">Productos con existencias positivas en el mínimo o por debajo.</p>
+    @elseif ($availability === 'low')
         <p class="catalog-note">Incluye los productos agotados y los que están en el mínimo o por debajo.</p>
     @endif
 
@@ -80,12 +82,15 @@
                         <tr>
                             <th scope="row">
                                 <strong><a href="{{ route('products.show', ['product' => $product] + $catalogFilters) }}">{{ $product->name }}</a></strong>
-                                <small>{{ $product->sku ?: 'Sin código' }}</small>
+                                <small>{{ $product->sku ?: 'Sin código' }}@if ($product->location) · {{ $product->location }}@endif</small>
                             </th>
                             <td class="catalog-source">{{ $product->category }}<small>{{ $supplierName }}</small></td>
                             <td class="catalog-number">
                                 <strong>{{ number_format($product->stock, 0, ',', '.') }}</strong>
                                 <small>Mín. {{ number_format($product->minimum_stock, 0, ',', '.') }}</small>
+                                @if ($product->stock < $product->minimum_stock)
+                                    <small class="wm-deficit">{{ $product->minimum_stock - $product->stock === 1 ? 'Falta' : 'Faltan' }} {{ number_format($product->minimum_stock - $product->stock, 0, ',', '.') }} para el mínimo</small>
+                                @endif
                                 <span class="catalog-mobile-state badge {{ $badge }}">{{ $status }}</span>
                             </td>
                             <td class="catalog-state"><span class="badge {{ $badge }}">{{ $status }}</span></td>

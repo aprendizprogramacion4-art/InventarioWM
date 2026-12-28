@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductAudit;
 use App\Models\Supplier;
 use App\Models\SupplierDelivery;
+use App\Services\InventoryCatalog;
 use App\Services\ProductSheet;
 use App\Services\SupplierDeliveryPendingSummary;
 use App\Services\WorkspaceAlerts;
@@ -30,7 +31,7 @@ class ProductController extends Controller
         ]);
 
         $term = $data['q'];
-        $prefix = $this->literalPattern($term).'%';
+        $prefix = InventoryCatalog::literalPattern($term).'%';
 
         $products = Product::query()
             ->where(function ($query) use ($prefix) {
@@ -46,16 +47,11 @@ class ProductController extends Controller
         return response()->json(['data' => $products]);
     }
 
-    private function literalPattern(string $term): string
-    {
-        return strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']);
-    }
-
     private function catalogFilters(Request $request): array
     {
         $filters = validator($request->query(), [
             'search' => ['nullable', 'string', 'max:150'],
-            'availability' => ['nullable', 'string', 'in:low,empty,available'],
+            'availability' => ['nullable', 'string', 'in:low,warning,empty,available'],
             'page' => ['nullable', 'integer', 'min:1', 'max:100000000'],
         ], [
             'search.string' => 'Escribe un nombre, código, categoría o proveedor.',
@@ -67,30 +63,13 @@ class ProductController extends Controller
         return array_filter($filters, fn ($value) => $value !== null && $value !== '');
     }
 
-    public function index(Request $request): View|RedirectResponse
+    public function index(Request $request, InventoryCatalog $catalog): View|RedirectResponse
     {
         $filters = $this->catalogFilters($request);
         $search = trim($filters['search'] ?? '');
         $availability = $filters['availability'] ?? '';
-        $products = Product::query()
-            ->with('supplier:id,name')
-            ->when($availability === 'low', fn ($query) => $query->whereColumn('stock', '<=', 'minimum_stock'))
-            ->when($availability === 'empty', fn ($query) => $query->where('stock', 0))
-            ->when($availability === 'available', fn ($query) => $query->whereColumn('stock', '>', 'minimum_stock'))
-            ->when($search !== '', function ($query) use ($search) {
-                $pattern = '%'.$this->literalPattern($search).'%';
-                $query->where(function ($query) use ($pattern) {
-                    $query->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])
-                        ->orWhereRaw("sku LIKE ? ESCAPE '!'", [$pattern])
-                        ->orWhereRaw("category LIKE ? ESCAPE '!'", [$pattern])
-                        ->orWhereHas('supplier', fn ($supplierQuery) => $supplierQuery->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]));
-                })->orderByRaw('CASE WHEN sku = ? THEN 0 ELSE 1 END', [Str::upper($search)]);
-            })
-            ->orderBy('name')
-            ->orderBy('id')
-            ->paginate(12)
-            ->appends($filters)
-            ->fragment('productos');
+        $inventorySummary = $catalog->summary();
+        $products = $catalog->page($filters, $inventorySummary);
 
         // An edit or deletion may remove the last match on this page.
         if ($products->currentPage() > $products->lastPage()) {
@@ -99,17 +78,6 @@ class ProductController extends Controller
 
             return redirect()->route('dashboard', $filters);
         }
-
-        // Keep the full catalog summary independent of filters and pagination.
-        $inventorySummary = Product::query()
-            ->selectRaw(
-                'COUNT(*) AS total_products,
-                COALESCE(SUM(stock), 0) AS total_units,
-                COALESCE(SUM(CASE WHEN stock <= minimum_stock THEN 1 ELSE 0 END), 0) AS low_stock_count,
-                COALESCE(SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END), 0) AS empty_stock_count,
-                COALESCE(SUM(stock * buy_price), 0) AS inventory_value'
-            )
-            ->first();
 
         // Restore only the previously selected product after a validation error.
         // The movement form no longer loads the entire catalog into the dashboard HTML.
@@ -178,29 +146,55 @@ class ProductController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    private function productData(Request $request, ?Product $product = null): array
     {
+        $sku = $request->input('sku');
+        $name = $request->input('name');
         $request->merge([
-            'sku' => Str::upper(trim((string) $request->input('sku'))),
-            'name' => trim((string) $request->input('name')),
+            'sku' => is_string($sku) ? Str::upper(trim($sku)) : null,
+            'name' => is_string($name) ? trim($name) : null,
         ]);
 
-        $data = $request->validate([
-            'sku' => ['required', 'alpha_dash', 'max:64', 'unique:products,sku'],
+        $unique = Rule::unique('products', 'sku');
+        if ($product !== null) {
+            $unique->ignore($product->id);
+        }
+
+        $rules = [
+            'sku' => ['required', 'string', 'alpha_dash', 'max:64', $unique],
             'name' => ['required', 'string', 'max:150'],
-            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'category_id' => ['required', 'integer', 'min:1'],
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
             'location' => ['nullable', 'string', 'max:100'],
             'unit_label' => ['nullable', 'string', 'in:Unidad,Caja,Paquete,Par,Metro,Kilo,Litro'],
             'photo' => ['nullable', 'file', 'max:512', 'mimetypes:image/jpeg,image/png,image/webp', 'dimensions:max_width=1600,max_height=1600'],
             'remove_photo' => ['sometimes', 'boolean'],
-            'stock' => ['required', 'integer', 'min:0', 'max:1000000'],
             'minimum_stock' => ['required', 'integer', 'min:0', 'max:1000000'],
             'buy_price' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
             'sale_price' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
+        ];
+        if ($product === null) {
+            $rules['stock'] = ['required', 'integer', 'min:0', 'max:1000000'];
+        }
+
+        $data = $request->validate($rules, [
+            'sku.unique' => 'Ya existe un producto con este SKU. Revisa el catálogo.',
+            'sku.alpha_dash' => 'Usa letras, números, guiones o guiones bajos en el SKU.',
+            'minimum_stock.min' => 'El mínimo no puede ser negativo.',
         ]);
         unset($data['photo'], $data['remove_photo']);
-        $data['category'] = Category::findOrFail($data['category_id'])->name;
+        $category = Category::query()->whereKey($data['category_id'])->value('name');
+        if ($category === null) {
+            throw ValidationException::withMessages(['category_id' => 'La categoría ya no está disponible. Selecciona otra.']);
+        }
+        $data['category'] = $category;
+
+        return $data;
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->productData($request);
         $data['buy_price'] ??= 0;
         $data['sale_price'] ??= 0;
 
@@ -328,26 +322,7 @@ class ProductController extends Controller
     public function update(Request $request, Product $product): RedirectResponse
     {
         $filters = $this->catalogFilters($request);
-        $request->merge([
-            'sku' => Str::upper(trim((string) $request->input('sku'))),
-            'name' => trim((string) $request->input('name')),
-        ]);
-
-        $data = $request->validate([
-            'sku' => ['required', 'alpha_dash', 'max:64', Rule::unique('products', 'sku')->ignore($product->id)],
-            'name' => ['required', 'string', 'max:150'],
-            'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
-            'location' => ['nullable', 'string', 'max:100'],
-            'unit_label' => ['nullable', 'string', 'in:Unidad,Caja,Paquete,Par,Metro,Kilo,Litro'],
-            'photo' => ['nullable', 'file', 'max:512', 'mimetypes:image/jpeg,image/png,image/webp', 'dimensions:max_width=1600,max_height=1600'],
-            'remove_photo' => ['sometimes', 'boolean'],
-            'minimum_stock' => ['required', 'integer', 'min:0', 'max:1000000'],
-            'buy_price' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
-            'sale_price' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
-        ]);
-        unset($data['photo'], $data['remove_photo']);
-        $data['category'] = Category::findOrFail($data['category_id'])->name;
+        $data = $this->productData($request, $product);
 
         foreach (['buy_price', 'sale_price'] as $price) {
             if (array_key_exists($price, $data)) {

@@ -8,7 +8,7 @@
 @endphp
 
 <section class="inventory-intro" aria-labelledby="inventory-title">
-    <h1 id="inventory-title">Inventario</h1>
+    <div><p class="eyebrow">Resumen de existencias</p><h1 id="inventory-title">Inventario</h1></div>
     <div class="inventory-intro-actions">
         @if ($needsCategory)
             <a class="button button-dark" href="{{ route('categories.index') }}">Crear primera categoría</a>
@@ -27,15 +27,15 @@
 
 <dl class="inventory-metrics" aria-label="Resumen de todo el inventario">
     <div class="inventory-metric">
-        <dt>Productos en catálogo</dt>
+        <dt><x-wm.icon name="package" /> Productos en catálogo</dt>
         <dd>{{ number_format($totalProducts, 0, ',', '.') }}</dd>
     </div>
     <div class="inventory-metric">
-        <dt>Unidades disponibles</dt>
+        <dt><x-wm.icon name="arrow-left-right" /> Unidades disponibles</dt>
         <dd>{{ number_format($totalUnits, 0, ',', '.') }}</dd>
     </div>
     <div class="inventory-metric">
-        <dt>Valor al costo (COP)</dt>
+        <dt><x-wm.icon name="chart-column" /> Valor al costo (COP)</dt>
         <dd>$ {{ number_format($inventoryValue, 2, ',', '.') }}</dd>
     </div>
     <div class="stock-overview">
@@ -49,9 +49,9 @@
             @php
                 // El filtro de reposición ya incluye los agotados. La barra los separa.
                 $stockGroups = [
-                    ['good', $totalProducts - $lowStockCount, 'Disponible', 'Disponibles'],
-                    ['warning', $lowStockCount - $emptyStockCount, 'Stock bajo', 'Stock bajo'],
-                    ['danger', $emptyStockCount, 'Agotado', 'Agotados'],
+                    ['good', $totalProducts - $lowStockCount, 'Disponible', 'Disponibles', 'available'],
+                    ['warning', $lowStockCount - $emptyStockCount, 'Stock bajo', 'Stock bajo', 'warning'],
+                    ['danger', $emptyStockCount, 'Agotado', 'Agotados', 'empty'],
                 ];
             @endphp
             <div class="stock-bar" aria-hidden="true">
@@ -62,8 +62,8 @@
                 @endforeach
             </div>
             <div class="stock-key">
-                @foreach ($stockGroups as [$tone, $count, $singular, $plural])
-                    <span class="stock-{{ $tone }}">{{ $count === 1 ? $singular : $plural }} <strong>{{ number_format($count, 0, ',', '.') }}</strong></span>
+                @foreach ($stockGroups as [$tone, $count, $singular, $plural, $group])
+                    <a href="{{ route('dashboard', ['availability' => $group]) }}#productos" class="stock-{{ $tone }}">{{ $count === 1 ? $singular : $plural }} <strong>{{ number_format($count, 0, ',', '.') }}</strong></a>
                 @endforeach
             </div>
         </dd>
@@ -83,7 +83,7 @@
 @include('products.catalog')
 
 @push('scripts')
-    <script src="{{ asset('js/inventory.js') }}?v=2" defer></script>
+    <script src="{{ asset('js/inventory.js') }}?v={{ hash_file('crc32b', public_path('js/inventory.js')) }}" defer></script>
 @endpush
 
 <details class="workspace-guide panel">
@@ -114,6 +114,7 @@
             <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data" data-draft="{{ hash('sha256', session()->getId()) }}" class="form-grid product-form-grid gap-x-4 gap-y-4">
                 @csrf
 
+                <h3 class="wm-product-section">Identificación</h3>
                 <x-wm.field class="product-form-field" label="Código del producto (SKU)" for="product-sku" :required="true" hint="Usa letras, números, guiones o guiones bajos." :error="$errors->first('sku')">
                     <input class="wm-control" id="product-sku" name="sku" value="{{ old('sku') }}" required maxlength="64" placeholder="Ej. MAT-001" @if ($errors->has('sku')) aria-invalid="true" aria-describedby="product-sku-hint product-sku-error" @else aria-describedby="product-sku-hint" @endif>
                 </x-wm.field>
@@ -140,14 +141,17 @@
                     </select>
                 </x-wm.field>
 
+                <h3 class="wm-product-section">Existencias</h3>
                 <x-wm.field class="product-form-field" label="Cantidad inicial" for="product-stock" :required="true" hint="Unidades que tienes disponibles al registrar el producto." :error="$errors->first('stock')">
-                    <input class="wm-control" id="product-stock" type="number" name="stock" value="{{ old('stock', 0) }}" min="0" required @if ($errors->has('stock')) aria-invalid="true" aria-describedby="product-stock-hint product-stock-error" @else aria-describedby="product-stock-hint" @endif>
+                    <input class="wm-control" id="product-stock" type="number" name="stock" value="{{ old('stock', 0) }}" min="0" max="1000000" required @if ($errors->has('stock')) aria-invalid="true" aria-describedby="product-stock-hint product-stock-error" @else aria-describedby="product-stock-hint" @endif>
                 </x-wm.field>
 
                 <x-wm.field class="product-form-field" label="Nivel mínimo de existencias" for="product-minimum-stock" :required="true" hint="El producto aparecerá por reponer al llegar a este nivel o por debajo." :error="$errors->first('minimum_stock')">
-                    <input class="wm-control" id="product-minimum-stock" type="number" name="minimum_stock" value="{{ old('minimum_stock', 5) }}" min="0" required @if ($errors->has('minimum_stock')) aria-invalid="true" aria-describedby="product-minimum-stock-hint product-minimum-stock-error" @else aria-describedby="product-minimum-stock-hint" @endif>
+                    <input class="wm-control" id="product-minimum-stock" type="number" name="minimum_stock" value="{{ old('minimum_stock', 5) }}" min="0" max="1000000" required @if ($errors->has('minimum_stock')) aria-invalid="true" aria-describedby="product-minimum-stock-hint product-minimum-stock-error" @else aria-describedby="product-minimum-stock-hint" @endif>
                 </x-wm.field>
 
+                <output class="wm-stock-preview" id="initial-stock-preview" for="product-stock product-minimum-stock" hidden></output>
+                <h3 class="wm-product-section">Precios en COP</h3>
                 <x-wm.field class="product-form-field" label="Costo unitario (opcional)" for="product-buy-price" hint="Déjalo en blanco si no registras costos." :error="$errors->first('buy_price')">
                     <input class="wm-control" id="product-buy-price" type="number" name="buy_price" value="{{ old('buy_price') }}" min="0" step="0.01" @if ($errors->has('buy_price')) aria-invalid="true" aria-describedby="product-buy-price-hint product-buy-price-error" @else aria-describedby="product-buy-price-hint" @endif>
                 </x-wm.field>

@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\EmployeeActivity;
+use App\Services\InventoryCatalog;
 use App\Services\WorkspaceProfile;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -29,7 +32,7 @@ class UserController extends Controller
         }
 
         if ($search !== '') {
-            $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $pattern = '%'.InventoryCatalog::literalPattern($search).'%';
             $query->where(function (Builder $match) use ($pattern): void {
                 $match->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])
                     ->orWhereRaw("username LIKE ? ESCAPE '!'", [$pattern]);
@@ -85,7 +88,8 @@ class UserController extends Controller
 
         return User::query()->whereKey($user->getKey())
             ->where('role', 'employee')
-            ->where('auth_version', $data['record_version']);
+            ->where('auth_version', $data['record_version'])
+            ->where('auth_version', $user->auth_version);
     }
 
     private function staleAccount(): RedirectResponse
@@ -99,13 +103,13 @@ class UserController extends Controller
     {
         $data = $this->employeeData($request);
 
-        User::create([
+        EmployeeActivity::record('created', fn () => User::create([
             'name' => $data['name'],
             'username' => $data['username'],
             'password' => Hash::make($data['password']),
             'role' => 'employee',
             'is_active' => true,
-        ]);
+        ]));
 
         return redirect()->route('users.index')->with('status', 'Usuario creado correctamente.');
     }
@@ -132,7 +136,13 @@ class UserController extends Controller
             $changes['password'] = Hash::make($data['password']);
         }
 
-        if ($this->currentEmployee($request, $user)->increment('auth_version', 1, $changes) !== 1) {
+        $query = $this->currentEmployee($request, $user);
+        $saved = EmployeeActivity::record(
+            isset($changes['password']) ? 'password' : 'updated',
+            fn () => $query->increment('auth_version', 1, $changes) === 1 ? $user : null,
+            $data['username'],
+        );
+        if (! $saved) {
             return $this->staleAccount();
         }
 
@@ -154,9 +164,12 @@ class UserController extends Controller
         }
 
         $active = ! $user->is_active;
-        if ($this->currentEmployee($request, $user)
-            ->where('is_active', $user->is_active)
-            ->increment('auth_version', 1, ['is_active' => $active]) !== 1) {
+        $query = $this->currentEmployee($request, $user)->where('is_active', $user->is_active);
+        $saved = EmployeeActivity::record(
+            $active ? 'enabled' : 'disabled',
+            fn () => $query->increment('auth_version', 1, ['is_active' => $active]) === 1 ? $user : null,
+        );
+        if (! $saved) {
             return $this->staleAccount();
         }
 
@@ -167,6 +180,50 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('status', $message);
     }
 
+    public function revoke(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($user->role === 'employee', 404);
+
+        $query = $this->currentEmployee($request, $user)->where('is_active', true);
+        if (! EmployeeActivity::record('revoked', fn () => $query->increment('auth_version') === 1 ? $user : null)) {
+            return $this->staleAccount();
+        }
+
+        return redirect()->route('users.index')->with('status', 'Las sesiones anteriores de '.$user->username.' se cerrarán en su próxima solicitud.');
+    }
+
+    public function activity(Request $request): View
+    {
+        $filters = $request->validate([
+            'action' => ['nullable', 'string', Rule::in([...array_keys(EmployeeActivity::LABELS), 'login'])],
+            'employee' => ['nullable', 'string', 'max:100'],
+            'page' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
+        ]);
+        $action = $filters['action'] ?? '';
+        $employee = trim($filters['employee'] ?? '');
+        $labels = EmployeeActivity::LABELS;
+        if ($action === 'login') {
+            $query = DB::table('workspace_accesses')->select(['username', 'role', 'created_at'])
+                ->orderByDesc('created_at')->orderBy('username')->orderBy('role');
+        } else {
+            $query = DB::table('employee_events')->orderByDesc('id');
+            if ($action !== '') {
+                $query->where('action', $action);
+            }
+        }
+        if ($employee !== '') {
+            $query->where(function ($match) use ($employee, $action): void {
+                $match->where('username', $employee);
+                if ($action !== 'login') {
+                    $match->orWhere('previous_username', $employee);
+                }
+            });
+        }
+        $events = $query->simplePaginate(25)->appends($request->only(['employee', 'action']));
+
+        return view('users.activity', compact('events', 'labels', 'action', 'employee'));
+    }
+
     public function destroy(Request $request, User $user): RedirectResponse
     {
         abort_unless($user->role === 'employee', 404);
@@ -175,7 +232,8 @@ class UserController extends Controller
             return back()->withErrors(['user' => 'No puedes eliminar tu propia cuenta mientras está activa.']);
         }
 
-        if ($this->currentEmployee($request, $user)->delete() !== 1) {
+        $query = $this->currentEmployee($request, $user);
+        if (! EmployeeActivity::record('deleted', fn () => $query->delete() === 1 ? $user : null)) {
             return $this->staleAccount();
         }
 

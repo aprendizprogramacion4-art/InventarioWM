@@ -251,6 +251,14 @@ class WorkspaceNavigationTest extends TestCase
             if (!get('#operation-confirm').open || !review.includes('Papel (P01) × 3') || review.includes('C02') || !review.includes('después: 7')) return;
             get('#operation-confirm [data-cancel]').click();
             receiptForm.remove();
+            progress('vista previa de existencias');
+            const initialStock = get('#product-stock');
+            const stockPreview = get('#initial-stock-preview');
+            for (const [value, label] of [['1', 'Stock bajo'], ['6', 'Disponible'], ['0', 'Agotado']]) {
+                initialStock.value = value;
+                initialStock.dispatchEvent(new Event('input', { bubbles: true }));
+                if (stockPreview.hidden || !stockPreview.textContent.includes(label)) return;
+            }
             progress('registro de movimiento');
             get('.catalog-toggle button').click();
             get('[data-movement-product]').click();

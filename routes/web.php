@@ -90,6 +90,8 @@ Route::middleware('admin')->group(function () {
         Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->middleware('throttle:10,1,deletes')->name('suppliers.destroy');
 
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::get('/users/activity', [UserController::class, 'activity'])->name('users.activity');
+        Route::post('/users/{user}/revoke', [UserController::class, 'revoke'])->middleware('throttle:10,1,accounts')->name('users.revoke');
         Route::post('/users', [UserController::class, 'store'])->middleware('throttle:10,1,accounts')->name('users.store');
         Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
         Route::put('/users/{user}', [UserController::class, 'update'])->middleware('throttle:10,1,accounts')->name('users.update');
