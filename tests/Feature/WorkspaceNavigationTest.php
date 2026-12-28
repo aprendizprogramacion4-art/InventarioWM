@@ -177,6 +177,15 @@ class WorkspaceNavigationTest extends TestCase
             + '<input type="number" data-line="Carpeta (C02)" min="0" max="2" value="0" required>'
             + '<output class="receipt-summary" hidden></output><button type="submit">Recibir</button>';
         document.body.append(receiptForm);
+        const catalog = document.querySelector('.inventory-catalog');
+        const layoutNodes = Array.from(document.querySelectorAll('main, main *')).filter(node =>
+            node === catalog || (node.compareDocumentPosition(catalog) & Node.DOCUMENT_POSITION_FOLLOWING));
+        const geometry = node => {
+            const rect = node.getBoundingClientRect();
+            return [rect.top, rect.height, rect.width, getComputedStyle(node).fontFamily];
+        };
+        const initialGeometry = layoutNodes.map(geometry);
+        const initialFont = document.fonts.status + '/' + document.fonts.check('16px Inter');
         const initialMain = document.querySelector('main').getBoundingClientRect().top;
         const initialCatalog = document.querySelector('.inventory-catalog').getBoundingClientRect().top;
         const initialWidth = document.querySelector('.workspace-sidebar').offsetWidth;
@@ -201,7 +210,12 @@ class WorkspaceNavigationTest extends TestCase
             if (top !== initialMain || catalogTop !== initialCatalog) {
                 progress('posición inicial: main ' + initialMain + ' -> ' + top
                     + '; catálogo ' + initialCatalog + ' -> ' + catalogTop
-                    + '; viewport ' + innerWidth + '; fuentes ' + document.fonts.status);
+                    + '; viewport ' + innerWidth + '; fuentes ' + initialFont + ' -> ' + document.fonts.status
+                    + '/' + document.fonts.check('16px Inter')
+                    + '; cambios ' + JSON.stringify(layoutNodes.map((node, index) => ({
+                        node: node.tagName + '.' + (node.getAttribute('class') || ''),
+                        before: initialGeometry[index], after: geometry(node)
+                    })).filter(item => item.before[1] !== item.after[1] || item.before[2] !== item.after[2]).slice(0, 20)));
                 return;
             }
             progress('notificaciones y perfil');
