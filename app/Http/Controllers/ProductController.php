@@ -10,6 +10,7 @@ use App\Models\Supplier;
 use App\Models\SupplierDelivery;
 use App\Services\ProductSheet;
 use App\Services\SupplierDeliveryPendingSummary;
+use App\Services\WorkspaceAlerts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -119,9 +120,9 @@ class ProductController extends Controller
                 ? Product::query()->select(['id', 'name', 'sku', 'stock'])->find((int) $selectedProductId)
                 : null;
 
-        $canReviewSupplierDeliveries = session('inventory_role') === 'admin'
-            || (bool) session('admin_authenticated');
-
+        $admin = session('inventory_role') === 'admin' || session('admin_authenticated');
+        $categories = collect();
+        $suppliers = collect();
         $supplierReviewSummary = (object) [
             'pending_delivery_count' => 0,
             'pending_line_count' => 0,
@@ -131,7 +132,12 @@ class ProductController extends Controller
         ];
         $supplierDeliveriesNeedingAttention = collect();
 
-        if ($canReviewSupplierDeliveries) {
+        if ($admin) {
+            $categories = Category::query()->orderBy('name')->get(['id', 'name']);
+            if ($categories->isNotEmpty()) {
+                $suppliers = Supplier::query()->orderBy('name')->get(['id', 'name']);
+            }
+
             $supplierReviewSummary = app(SupplierDeliveryPendingSummary::class)->build();
 
             $supplierDeliveriesNeedingAttention = SupplierDelivery::query()
@@ -150,15 +156,21 @@ class ProductController extends Controller
             'products' => $products,
             'catalogFilters' => $filters,
             'selectedMovementProduct' => $selectedMovementProduct,
-            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
-            'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name']),
-            'recentMovements' => InventoryMovement::with('product')->latest()->limit(8)->get(),
+            'categories' => $categories,
+            'suppliers' => $suppliers,
+            'canManageCatalog' => $admin,
+            'recentMovements' => InventoryMovement::with('product:id,name')->latest()->orderByDesc('id')->limit(8)->get(),
             'totalProducts' => (int) $inventorySummary->total_products,
             'totalUnits' => (int) $inventorySummary->total_units,
             'lowStockCount' => (int) $inventorySummary->low_stock_count,
             'emptyStockCount' => (int) $inventorySummary->empty_stock_count,
             'inventoryValue' => (float) $inventorySummary->inventory_value,
-            'canReviewSupplierDeliveries' => $canReviewSupplierDeliveries,
+            'initialAlerts' => WorkspaceAlerts::fromCounts(
+                (int) $inventorySummary->low_stock_count,
+                (int) $inventorySummary->empty_stock_count,
+                (int) $supplierReviewSummary->pending_delivery_count,
+            ),
+            'canReviewSupplierDeliveries' => $admin,
             'supplierReviewSummary' => $supplierReviewSummary,
             'supplierDeliveriesNeedingAttention' => $supplierDeliveriesNeedingAttention,
             'search' => $search,

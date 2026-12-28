@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\SupplierDelivery;
+use App\Services\WorkspaceAlerts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -15,27 +16,12 @@ class WorkspaceInsightsController extends Controller
     {
         $stock = Product::query()->selectRaw('COUNT(*) AS total, SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END) AS depleted')
             ->whereColumn('stock', '<=', 'minimum_stock')->first();
-        $alerts = [];
-        if ($stock->total > 0) {
-            $alerts[] = [
-                'key' => 'stock',
-                'label' => 'Productos por reponer',
-                'detail' => $stock->total.' en total · '.(int) $stock->depleted.' agotados',
-                'url' => route('dashboard', ['availability' => 'low']).'#productos',
-            ];
-        }
-
+        $pending = 0;
         if (session('inventory_role') === 'admin' || session('admin_authenticated')) {
             $pending = SupplierDelivery::whereHas('items', fn ($query) => $query->whereIn('status', ['pending', 'partially_approved']))->count();
-            if ($pending > 0) {
-                $alerts[] = [
-                    'key' => 'deliveries',
-                    'label' => 'Entregas por revisar',
-                    'detail' => 'Pendientes de aprobación: '.$pending,
-                    'url' => route('supplier-deliveries.index'),
-                ];
-            }
         }
+
+        $alerts = WorkspaceAlerts::fromCounts((int) $stock->total, (int) $stock->depleted, $pending);
 
         return response()->json(['alerts' => $alerts])->header('Cache-Control', 'private, no-store');
     }

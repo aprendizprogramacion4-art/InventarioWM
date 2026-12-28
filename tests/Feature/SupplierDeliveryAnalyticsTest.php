@@ -274,6 +274,11 @@ class SupplierDeliveryAnalyticsTest extends TestCase
             ->assertSee('REM-DASHBOARD-01');
 
         $response->assertViewHas('canReviewSupplierDeliveries', true);
+        $alerts = $this->getJson(route('workspace.alerts'))->assertOk()
+            ->assertJsonPath('alerts.0.key', 'deliveries')
+            ->assertJsonPath('alerts.0.detail', 'Pendientes de aprobación: 1')
+            ->json('alerts');
+        $response->assertViewHas('initialAlerts', $alerts);
         $response->assertViewHas('supplierReviewSummary', function ($summary): bool {
             return (int) $summary->pending_delivery_count === 1
                 && (int) $summary->pending_line_count === 1
@@ -344,8 +349,13 @@ class SupplierDeliveryAnalyticsTest extends TestCase
         ])
             ->get(route('dashboard'))
             ->assertOk()
+            ->assertViewHas('initialAlerts', [])
+            ->assertViewHas('categories', fn ($categories) => $categories->isEmpty())
+            ->assertViewHas('suppliers', fn ($suppliers) => $suppliers->isEmpty())
+            ->assertSee('Proveedor Privado Dashboard')
             ->assertDontSee('Entregas de proveedores')
             ->assertDontSee('REM-PRIVATE-01');
+        $this->getJson(route('workspace.alerts'))->assertExactJson(['alerts' => []]);
     }
 
     private function supplierUser(Supplier $supplier): User

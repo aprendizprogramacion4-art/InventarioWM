@@ -2,7 +2,6 @@
 @section('title', 'Inventario | Inventario WM')
 @section('content')
 @php
-    $canManageCatalog = session('inventory_role') === 'admin' || session('admin_authenticated');
     $needsCategory = $canManageCatalog && $categories->isEmpty();
     $showProductForm = $canManageCatalog && ! $needsCategory;
     $showMovementForm = $totalProducts > 0 || $errors->has('product_id');

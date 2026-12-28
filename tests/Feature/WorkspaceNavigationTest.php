@@ -61,6 +61,21 @@ class WorkspaceNavigationTest extends TestCase
         }
     }
 
+    public function test_dashboard_alerts_cover_the_whole_catalog_and_refresh_after_stock_changes(): void
+    {
+        $this->workspace();
+        $dashboard = $this->get(route('dashboard', ['availability' => 'available']))->assertOk();
+        $alerts = $this->getJson(route('workspace.alerts'))->assertOk()
+            ->assertJsonPath('alerts.0.detail', '1 en total · 0 agotados')
+            ->json('alerts');
+        $dashboard->assertViewHas('initialAlerts', $alerts);
+
+        Product::sole()->update(['stock' => 6]);
+        $this->getJson(route('workspace.alerts'))->assertExactJson(['alerts' => []]);
+        $this->get(route('dashboard'))->assertSee('data-initial-alerts="[]"', false);
+        $this->get(route('movements.index'))->assertOk()->assertDontSee('data-initial-alerts', false);
+    }
+
     private function chromeBinary(): string
     {
         $configured = getenv('CHROME_BIN');
@@ -108,7 +123,7 @@ class WorkspaceNavigationTest extends TestCase
             $styles .= '<link rel="stylesheet" href="file://'.public_path("css/{$name}.css").'">';
         }
         $html = str_replace('</head>', $styles.'</head>', $html);
-        $scripts = '<script>window.fetch = async () => ({ok:true, json:async () => ({alerts:[{key:"stock",label:"Existencias",detail:"1",url:"#productos"}]})});</script>';
+        $scripts = '<script>let alertRequests = 0; window.fetch = async () => { alertRequests++; return {ok:true, json:async () => ({alerts:[]})}; };</script>';
         // Measure the layout before deferred navigation scripts can correct it.
         $scripts .= <<<'HTML'
         <script>
@@ -143,7 +158,10 @@ class WorkspaceNavigationTest extends TestCase
             if (top !== initialMain || get('.inventory-catalog').getBoundingClientRect().top !== initialCatalog) return;
             progress('notificaciones y perfil');
             const bell = get('.wm-alerts');
+            if (alertRequests !== 0 || !get('[data-list-alerts]').textContent.includes('Productos por reponer')) return;
             bell.querySelector('summary').click();
+            bell.dispatchEvent(new Event('toggle'));
+            if (alertRequests !== 1) return;
             const inbox = get('.wm-inbox').getBoundingClientRect();
             if (!inbox.width || inbox.left < 0 || inbox.right > innerWidth || get('main').getBoundingClientRect().top !== top) return;
             get('.profile-summary').click();

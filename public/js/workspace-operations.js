@@ -250,16 +250,20 @@
         if (!bell.contains(event.target)) bell.open = false;
     });
     bell.hidden = false;
-    async function refresh() {
+    async function refresh(initialAlerts) {
         activeRequest?.abort();
         const controller = new AbortController();
         activeRequest = controller;
         try {
-            const response = await fetch(bell.dataset.alerts, { headers: { Accept: 'application/json' }, signal: controller.signal });
-            if (!response.ok) throw new Error();
-            const data = await response.json();
-            if (controller.signal.aborted) return;
-            notices = data.alerts;
+            if (initialAlerts !== undefined) {
+                notices = JSON.parse(initialAlerts);
+            } else {
+                const response = await fetch(bell.dataset.alerts, { headers: { Accept: 'application/json' }, signal: controller.signal });
+                if (!response.ok) throw new Error();
+                const data = await response.json();
+                if (controller.signal.aborted) return;
+                notices = data.alerts;
+            }
             list.replaceChildren();
             if (!notices.length) list.textContent = 'Todo al día. No hay alertas pendientes.';
             const changes = [];
@@ -299,7 +303,8 @@
     bell.addEventListener('toggle', event => {
         if (event.target === bell && bell.open) refresh();
     });
-    refresh();
+    // Only the dashboard already has both totals. Recheck when the bell opens.
+    refresh(bell.dataset.initialAlerts);
 })();
 
 (() => {
