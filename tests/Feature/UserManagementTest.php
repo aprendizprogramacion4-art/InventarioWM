@@ -337,8 +337,29 @@ class UserManagementTest extends TestCase
         $this->post(route('login.store'), [
             'username' => 'inactive.employee',
             'password' => 'employee-secret',
-        ])->assertSessionHasErrors('username')
-          ->assertSessionMissing('inventory_authenticated');
+        ])->assertSessionHasErrors(['username' => 'Usuario deshabilitado.'])
+            ->assertSessionMissing('inventory_authenticated');
+
+        $this->assertDatabaseMissing('workspace_accesses', ['username' => 'inactive.employee']);
+
+        $this->get(route('login'))
+            ->assertSee('Usuario deshabilitado.')
+            ->assertDontSee('Revisa los datos de acceso.')
+            ->assertDontSee('Usuario o contraseña incorrectos.');
+
+        $this->post(route('login.store'), [
+            'username' => 'inactive.employee',
+            'password' => 'wrong-password',
+        ])->assertSessionHasErrors(['username' => 'Usuario o contraseña incorrectos.'])
+            ->assertSessionMissing('inventory_authenticated');
+
+        User::where('username', 'inactive.employee')->update(['is_active' => true]);
+
+        $this->post(route('login.store'), [
+            'username' => 'inactive.employee',
+            'password' => 'employee-secret',
+        ])->assertRedirect(route('dashboard'))
+            ->assertSessionHas('inventory_authenticated', true);
     }
 
     public function test_employee_cannot_delete_another_user(): void

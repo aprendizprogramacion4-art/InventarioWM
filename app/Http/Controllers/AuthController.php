@@ -52,7 +52,7 @@ class AuthController extends Controller
         $configuredAdmin = $credentials['username'] === (string) config('inventory.admin_username')
             && (string) config('inventory.admin_password_hash') !== ''
             && Hash::check($credentials['password'], (string) config('inventory.admin_password_hash'));
-        $user = User::query()->where('username', $credentials['username'])->where('is_active', true)->first();
+        $user = User::query()->where('username', $credentials['username'])->first();
         $validAccount = $user !== null
             && in_array($user->role, ['employee', 'supplier'], true)
             && ($user->role !== 'supplier' || $user->supplier_id !== null)
@@ -63,6 +63,14 @@ class AuthController extends Controller
 
             return back()
                 ->withErrors(['username' => 'Usuario o contraseña incorrectos.'])
+                ->onlyInput('username');
+        }
+
+        if (! $configuredAdmin && ! $user->is_active) {
+            $limiter->hit($throttleKey, self::LOGIN_DECAY_SECONDS);
+
+            return back()
+                ->withErrors(['username' => 'Usuario deshabilitado.'])
                 ->onlyInput('username');
         }
 
