@@ -23,6 +23,9 @@ Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
 Route::middleware('admin')->group(function () {
     Route::post('/profile', WorkspaceProfileController::class)->middleware('throttle:10,1,profile')->name('profile.update');
+    Route::get('/session/remaining', [AuthController::class, 'remaining'])->name('session.remaining');
+    Route::get('/notifications', [WorkspaceInsightsController::class, 'notifications'])->name('workspace.notifications');
+    Route::get('/reports/monthly', [WorkspaceInsightsController::class, 'monthly'])->name('reports.monthly');
     Route::get('/workspace/activity', [WorkspaceInsightsController::class, 'activity'])->name('workspace.activity');
     Route::get('/workspace/alerts', [WorkspaceInsightsController::class, 'alerts'])->name('workspace.alerts');
     Route::get('/products/lookup', [ProductController::class, 'lookup'])

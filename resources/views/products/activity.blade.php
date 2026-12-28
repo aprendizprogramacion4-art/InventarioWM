@@ -15,8 +15,13 @@
     <p>Unidades del {{ $start->format('d/m/Y') }} al {{ $today->format('d/m/Y') }} frente a los {{ $days }} días anteriores.</p>
     @if ($incoming || $outgoing)
         <div class="wm-plot">
+            <label class="wm-day-picker">Explorar por día
+                <input type="range" min="0" max="{{ $days - 1 }}" value="{{ $days - 1 }}" data-days-series="{{ json_encode($series) }}">
+                <output aria-live="polite"></output>
+            </label>
             <div class="wm-legend"><span>Entradas</span><span>Salidas</span> · Máximo diario {{ $format($scale) }}</div>
             <svg viewBox="0 0 630 112" aria-hidden="true">
+                <rect data-day-marker x="0" y="0" width="{{ $step }}" height="112" fill="currentColor" opacity=".12"/>
                 @foreach ($series as $i => $point)
                     @foreach (['in', 'out'] as $offset => $field)
                         @php($height = 104 * $point[$field] / $scale)

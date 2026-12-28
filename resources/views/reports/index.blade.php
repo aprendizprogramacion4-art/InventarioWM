@@ -11,6 +11,7 @@
 <section class="page-heading report-heading">
     <div class="report-intro">
         <h1>Informes de inventario</h1>
+        <a class="wm-center-link" href="{{ route('reports.monthly') }}">Comparar movimientos por mes →</a>
         <p class="muted text-wm-muted">Consulta el valor de tus existencias, las alertas de stock y las salidas del periodo.</p>
     </div>
     <div class="report-actions" role="group" aria-label="Exportar informe">

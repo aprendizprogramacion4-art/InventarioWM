@@ -71,6 +71,8 @@ class UserController extends Controller
                 'required', 'string', 'regex:/^[A-Za-z0-9._-]+$/', 'max:100',
                 $unique, Rule::notIn([(string) config('inventory.admin_username')]),
             ],
+            'modules' => ['sometimes', 'array:can_move,can_count,can_report', 'required_array_keys:can_move,can_count,can_report'],
+            'modules.*' => ['required', 'boolean'],
             'password' => [$user ? 'nullable' : 'required', 'string', 'min:8', 'max:255', 'confirmed'],
         ], [
             'username.regex' => 'Usa letras sin tildes, números, puntos, guiones o guiones bajos.',
@@ -103,13 +105,13 @@ class UserController extends Controller
     {
         $data = $this->employeeData($request);
 
-        EmployeeActivity::record('created', fn () => User::create([
+        EmployeeActivity::record('created', fn () => tap((new User)->forceFill([
             'name' => $data['name'],
             'username' => $data['username'],
             'password' => Hash::make($data['password']),
             'role' => 'employee',
             'is_active' => true,
-        ]));
+        ] + ($data['modules'] ?? [])))->save());
 
         return redirect()->route('users.index')->with('status', 'Usuario creado correctamente.');
     }
@@ -130,7 +132,7 @@ class UserController extends Controller
         $changes = [
             'name' => $data['name'],
             'username' => $data['username'],
-        ];
+        ] + ($data['modules'] ?? []);
 
         if (! empty($data['password'])) {
             $changes['password'] = Hash::make($data['password']);

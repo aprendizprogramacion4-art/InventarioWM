@@ -186,6 +186,26 @@
                 const fragment = new DOMParser().parseFromString(html, 'text/html').querySelector('.wm-activity-body');
                 if (!fragment) throw new Error();
                 result.replaceChildren(fragment);
+                const picker = fragment.querySelector('[data-days-series]');
+                if (picker) {
+                    const series = JSON.parse(picker.dataset.daysSeries);
+                    const marker = fragment.querySelector('[data-day-marker]');
+                    const chart = marker.ownerSVGElement;
+                    const show = () => {
+                        const day = series[picker.value];
+                        const text = day.date + ' · Entradas ' + day.in + ' · Salidas ' + day.out + ' · Neto acumulado ' + day.net;
+                        picker.nextElementSibling.textContent = text;
+                        picker.setAttribute('aria-valuetext', text);
+                        marker.setAttribute('x', picker.valueAsNumber * 630 / series.length);
+                    };
+                    picker.addEventListener('input', show);
+                    chart.addEventListener('click', event => {
+                        const box = chart.getBoundingClientRect();
+                        picker.value = Math.floor((event.clientX - box.left) * series.length / box.width);
+                        show();
+                    });
+                    show();
+                }
             } catch {
                 if (!controller.signal.aborted) result.textContent = 'No se pudo cargar la actividad. Selecciona un período para reintentar.';
             } finally {

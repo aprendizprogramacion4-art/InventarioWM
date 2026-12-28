@@ -27,6 +27,7 @@
             <x-wm.field label="Confirmar contraseña" for="new-user-password-confirmation" :required="true" :error="$errors->first('password_confirmation')">
                 <input class="wm-control" id="new-user-password-confirmation" type="password" name="password_confirmation" minlength="8" autocomplete="new-password" required @if ($errors->has('password_confirmation')) aria-invalid="true" aria-describedby="new-user-password-confirmation-error" @endif>
             </x-wm.field>
+            @include('users.modules', ['employee' => null])
             <x-wm.button type="submit" variant="dark">Crear usuario</x-wm.button>
         </form>
     </x-wm.panel>
