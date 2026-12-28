@@ -8,6 +8,7 @@ use App\Models\PurchaseOrder;
 use App\Models\SupplierDelivery;
 use App\Services\InventoryReportXlsxExporter;
 use App\Services\SupplierDeliveryPendingSummary;
+use App\Services\WorkspaceAlerts;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -38,6 +39,7 @@ class ReportController extends Controller
                 'COUNT(*) AS total_products,
                 COALESCE(SUM(stock), 0) AS total_units,
                 COALESCE(SUM(CASE WHEN stock <= minimum_stock THEN 1 ELSE 0 END), 0) AS low_stock_count,
+                COALESCE(SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END), 0) AS empty_stock_count,
                 COALESCE(SUM(stock * buy_price), 0) AS inventory_cost,
                 COALESCE(SUM(stock * sale_price), 0) AS potential_sales_value,
                 COALESCE(SUM(CASE WHEN minimum_stock > stock THEN minimum_stock - stock ELSE 0 END), 0) AS replenishment_units,
@@ -60,6 +62,10 @@ class ReportController extends Controller
             ->orderBy('category')
             ->get();
 
+        // A stock update may have removed the last page since the user opened it.
+        $perPage = 20;
+        $lastPage = max(1, (int) ceil($lowStockCount / $perPage));
+        $page = max(1, min($request->integer('replenishment_page', 1), $lastPage));
         $replenishment = Product::query()
             ->with('supplier:id,name')
             ->whereColumn('stock', '<=', 'minimum_stock')
@@ -78,8 +84,9 @@ class ReportController extends Controller
             ->orderByRaw('(minimum_stock - stock) DESC')
             ->orderBy('name')
             ->orderBy('id')
-            ->paginate(20, ['*'], 'replenishment_page', total: $lowStockCount)
-            ->withQueryString();
+            ->paginate($perPage, ['*'], 'replenishment_page', $page, total: $lowStockCount)
+            ->withQueryString()
+            ->fragment('reposicion');
 
         // Aggregate movements once for the selected interval. The left join keeps
         // products with zero movements visible in the low-rotation ranking.
@@ -162,17 +169,7 @@ class ReportController extends Controller
 
         // Open commitments are a current snapshot, intentionally independent
         // of the selected date range.
-        $pendingPurchaseSummary = DB::table('purchase_order_items as order_items')
-            ->join('purchase_orders as orders', 'orders.id', '=', 'order_items.purchase_order_id')
-            ->whereColumn('order_items.quantity_received', '<', 'order_items.quantity')
-            ->selectRaw(
-                'COUNT(DISTINCT orders.id) AS order_count,
-                COALESCE(SUM(order_items.quantity - order_items.quantity_received), 0) AS pending_units,
-                COALESCE(SUM((order_items.quantity - order_items.quantity_received) * order_items.unit_cost), 0) AS pending_value'
-            )
-            ->first();
-
-        $pendingPurchaseOrders = DB::table('purchase_orders as orders')
+        $pendingByOrder = DB::table('purchase_orders as orders')
             ->join('purchase_order_items as order_items', 'order_items.purchase_order_id', '=', 'orders.id')
             ->join('suppliers', 'suppliers.id', '=', 'orders.supplier_id')
             ->whereColumn('order_items.quantity_received', '<', 'order_items.quantity')
@@ -187,11 +184,22 @@ class ReportController extends Controller
                 'COALESCE(SUM(order_items.quantity - order_items.quantity_received), 0) AS pending_units,
                 COALESCE(SUM((order_items.quantity - order_items.quantity_received) * order_items.unit_cost), 0) AS pending_value'
             )
-            ->groupBy('orders.id', 'orders.reference', 'orders.status', 'orders.created_at', 'suppliers.name')
-            ->orderBy('orders.created_at')
-            ->orderBy('orders.id')
+            ->groupBy('orders.id', 'orders.reference', 'orders.status', 'orders.created_at', 'suppliers.name');
+
+        // Count orders, not lines, before limiting the table to the ten oldest.
+        $pendingPurchaseOrders = DB::query()
+            ->fromSub($pendingByOrder, 'pending')
+            ->select('pending.*')
+            ->selectRaw(
+                'COUNT(*) OVER () AS total_order_count,
+                SUM(pending_units) OVER () AS total_pending_units,
+                SUM(pending_value) OVER () AS total_pending_value'
+            )
+            ->orderBy('created_at')
+            ->orderBy('id')
             ->limit(10)
             ->get();
+        $pendingPurchaseSummary = $pendingPurchaseOrders->first();
 
         $canReviewSupplierDeliveries = session('inventory_role') === 'admin'
             || (bool) session('admin_authenticated');
@@ -269,6 +277,11 @@ class ReportController extends Controller
 
         return view('reports.index', [
             'company' => DB::table('workspace_settings')->find(1),
+            'initialAlerts' => WorkspaceAlerts::fromCounts(
+                $lowStockCount,
+                (int) $inventorySummary->empty_stock_count,
+                (int) $pendingSupplierSummary->pending_delivery_count,
+            ),
             'categories' => $categories,
             'replenishment' => $replenishment,
             'replenishmentProductCount' => $lowStockCount,
@@ -286,9 +299,9 @@ class ReportController extends Controller
             'purchaseReceivedUnits' => (int) $purchaseReceiptSummary->received_units,
             'purchaseReceivedValue' => (float) $purchaseReceiptSummary->received_value,
             'purchaseOrdersCreated' => $purchaseOrdersCreated,
-            'pendingPurchaseOrderCount' => (int) $pendingPurchaseSummary->order_count,
-            'pendingPurchaseUnits' => (int) $pendingPurchaseSummary->pending_units,
-            'pendingPurchaseValue' => (float) $pendingPurchaseSummary->pending_value,
+            'pendingPurchaseOrderCount' => (int) ($pendingPurchaseSummary?->total_order_count ?? 0),
+            'pendingPurchaseUnits' => (int) ($pendingPurchaseSummary?->total_pending_units ?? 0),
+            'pendingPurchaseValue' => (float) ($pendingPurchaseSummary?->total_pending_value ?? 0),
             'purchaseSuppliers' => $purchaseSuppliers,
             'pendingPurchaseOrders' => $pendingPurchaseOrders,
             'canReviewSupplierDeliveries' => $canReviewSupplierDeliveries,

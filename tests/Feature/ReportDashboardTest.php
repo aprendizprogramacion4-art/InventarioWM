@@ -202,6 +202,7 @@ class ReportDashboardTest extends TestCase
         $this->withSession(['admin_authenticated' => true])
             ->get(route('reports.index'))
             ->assertOk()
+            ->assertViewHas('initialAlerts', fn ($alerts): bool => $alerts[0]['detail'] === '1 en total · 1 agotados')
             ->assertSee('badge-danger">Agotado</span>', false)
             ->assertDontSee('badge-warning">En el mínimo</span>', false);
     }
@@ -221,6 +222,7 @@ class ReportDashboardTest extends TestCase
         $response = $this->withSession(['admin_authenticated' => true])
             ->get(route('reports.index'))
             ->assertOk()
+            ->assertSee('data-initial-alerts="[]"', false)
             ->assertSee('No hay productos en el mínimo ni por debajo.');
 
         $response->assertViewHas('replenishmentProductCount', 0);
@@ -255,6 +257,8 @@ class ReportDashboardTest extends TestCase
         $this->withSession(['admin_authenticated' => true])
             ->get(route('reports.index', ['replenishment_page' => 2]))
             ->assertOk()
+            ->assertSee('Productos 21 a 22 de 22')
+            ->assertSee('replenishment_page=1#reposicion')
             ->assertViewHas('lowStockCount', 22)
             ->assertViewHas('replenishmentProductCount', 22)
             ->assertViewHas('replenishmentUnits', 44)
@@ -265,6 +269,17 @@ class ReportDashboardTest extends TestCase
         $this->assertCount(1, $replenishmentQueries);
     }
 
+    public function test_replenishment_returns_to_an_available_page_after_stock_changes(): void
+    {
+        $this->createProduct('PAPEL', 'Papel', 'General', 1, 3, 1000, 1500);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('reports.index', ['replenishment_page' => 2]))
+            ->assertOk()
+            ->assertViewHas('replenishment', fn ($plan): bool => $plan->currentPage() === 1 && $plan->count() === 1)
+            ->assertDontSee('No hay productos en el mínimo ni por debajo.');
+    }
+
     public function test_report_defaults_to_the_last_thirty_calendar_days(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-12-03 12:00:00'));
@@ -272,6 +287,9 @@ class ReportDashboardTest extends TestCase
         $this->withSession(['admin_authenticated' => true])
             ->get(route('reports.index'))
             ->assertOk()
+            ->assertViewHas('pendingPurchaseOrderCount', 0)
+            ->assertViewHas('pendingPurchaseUnits', 0)
+            ->assertViewHas('pendingPurchaseValue', 0.0)
             ->assertViewHas('fromDate', '2026-11-04')
             ->assertViewHas('toDate', '2026-12-03');
     }

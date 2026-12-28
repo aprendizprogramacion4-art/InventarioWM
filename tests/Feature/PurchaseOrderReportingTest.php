@@ -173,6 +173,48 @@ class PurchaseOrderReportingTest extends TestCase
         );
     }
 
+    public function test_pending_totals_include_all_orders_in_one_query_even_when_only_ten_are_shown(): void
+    {
+        Carbon::setTestNow('2026-12-04 10:00:00');
+        $supplier = Supplier::create(['name' => 'Proveedor de papelería']);
+        $paper = Product::create(['sku' => 'P-01', 'name' => 'Papel', 'category' => 'General', 'stock' => 2]);
+        $ink = Product::create(['sku' => 'T-01', 'name' => 'Tinta', 'category' => 'General', 'stock' => 1]);
+
+        foreach (range(1, 11) as $number) {
+            $order = PurchaseOrder::create([
+                'supplier_id' => $supplier->id,
+                'reference' => 'PED-'.$number,
+                'status' => 'pending',
+                'created_by' => 'admin',
+            ]);
+            $order->items()->create(['product_id' => $paper->id, 'quantity' => 2, 'unit_cost' => 100]);
+            if ($number === 11) {
+                $order->items()->create(['product_id' => $ink->id, 'quantity' => 3, 'unit_cost' => 500]);
+            }
+        }
+
+        $queries = [];
+        DB::listen(static function ($query) use (&$queries): void {
+            if (str_contains($query->sql, 'purchase_order_items')) {
+                $queries[] = $query->sql;
+            }
+        });
+
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('reports.index', ['from' => '2026-11-01', 'to' => '2026-11-30']))
+            ->assertOk()
+            ->assertViewHas('purchaseOrdersCreated', 0)
+            ->assertViewHas('pendingPurchaseOrderCount', 11)
+            ->assertViewHas('pendingPurchaseUnits', 25)
+            ->assertViewHas('pendingPurchaseValue', 3700.0)
+            ->assertViewHas('pendingPurchaseOrders', fn ($orders): bool => $orders->count() === 10
+                && $orders->last()->reference === 'PED-10')
+            ->assertSee('10 más antiguas de 11')
+            ->assertDontSee('PED-11');
+
+        $this->assertCount(1, $queries);
+    }
+
     public function test_purchase_receipt_history_cannot_be_modified_or_deleted(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-12-04 10:00:00'));
