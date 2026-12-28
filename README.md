@@ -110,7 +110,7 @@ Abre [http://127.0.0.1:8000](http://127.0.0.1:8000). Para trabajar en Codespaces
 | Crear y verificar una copia de SQLite | `php artisan inventory:backup` |
 | Comprobar la programación de respaldos | `php artisan schedule:list` |
 
-Si `WorkspaceNavigationTest` muestra `WARN` por falta de Chrome, ejecuta `npm run browser:install` una vez y después `php artisan test --fail-on-skipped`. La [guía de la prueba de navegación](docs/PRUEBAS_Y_CALIDAD.md#prueba-de-navegación-en-codespaces) explica cómo usar un navegador existente y resolver problemas de arranque.
+Si falta Chrome para `WorkspaceNavigationTest`, ejecuta `npm run browser:install`. En Codespaces con Ubuntu o Debian, usa también `npm run browser:deps` para comprobar e instalar las bibliotecas de Linux. Si Chrome ya se descargó y falta `libatk-1.0.so.0`, basta con este segundo comando. Repite `php artisan test --fail-on-skipped`. La [guía de navegación](docs/PRUEBAS_Y_CALIDAD.md#prueba-de-navegación-en-codespaces) explica los permisos y las opciones para contenedores.
 
 Consulta las [precauciones antes de ejecutar pruebas](docs/PRUEBAS_Y_CALIDAD.md), la [guía de recuperación y seguridad](docs/SEGURIDAD_Y_RESPALDOS.md) y el [índice completo de documentación](docs/README.md).
 

@@ -71,13 +71,20 @@ El filtro busca por nombre de clase o método. Comprueba el número de pruebas e
 
 Si ves `WARN` en `WorkspaceNavigationTest` y `1 skipped`, consulta el motivo con `php artisan test --filter=WorkspaceNavigationTest --display-skipped`. Cuando falta el navegador, quedan sin comprobar los menús, las confirmaciones y los formularios en las vistas de escritorio y móvil.
 
-Desde la raíz del proyecto, puedes instalar Chrome Headless Shell solo para esta copia. El primer comando requiere Node.js, npm y conexión a internet. Guarda el navegador en `.browsers/`, fuera de Git. Después puedes repetir las pruebas sin arrancar un servidor ni Vite.
+**Si Chrome ya se descargó y aparece `Exit Code: 127` junto con `error while loading shared libraries`**, empieza en el segundo comando. El mensaje sobre `libatk-1.0.so.0` identifica una biblioteca de Linux que necesita Chrome para arrancar. El comando `browser:deps` comprueba también las demás dependencias.
+
+En Codespaces con Ubuntu o Debian, ejecuta desde la raíz del proyecto.
 
 ```bash
 npm run browser:install
+npm run browser:deps
 php artisan test --filter=WorkspaceNavigationTest --fail-on-skipped
 php artisan test --fail-on-skipped
 ```
+
+- `browser:install` descarga Chrome Headless Shell en `.browsers/`, fuera de Git. Requiere Node.js, npm y conexión a internet.
+- `browser:deps` comprueba que el navegador local puede mostrar su versión. Si faltan bibliotecas, utiliza la lista `deb.deps` incluida con esa versión de Chrome. Actualiza el índice de APT e instala los paquetes necesarios en el contenedor sin permitir eliminaciones. Puede solicitar permisos de `sudo` para APT. Ejecuta npm como tu usuario habitual.
+- Una vez preparado el contenedor, puedes repetir solo las pruebas. Si reconstruyes el Codespace, vuelve a comprobar las dependencias. No necesitas arrancar un servidor ni Vite.
 
 Si ya tienes Chrome o Chromium en el `PATH`, puedes omitir la instalación. La prueba da prioridad a la ruta indicada en `CHROME_BIN`, luego a la instalación de `.browsers/` y por último a los ejecutables del sistema. Para elegir una ruta específica en Bash, usa `CHROME_BIN=/ruta/al/ejecutable php artisan test --filter=WorkspaceNavigationTest`. Una ruta configurada incorrectamente produce un fallo.
 
