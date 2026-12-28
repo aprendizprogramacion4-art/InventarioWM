@@ -197,7 +197,13 @@ class WorkspaceNavigationTest extends TestCase
             progress('posición inicial');
             const get = selector => document.querySelector(selector);
             const top = get('main').getBoundingClientRect().top;
-            if (top !== initialMain || get('.inventory-catalog').getBoundingClientRect().top !== initialCatalog) return;
+            const catalogTop = get('.inventory-catalog').getBoundingClientRect().top;
+            if (top !== initialMain || catalogTop !== initialCatalog) {
+                progress('posición inicial: main ' + initialMain + ' -> ' + top
+                    + '; catálogo ' + initialCatalog + ' -> ' + catalogTop
+                    + '; viewport ' + innerWidth + '; fuentes ' + document.fonts.status);
+                return;
+            }
             progress('notificaciones y perfil');
             const bell = get('.wm-alerts');
             if (alertRequests !== 0 || !get('[data-list-alerts]').textContent.includes('Productos por reponer')) return;
