@@ -348,9 +348,14 @@ class WorkspaceNavigationTest extends TestCase
                 'password_confirmation' => 'employee-secret',
             ])->assertSessionHasErrors('username');
         $html = $this->offlineLayout($this->get(route('users.index'))->assertOk()->getContent());
-        $scripts = '<script src="file://'.public_path('js/form-feedback.js').'"></script>';
+        $scripts = '<script>window.fetch = async () => ({ok: true, json: async () => ({alerts: []})});</script>'
+            .'<script src="file://'.public_path('js/workspace-operations.js').'"></script>'
+            .'<script src="file://'.public_path('js/form-feedback.js').'"></script>';
         $scripts .= <<<'HTML'
         <script>
+        const reviewErrors = document.querySelector('.wm-toast[data-level=error] .wm-review-errors');
+        reviewErrors.click();
+        if (!document.activeElement.matches('[data-error-summary]')) throw new Error('El resumen no recibió el foco');
         const directory = document.querySelector('.employee-directory');
         const link = document.querySelector('[data-error-summary] a');
         if (link && directory.scrollWidth <= directory.clientWidth + 1) {

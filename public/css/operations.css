@@ -370,6 +370,12 @@ body.app-shell .inventory-metrics > div {
 :root[data-theme="dark"] {
     --wm-sidebar: #151719;
     --wm-sidebar-hover: #303236;
+    --wm-sidebar-active: #53351f;
+    --wm-sidebar-text: #f5f6f7;
+    --wm-sidebar-muted: #b9c0c6;
+    --wm-sidebar-border: #6f767d;
+    --wm-mark: #ff9a52;
+    --ui-info-mark: #ff9a52;
     --wm-primary: #ff9a52;
     --wm-primary-hover: #ffb27c;
     --wm-on-primary: #211408;
@@ -414,7 +420,10 @@ body.app-shell .inventory-metrics [data-attention=low] { border-inline-start-col
     body.app-shell .workspace-main .table-scroll td { vertical-align: middle; }
     body.app-shell .workspace-main .table-scroll th { text-wrap: balance; }
     body.app-shell .workspace-main .table-scroll td:not(.catalog-number,.actions) { overflow-wrap: anywhere; }
-    body.app-shell .workspace-main .employee-directory .table-scroll { max-height: none; }
+    @container (max-width: 39rem) {
+        body.app-shell .workspace-main .employee-directory .table-scroll { max-height: none; }
+        body.app-shell .workspace-main .employee-directory .table-scroll > table > thead { position: absolute; }
+    }
 }
 body.app-shell .wm-toast[data-level=warning] { border-inline-start-color: var(--ui-warning-mark); }
 body.app-shell .wm-toast[data-level=error] { border-inline-start-color: var(--ui-danger-mark); }

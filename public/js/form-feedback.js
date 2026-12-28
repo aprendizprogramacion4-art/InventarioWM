@@ -60,7 +60,7 @@
             if (field instanceof Element && field.matches(selector)) {
                 review(field, type !== 'input' || field.type === 'number' || field.value === '');
             }
-        }, true);
+        }, type === 'invalid');
     }
     document.addEventListener('reset', event => {
         setTimeout(() => event.target.querySelectorAll('.wm-control').forEach(field => {
