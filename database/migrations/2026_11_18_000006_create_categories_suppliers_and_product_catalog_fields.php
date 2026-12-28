@@ -5,10 +5,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
-        if (!Schema::hasTable('categories')) {
+        if (! Schema::hasTable('categories')) {
             Schema::create('categories', function (Blueprint $table) {
                 $table->id();
                 $table->string('name', 100)->unique();
@@ -17,7 +18,7 @@ return new class extends Migration {
             });
         }
 
-        if (!Schema::hasTable('suppliers')) {
+        if (! Schema::hasTable('suppliers')) {
             Schema::create('suppliers', function (Blueprint $table) {
                 $table->id();
                 $table->string('name', 150)->unique();
@@ -32,13 +33,13 @@ return new class extends Migration {
         // SKU is managed by the dedicated 2026_11_20 migration.
         // Keep this migration compatible with databases where that migration
         // has already added the column.
-        if (!Schema::hasColumn('products', 'category_id')) {
+        if (! Schema::hasColumn('products', 'category_id')) {
             Schema::table('products', function (Blueprint $table) {
                 $table->foreignId('category_id')->nullable()->constrained('categories')->restrictOnDelete();
             });
         }
 
-        if (!Schema::hasColumn('products', 'supplier_id')) {
+        if (! Schema::hasColumn('products', 'supplier_id')) {
             Schema::table('products', function (Blueprint $table) {
                 $table->foreignId('supplier_id')->nullable()->constrained('suppliers')->restrictOnDelete();
             });
