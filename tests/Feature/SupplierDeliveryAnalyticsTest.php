@@ -239,6 +239,8 @@ class SupplierDeliveryAnalyticsTest extends TestCase
         $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
             ->get(route('reports.index'))
             ->assertOk()
+            ->assertViewHas('initialAlerts', fn ($alerts): bool => $alerts[0]['key'] === 'deliveries'
+                && $alerts[0]['detail'] === 'Pendientes de aprobación: 2')
             ->assertViewHas('pendingSupplierDeliveryCount', 2)
             ->assertViewHas('pendingSupplierLineCount', 2)
             ->assertViewHas('pendingSupplierProposalCount', 0)
@@ -319,6 +321,7 @@ class SupplierDeliveryAnalyticsTest extends TestCase
         ])
             ->get(route('reports.index'))
             ->assertOk()
+            ->assertViewHas('initialAlerts', [])
             ->assertDontSee('Seguimiento de entregas')
             ->assertDontSee('REM-PRIVATE-REPORT-01')
             ->assertViewHas('canReviewSupplierDeliveries', false);

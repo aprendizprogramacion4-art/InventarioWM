@@ -107,12 +107,9 @@ class WorkspaceNavigationTest extends TestCase
         $this->markTestSkipped('Falta Chrome o Chromium. Ejecuta npm run browser:install o define CHROME_BIN.');
     }
 
-    public function test_account_does_not_move_content_and_menu_changes_width_in_chrome(): void
+    private function offlineLayout(string $html): string
     {
-        $chrome = $this->chromeBinary();
-
         // Exercise the rendered shell offline, without Vite or a running Laravel server.
-        $html = $this->workspace();
         $theme = asset('js/workspace-theme.js').'?v='.hash_file('crc32b', public_path('js/workspace-theme.js'));
         $this->assertStringContainsString('<script src="'.$theme.'"></script>', strstr($html, '</head>', true));
         $html = str_replace('<script src="'.$theme.'"></script>', '<!-- preferences -->', $html);
@@ -124,7 +121,48 @@ class WorkspaceNavigationTest extends TestCase
         foreach (['fallback', 'workspace', 'inventory', 'navigation', 'operations'] as $name) {
             $styles .= '<link rel="stylesheet" href="file://'.public_path("css/{$name}.css").'">';
         }
-        $html = str_replace('</head>', $styles.'</head>', $html);
+
+        return str_replace('</head>', $styles.'</head>', $html);
+    }
+
+    public function test_report_print_and_excel_actions_stay_together_in_chrome(): void
+    {
+        $chrome = $this->chromeBinary();
+        $response = $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin'])
+            ->withUnencryptedCookie('wm_sidebar', 'expanded')
+            ->get(route('reports.index'))
+            ->assertOk()
+            ->assertSee('href="'.route('reports.excel').'"', false);
+
+        $scripts = '<script>let prints = 0; window.print = () => prints++;</script>'
+            .'<script src="file://'.public_path('js/workspace-operations.js').'"></script>';
+        $scripts .= <<<'HTML'
+        <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const body = document.body;
+            body.dataset.navigation = 'botones de exportación';
+            const print = document.querySelector('.report-actions [data-print]');
+            const excel = document.querySelector('.report-actions a');
+            const left = print.getBoundingClientRect();
+            const right = excel.getBoundingClientRect();
+            if (!left.width || !right.width || left.top !== right.top || right.right > innerWidth) return;
+            body.dataset.navigation = 'separación de botones';
+            if (Math.abs(right.left - left.right - 8) > 0.5) return;
+            body.dataset.navigation = 'imprimir informe';
+            print.click();
+            if (prints !== 1) return;
+            body.dataset.navigation = innerWidth > 900 ? 'escritorio' : 'móvil';
+        });
+        </script>
+        HTML;
+
+        $this->assertLayoutInChrome($chrome, $this->offlineLayout($response->getContent()), $scripts);
+    }
+
+    public function test_account_does_not_move_content_and_menu_changes_width_in_chrome(): void
+    {
+        $chrome = $this->chromeBinary();
+        $html = $this->offlineLayout($this->workspace());
         $scripts = '<script>let alertRequests = 0; window.fetch = async () => { alertRequests++; return {ok:true, json:async () => ({alerts:[]})}; };</script>';
         // Measure the layout before deferred navigation scripts can correct it.
         $scripts .= <<<'HTML'
@@ -264,9 +302,14 @@ class WorkspaceNavigationTest extends TestCase
         });
         </script>
         HTML;
+        $this->assertLayoutInChrome($chrome, $html, $scripts.$check);
+    }
+
+    private function assertLayoutInChrome(string $chrome, string $html, string $scripts): void
+    {
         $file = sys_get_temp_dir().'/wm-'.bin2hex(random_bytes(12)).'.html';
         try {
-            file_put_contents($file, str_replace('</body>', $scripts.$check.'</body>', $html));
+            file_put_contents($file, str_replace('</body>', $scripts.'</body>', $html));
             $command = [$chrome, '--headless', '--disable-gpu', '--no-first-run', '--disable-background-networking'];
             if (getenv('WM_CHROME_NO_SANDBOX') === '1') {
                 $command[] = '--no-sandbox';

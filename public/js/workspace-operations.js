@@ -303,7 +303,7 @@
     bell.addEventListener('toggle', event => {
         if (event.target === bell && bell.open) refresh();
     });
-    // Only the dashboard already has both totals. Recheck when the bell opens.
+    // Reuse totals from the page when available. Recheck when the bell opens.
     refresh(bell.dataset.initialAlerts);
 })();
 

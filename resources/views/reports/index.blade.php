@@ -8,13 +8,15 @@
     <span>{{ $company?->address }} {{ $company?->phone }}</span>
     <p>Período del {{ $fromDate }} al {{ $toDate }}</p>
 </div>
-<section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-    <div>
+<section class="page-heading report-heading">
+    <div class="report-intro">
         <h1>Informes de inventario</h1>
-        <p class="muted text-wm-muted">Analiza el valor actual de tus existencias, las alertas de stock y la salida de productos durante un periodo.</p>
+        <p class="muted text-wm-muted">Consulta el valor de tus existencias, las alertas de stock y las salidas del periodo.</p>
     </div>
-    <button hidden type="button" class="button button-outline" data-print>Imprimir / Guardar PDF</button>
-    <a class="button button-orange wm-action" href="{{ route('reports.excel') }}"><x-wm.icon name="download" /> Descargar inventario Excel</a>
+    <div class="report-actions" role="group" aria-label="Exportar informe">
+        <button hidden type="button" class="button button-outline wm-action" data-print><x-wm.icon name="printer" /> Imprimir / Guardar PDF</button>
+        <a class="button button-orange wm-action" href="{{ route('reports.excel') }}"><x-wm.icon name="download" /> Descargar inventario Excel</a>
+    </div>
 </section>
 
 <section class="panel filter-panel report-filter-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
@@ -103,7 +105,13 @@
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <h2>Órdenes por recibir</h2>
-            <p class="muted section-subtitle text-wm-muted">Pedidos que todavía tienen unidades pendientes, independientemente del periodo seleccionado.</p>
+            <p class="muted section-subtitle text-wm-muted">
+                @if ($pendingPurchaseOrderCount > $pendingPurchaseOrders->count())
+                    Se muestran las {{ $pendingPurchaseOrders->count() }} más antiguas de {{ $pendingPurchaseOrderCount }} órdenes pendientes. Los totales incluyen todas las órdenes pendientes.
+                @else
+                    Pedidos que todavía tienen unidades pendientes, independientemente del periodo seleccionado.
+                @endif
+            </p>
         </div>
     </div>
     <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
@@ -249,7 +257,7 @@
     <div class="section-heading mb-4"><h2>Entregas pendientes de atención</h2><p class="muted section-subtitle text-wm-muted">Estado actual de las entregas que todavía tienen líneas por revisar o correcciones abiertas, sin depender del periodo seleccionado.</p></div>
     <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
         <table>
-            <thead><tr><th scope="col">Proveedor</th><th scope="col">Referencia</th><th scope="col">Enviada</th><th scope="col">Líneas pendientes</th><th scope="col">Devueltas</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
+            <thead><tr><th scope="col">Proveedor</th><th scope="col">Referencia</th><th scope="col">Enviada</th><th scope="col">Líneas pendientes</th><th scope="col">Devueltas</th><th scope="col">Estado</th><th scope="col" class="report-screen-only">Acción</th></tr></thead>
             <tbody>
                 @forelse ($pendingSupplierDeliveries as $delivery)
                     <tr>
@@ -259,7 +267,7 @@
                         <td>{{ number_format((int) $delivery->pending_items_count, 0, ',', '.') }}</td>
                         <td>{{ number_format((int) $delivery->returned_items_count, 0, ',', '.') }}</td>
                         <td>{{ match($delivery->status) { 'partially_approved' => 'Aprobación parcial', 'returned' => 'Devuelta', default => 'Pendiente' } }}</td>
-                        <td><a href="{{ route('supplier-deliveries.show', $delivery) }}">Revisar</a></td>
+                        <td class="report-screen-only"><a href="{{ route('supplier-deliveries.show', $delivery) }}">Revisar</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="7" class="empty">No hay entregas pendientes de atención.</td></tr>
@@ -301,7 +309,7 @@
     </div>
 </section>
 
-<section class="panel panel-table replenishment-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+<section id="reposicion" class="panel panel-table replenishment-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <h2>Plan de reposición sugerido</h2>
@@ -326,6 +334,9 @@
 
     <p class="muted report-explainer text-wm-muted">La cantidad sugerida solo cubre la diferencia necesaria para alcanzar el stock mínimo configurado. El costo se calcula con el precio de compra actual; no es una orden de compra ni incluye ventas futuras, empaques o cambios de precio.</p>
 
+    @if ($replenishment->hasPages())
+        <p class="report-print-only">Productos {{ $replenishment->firstItem() }} a {{ $replenishment->lastItem() }} de {{ $replenishment->total() }} · Página {{ $replenishment->currentPage() }} de {{ $replenishment->lastPage() }} del plan de reposición.</p>
+    @endif
     <div class="table-scroll restock-table max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
         <table>
             <thead>
