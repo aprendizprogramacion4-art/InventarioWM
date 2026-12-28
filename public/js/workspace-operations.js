@@ -114,6 +114,7 @@
                 messages.push(form.querySelector('#movement-product-search').value, form.querySelector('#movement-preview').textContent);
                 if (form.elements.reason?.value) messages.push(form.elements.reason.selectedOptions[0].textContent);
                 if (form.elements.lot?.value) messages.push('Lote ' + form.elements.lot.value);
+                if (form.elements.expires_on?.value) messages.push('Vence ' + form.elements.expires_on.value);
             }
             if (form === receipt) {
                 for (const line of receipt.querySelectorAll('input[data-line]')) {
@@ -426,15 +427,20 @@ document.getElementById('sheet')?.addEventListener('input', () => {
     const lot = document.getElementById('movement-lot');
     const expiry = document.getElementById('movement-expiry');
     const details = cause.closest('details');
+    const validateCause = () => {
+        const mismatch = cause.value && (cause.value === 'customer_return') !== (type.value === 'entry');
+        cause.setCustomValidity(mismatch ? 'Revisa la causa y el tipo de movimiento.' : '');
+    };
     cause.addEventListener('change', () => {
-        if (!cause.value) return;
+        if (!cause.value) {
+            validateCause();
+            return;
+        }
         type.value = cause.value === 'customer_return' ? 'entry' : 'exit';
         type.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    type.addEventListener('change', () => {
-        const mismatch = cause.value && (cause.value === 'customer_return') !== (type.value === 'entry');
-        cause.setCustomValidity(mismatch ? 'Revisa la causa y el tipo de movimiento.' : '');
-    });
+    type.addEventListener('change', validateCause);
+    validateCause();
     const requireLot = () => { lot.required = !!expiry.value; };
     expiry.addEventListener('change', requireLot);
     requireLot();

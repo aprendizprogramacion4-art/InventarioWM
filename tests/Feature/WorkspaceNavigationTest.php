@@ -196,12 +196,29 @@ class WorkspaceNavigationTest extends TestCase
             get('.catalog-toggle button').click();
             get('[data-movement-product]').click();
             if (!get('#movement-product-id').value) return;
-            get('#movement-reason').value = 'loss';
-            get('#movement-reason').dispatchEvent(new Event('change', { bubbles: true }));
-            if (get('#movement-type').value !== 'exit') return;
+            const change = (field, value) => {
+                field.value = value;
+                field.dispatchEvent(new Event('change', { bubbles: true }));
+            };
+            const reason = get('#movement-reason');
+            const type = get('#movement-type');
+            change(reason, 'loss');
+            if (type.value !== 'exit' || !get('#movement-preview').textContent.includes('Saldo previsto: 2')) return;
+            change(type, 'entry');
+            if (reason.validity.valid) return;
+            progress('volver a movimiento general');
+            change(reason, '');
+            if (!reason.validity.valid || type.value !== 'entry') return;
+            progress('lote y vencimiento');
+            change(reason, 'loss');
+            change(get('#movement-expiry'), '2028-01-01');
+            if (!get('#movement-lot').validity.valueMissing) return;
+            get('#movement-lot').value = 'ABC-1';
             get('#movement-notes').value = 'Revisión interna';
             get('#movement-notes').form.requestSubmit();
-            if (!get('#operation-confirm').open || !get('#operation-description').textContent.includes('Papel tamaño carta')) return;
+            const description = get('#operation-description').textContent;
+            if (!get('#operation-confirm').open || !description.includes('Papel tamaño carta') ||
+                !description.includes('Lote ABC-1') || !description.includes('Vence 2028-01-01')) return;
             get('#operation-confirm [data-cancel]').click();
             progress('confirmación y envío único');
             const form = document.createElement('form');
