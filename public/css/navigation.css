@@ -275,3 +275,30 @@ html:has(body.app-shell) { scrollbar-gutter: stable; }
         }
     }
 }
+
+
+/* Native same-origin page transitions: no delayed clicks or AJAX replacement. */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation-duration: 140ms;
+        animation-timing-function: ease-out;
+    }
+    .workspace-nav-link, .workspace-menu, .profile-summary {
+        transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
+
+/* Reserve the mobile header space before deferred navigation is initialized. */
+@media (max-width: 900px) {
+    .workspace-sidebar-head { min-height: 2.75rem; }
+    @supports selector(dialog:modal) {
+        .wm-js .workspace-sidebar-head [data-sidebar-toggle] { display: none !important; }
+    }
+}
