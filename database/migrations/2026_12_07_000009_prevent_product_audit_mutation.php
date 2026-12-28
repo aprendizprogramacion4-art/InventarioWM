@@ -8,7 +8,7 @@ return new class extends Migration
     public function up(): void
     {
         if (DB::connection()->getDriverName() !== 'sqlite') {
-            throw new \RuntimeException('La bitácora de productos requiere SQLite.');
+            throw new RuntimeException('La bitácora de productos requiere SQLite.');
         }
 
         DB::unprepared(<<<'SQL'
