@@ -3,7 +3,10 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div><h1>Usuarios del sistema</h1><p class="muted text-wm-muted">Crea, edita, activa o desactiva las cuentas de los empleados.</p></div>
-    <x-wm.button href="{{ route('dashboard') }}" variant="outline">Volver al inventario</x-wm.button>
+    <div class="inventory-intro-actions">
+        <x-wm.button href="{{ route('users.activity') }}" variant="outline">Historial de actividad</x-wm.button>
+        <x-wm.button href="{{ route('dashboard') }}" variant="quiet">Volver al inventario</x-wm.button>
+    </div>
 </section>
 
 <div class="employee-workspace">
@@ -68,6 +71,13 @@
                                     <input type="hidden" name="record_version" value="{{ $user->auth_version }}">
                                     <x-wm.button type="submit" variant="quiet" size="sm">{{ $user->is_active ? 'Desactivar' : 'Activar' }}</x-wm.button>
                                 </form>
+                                @if ($user->is_active)
+                                    <form method="POST" action="{{ route('users.revoke', $user) }}" data-confirm="¿Cerrar todas las sesiones de {{ $user->username }}? La cuenta seguirá activa y podrá volver a iniciar sesión." data-action="Cerrar sesiones">
+                                        @csrf
+                                        <input type="hidden" name="record_version" value="{{ $user->auth_version }}">
+                                        <x-wm.button type="submit" variant="quiet" size="sm">Cerrar sesiones</x-wm.button>
+                                    </form>
+                                @endif
                                 <form method="POST" action="{{ route('users.destroy', $user) }}" data-confirm="Se eliminará el registro de usuario «{{ $user->name }} ({{ $user->username }})». Esta acción no se puede deshacer." data-action="Eliminar">
                                     @csrf
                                     @method('DELETE')

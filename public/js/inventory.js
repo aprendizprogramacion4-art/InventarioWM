@@ -87,3 +87,26 @@
     quantity.addEventListener('input', updatePreview);
     updatePreview();
 })();
+
+(() => {
+    const output = document.getElementById('initial-stock-preview');
+    if (!output) return;
+    const stock = document.getElementById('product-stock');
+    const minimum = document.getElementById('product-minimum-stock');
+    const refresh = () => {
+        output.hidden = !stock.validity.valid || !minimum.validity.valid;
+        if (output.hidden) return;
+        const count = stock.valueAsNumber;
+        const gap = minimum.valueAsNumber - count;
+        const state = count === 0 ? 'Agotado' : gap >= 0 ? 'Stock bajo' : 'Disponible';
+        output.dataset.level = count === 0 ? 'danger' : gap >= 0 ? 'warning' : 'good';
+        output.textContent = 'Estado inicial · ' + state + (gap > 0
+            ? (gap === 1 ? ' · Falta ' : ' · Faltan ') + gap.toLocaleString('es-CO') + ' para el mínimo'
+            : gap === 0 ? ' · En el mínimo' : ' · Por encima del mínimo');
+    };
+    stock.form.addEventListener('input', refresh);
+    stock.form.addEventListener('change', refresh);
+    stock.form.addEventListener('reset', () => setTimeout(refresh, 0));
+    window.addEventListener('pageshow', refresh);
+    refresh();
+})();

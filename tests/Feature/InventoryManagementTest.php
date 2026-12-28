@@ -9,6 +9,7 @@ use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\TestCase;
@@ -250,6 +251,7 @@ class InventoryManagementTest extends TestCase
         foreach ([
             'low' => [$empty->id, $low->id, $minimum->id],
             'empty' => [$empty->id],
+            'warning' => [$low->id, $minimum->id],
             'available' => [$available->id],
         ] as $filter => $expectedIds) {
             $this->get(route('dashboard', ['availability' => $filter]))
@@ -819,6 +821,35 @@ class InventoryManagementTest extends TestCase
             'buy_price' => 1000,
             'sale_price' => 1500,
         ]);
+    }
+
+    public function test_summary_supplies_pagination_total_and_location_search_is_literal(): void
+    {
+        $this->createProduct(0);
+        $this->createProduct(1)->update(['location' => 'A_01']);
+        $this->createProduct(2)->update(['location' => 'AX01']);
+        $this->createProduct(4)->update(['location' => 'A_01']);
+
+        $this->withSession(['admin_authenticated' => true]);
+        DB::enableQueryLog();
+        $this->get(route('dashboard', ['availability' => 'warning']))->assertOk()
+            ->assertViewHas('products', fn ($page) => $page->total() === 2)
+            ->assertSee('Falta 1 para el mínimo');
+        $queries = collect(DB::getQueryLog())->pluck('query');
+        DB::disableQueryLog();
+        $this->assertFalse($queries->contains(fn ($sql) => str_contains(strtolower($sql), 'count(*) as aggregate from "products"')));
+
+        $this->get(route('dashboard', ['availability' => 'warning', 'search' => 'A_01']))
+            ->assertOk()->assertViewHas('products', fn ($page) => $page->total() === 1)
+            ->assertViewHas('totalProducts', 4)->assertDontSee('AX01');
+    }
+
+    public function test_invalid_product_input_types_do_not_create_records(): void
+    {
+        $this->withSession(['admin_authenticated' => true])
+            ->postJson(route('products.store'), ['sku' => ['SKU'], 'name' => ['Invalid']])
+            ->assertUnprocessable()->assertJsonValidationErrors(['sku', 'name']);
+        $this->assertDatabaseCount('products', 0);
     }
 
     private function createProduct(int $stock): Product
