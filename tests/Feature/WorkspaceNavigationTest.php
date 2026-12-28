@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\Process\Exception\ProcessFailedException;
+use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
@@ -271,7 +273,19 @@ class WorkspaceNavigationTest extends TestCase
             }
             foreach ([1280 => 'escritorio', 390 => 'móvil'] as $width => $layout) {
                 $process = new Process([...$command, "--window-size={$width},800", '--dump-dom', 'file://'.$file]);
-                $process->mustRun();
+                try {
+                    $process->mustRun();
+                } catch (ProcessFailedException|ProcessSignaledException $exception) {
+                    $error = $process->getErrorOutput();
+                    if (preg_match('/error while loading shared libraries: ([^:]+):/', $error, $missing)) {
+                        $this->fail("Chrome necesita {$missing[1]}. En Codespaces con Chrome local, ejecuta npm run browser:deps y repite la prueba.");
+                    }
+                    if (str_contains($error, 'No usable sandbox') || str_contains($error, 'Running as root without --no-sandbox')) {
+                        $this->fail('Chrome no pudo iniciar su sandbox. Revisa las opciones para contenedores en docs/PRUEBAS_Y_CALIDAD.md.');
+                    }
+
+                    throw $exception;
+                }
                 preg_match('/<body\b[^>]* data-navigation="([^"]+)"/', $process->getOutput(), $result);
                 $this->assertSame($layout, $result[1] ?? 'sin iniciar', "Prueba de navegación a {$width} px. Última etapa ejecutada");
             }

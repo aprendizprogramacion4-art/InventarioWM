@@ -8,7 +8,7 @@
 
 :root {
     color-scheme: light;
-    --wm-font: "Inter", "Segoe UI", system-ui, sans-serif;
+    --wm-font: "Inter", "Segoe UI", "Liberation Sans", system-ui, sans-serif;
     --wm-sidebar: #102a47;
     --wm-sidebar-hover: #193b60;
     --wm-sidebar-active: #0f4c81;

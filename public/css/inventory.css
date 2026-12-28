@@ -283,6 +283,15 @@ body.app-shell .catalog-table tbody .catalog-details { background: var(--ui-surf
     .inventory-metric dd { margin-top: .25rem; gap: .2rem .5rem; }
 }
 
+@media (max-width: 27rem) {
+    /* Mantener las dos etiquetas alineadas al pasar de la fuente del sistema a Inter. */
+    .inventory-metrics > .inventory-metric:nth-child(-n+2) dt {
+        max-inline-size: 8em;
+        min-block-size: 2lh;
+        text-wrap: balance;
+    }
+}
+
 @media (max-width: 370px) {
     .inventory-intro-actions .button { flex-basis: 100%; }
     .inventory-metrics > div { padding-inline: .6rem; }

@@ -17,8 +17,8 @@
         @vite('resources/css/app.css')
     @else
         <link rel="stylesheet" href="{{ asset('css/fallback.css') }}?v=1">
-        <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=8">
-        <link rel="stylesheet" href="{{ asset('css/inventory.css') }}?v=2">
+        <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v={{ hash_file('crc32b', public_path('css/workspace.css')) }}">
+        <link rel="stylesheet" href="{{ asset('css/inventory.css') }}?v={{ hash_file('crc32b', public_path('css/inventory.css')) }}">
     @endif
     {{-- La navegación debe coincidir con Blade incluso si el manifiesto de Vite es anterior. --}}
     <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v={{ hash_file('crc32b', public_path('css/navigation.css')) }}">
