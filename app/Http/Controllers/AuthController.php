@@ -30,13 +30,16 @@ class AuthController extends Controller
     {
         // Ignore accidental leading/trailing spaces in usernames while keeping
         // the configured username's case and the password exactly as entered.
-        $request->merge([
-            'username' => trim((string) $request->input('username')),
-        ]);
+        if (is_string($request->input('username'))) {
+            $request->merge(['username' => trim($request->input('username'))]);
+        }
 
         $credentials = $request->validate([
             'username' => ['required', 'string', 'max:100'],
             'password' => ['required', 'string', 'max:255'],
+        ], [
+            'username.required' => 'Escribe tu usuario.',
+            'password.required' => 'Escribe tu contraseña.',
         ]);
 
         $throttleKey = $this->throttleKey($credentials['username'], $request);
@@ -52,7 +55,9 @@ class AuthController extends Controller
         $configuredAdmin = $credentials['username'] === (string) config('inventory.admin_username')
             && (string) config('inventory.admin_password_hash') !== ''
             && Hash::check($credentials['password'], (string) config('inventory.admin_password_hash'));
-        $user = User::query()->where('username', $credentials['username'])->first();
+        $user = $configuredAdmin ? null : User::query()
+            ->where('username', $credentials['username'])
+            ->first(['id', 'username', 'password', 'role', 'supplier_id', 'is_active', 'auth_version']);
         $validAccount = $user !== null
             && in_array($user->role, ['employee', 'supplier'], true)
             && ($user->role !== 'supplier' || $user->supplier_id !== null)

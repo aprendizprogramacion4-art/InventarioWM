@@ -125,10 +125,10 @@
             <div class="notice" role="status"><x-wm.icon name="check" /><span>{{ session('status') }}</span></div>
         @endif
         @if ($errors->any() && $signedIn)
-            <div class="error-box" role="alert">
+            <div class="error-box" role="alert" tabindex="-1" data-error-summary>
                 <strong>Revisa los siguientes datos</strong>
                 <ul>
-                    @foreach ($errors->all() as $error)
+                    @foreach (array_unique($errors->all()) as $error)
                         <li>{{ $error }}</li>
                     @endforeach
                 </ul>
@@ -152,5 +152,7 @@
         </dialog>
         <script src="{{ asset('js/workspace-operations.js') }}?v={{ hash_file('crc32b', public_path('js/workspace-operations.js')) }}" defer></script>
     @endif
+    <span class="wm-progress-message" role="status" data-progress-message></span>
+    <script src="{{ asset('js/form-feedback.js') }}?v={{ hash_file('crc32b', public_path('js/form-feedback.js')) }}" defer></script>
 </body>
 </html>

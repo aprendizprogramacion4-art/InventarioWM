@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\Process\Exception\ProcessFailedException;
 use Symfony\Component\Process\Exception\ProcessSignaledException;
@@ -185,7 +186,7 @@ class WorkspaceNavigationTest extends TestCase
         foreach (['navigation', 'profile', 'operations'] as $name) {
             $scripts .= '<script src="file://'.public_path("js/workspace-{$name}.js").'"></script>';
         }
-        foreach (['product-autocomplete', 'inventory'] as $name) {
+        foreach (['product-autocomplete', 'inventory', 'form-feedback'] as $name) {
             $scripts .= '<script src="file://'.public_path("js/{$name}.js").'"></script>';
         }
         $check = <<<'HTML'
@@ -297,12 +298,51 @@ class WorkspaceNavigationTest extends TestCase
             form.requestSubmit();
             dialog.querySelector('[data-accept]').click();
             form.requestSubmit();
-            if (submissions !== 1 || dialog.open) return;
+            if (submissions !== 1 || dialog.open || !form.hasAttribute('aria-busy')) return;
+            if (!get('[data-progress-message]').textContent) return;
+            window.dispatchEvent(new Event('pageshow'));
+            if (form.hasAttribute('aria-busy') || get('[data-progress-message]').textContent) return;
             progress(innerWidth > 900 ? 'escritorio' : 'móvil');
         });
         </script>
         HTML;
         $this->assertLayoutInChrome($chrome, $html, $scripts.$check);
+    }
+
+    public function test_employee_directory_fits_mobile_and_supports_keyboard_error_navigation(): void
+    {
+        $chrome = $this->chromeBinary();
+        User::create([
+            'name' => str_repeat('W', 120),
+            'username' => 'employee.mobile',
+            'password' => 'employee-secret',
+            'role' => 'employee',
+            'is_active' => true,
+        ]);
+
+        $this->withSession(['admin_authenticated' => true])
+            ->from(route('users.index'))
+            ->post(route('users.store'), [
+                'name' => 'Prueba',
+                'username' => 'employee.mobile',
+                'password' => 'employee-secret',
+                'password_confirmation' => 'employee-secret',
+            ])->assertSessionHasErrors('username');
+        $html = $this->offlineLayout($this->get(route('users.index'))->assertOk()->getContent());
+        $scripts = '<script src="file://'.public_path('js/form-feedback.js').'"></script>';
+        $scripts .= <<<'HTML'
+        <script>
+        const directory = document.querySelector('.employee-directory');
+        const link = document.querySelector('[data-error-summary] a');
+        if (link && directory.scrollWidth <= directory.clientWidth + 1) {
+            link.click();
+            if (document.activeElement.id === 'new-user-username') {
+                document.body.dataset.navigation = innerWidth > 900 ? 'escritorio' : 'móvil';
+            }
+        }
+        </script>
+        HTML;
+        $this->assertLayoutInChrome($chrome, $html, $scripts);
     }
 
     private function assertLayoutInChrome(string $chrome, string $html, string $scripts): void

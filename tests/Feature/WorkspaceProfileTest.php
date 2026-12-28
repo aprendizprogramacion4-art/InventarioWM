@@ -51,7 +51,8 @@ class WorkspaceProfileTest extends TestCase
         $this->post(route('logout'));
         $this->withSession(['admin_authenticated' => true])->get(route('dashboard'))->assertDontSee('>Luci</bdi>', false);
         $this->assertCount(1, Storage::disk('local')->allFiles('profiles'));
-        $this->delete(route('users.destroy', $employee))->assertRedirect(route('users.index'));
+        $this->delete(route('users.destroy', $employee), ['record_version' => $employee->auth_version])
+            ->assertRedirect(route('users.index'));
         $this->assertEmpty(Storage::disk('local')->allFiles('profiles'));
     }
 

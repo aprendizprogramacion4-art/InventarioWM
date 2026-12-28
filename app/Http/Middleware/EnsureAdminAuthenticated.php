@@ -44,7 +44,9 @@ class EnsureAdminAuthenticated
                 $request->session()->regenerateToken();
 
                 return redirect()->route('login')->withErrors([
-                    'username' => 'Tu sesión ya no está vigente. Inicia sesión nuevamente con los datos actuales de tu cuenta.',
+                    'username' => $account !== null && ! $account->is_active
+                        ? 'Usuario deshabilitado.'
+                        : 'Tu sesión ya no está vigente. Inicia sesión nuevamente con los datos actuales de tu cuenta.',
                 ]);
             }
 

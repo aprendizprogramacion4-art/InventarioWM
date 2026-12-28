@@ -5,7 +5,6 @@
     const accept = dialog.querySelector('[data-accept]');
     let pending;
     let approved;
-    const busy = new Set();
     const tracked = new Map();
     const changed = new Set();
     const snapshot = form => JSON.stringify([...new FormData(form)].filter(([key]) => key !== '_token' && !key.includes('password'))
@@ -99,7 +98,7 @@
     document.addEventListener('submit', event => {
         const form = event.target;
         if (event.defaultPrevented || form.closest('dialog') || form.target === '_blank') return;
-        if (busy.has(form)) {
+        if (form.getAttribute('aria-busy') === 'true') {
             event.preventDefault();
             return;
         }
@@ -130,20 +129,9 @@
             return;
         }
         window.removeEventListener('beforeunload', warn);
-        if (form.method !== 'post') return;
-        busy.add(form);
-        form.setAttribute('aria-busy', 'true');
-        if (submitter) submitter.setAttribute('data-sending', '');
     });
 
-    window.addEventListener('pageshow', () => {
-        busy.forEach(form => {
-            form.removeAttribute('aria-busy');
-            form.querySelector('[data-sending]')?.removeAttribute('data-sending');
-        });
-        busy.clear();
-        syncWarning();
-    });
+    window.addEventListener('pageshow', syncWarning);
 
     const notice = document.querySelector('main > .notice[role="status"]');
     if (notice) {
