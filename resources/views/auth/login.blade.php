@@ -14,13 +14,16 @@
         <div class="public-form">
             <h1 id="access-title">Inicia sesión</h1>
             <p>Usa la cuenta que te asignó el administrador.</p>
-            @if ($errors->any())
+            @if ($errors->any() && $errors->first('username') !== 'Usuario deshabilitado.')
                 <div class="error-box" role="alert">Revisa los datos de acceso.</div>
+            @endif
+            @if ($errors->first('username') === 'Usuario deshabilitado.')
+                <div class="error-box" role="alert">Usuario deshabilitado.</div>
             @endif
             <form method="POST" action="{{ route('login.store') }}" class="form-stack">
                 @csrf
-                <x-wm.field label="Usuario" for="login-username" :required="true" :error="$errors->first('username')">
-                    <input class="wm-control" id="login-username" name="username" value="{{ old('username') }}" required maxlength="100" autocomplete="username" @if ($errors->has('username')) aria-invalid="true" aria-describedby="login-username-error" @endif>
+                <x-wm.field label="Usuario" for="login-username" :required="true" :error="$errors->first('username') === 'Usuario deshabilitado.' ? null : $errors->first('username')">
+                    <input class="wm-control" id="login-username" name="username" value="{{ old('username') }}" required maxlength="100" autocomplete="username" @if ($errors->has('username') && $errors->first('username') !== 'Usuario deshabilitado.') aria-invalid="true" aria-describedby="login-username-error" @endif>
                 </x-wm.field>
                 <x-wm.field label="Contraseña" for="login-password" :required="true" :error="$errors->first('password')">
                     <input class="wm-control" id="login-password" type="password" name="password" required maxlength="255" autocomplete="current-password" @if ($errors->has('password')) aria-invalid="true" aria-describedby="login-password-error" @endif>
