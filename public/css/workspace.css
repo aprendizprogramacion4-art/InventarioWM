@@ -1,15 +1,7 @@
-@font-face {
-    font-family: Inter;
-    font-weight: 100 900;
-    font-style: normal;
-    /* Avoid a late font swap changing wrapped text and catalog geometry. */
-    font-display: optional;
-    src: url("../fonts/inter-latin.woff2") format("woff2");
-}
-
 :root {
     color-scheme: light;
-    --wm-font: "Inter", "Segoe UI", "Liberation Sans", system-ui, sans-serif;
+    /* Use an immediately available font to keep layout stable during startup. */
+    --wm-font: system-ui, "Segoe UI", "Liberation Sans", sans-serif;
     --wm-sidebar: #102a47;
     --wm-sidebar-hover: #193b60;
     --wm-sidebar-active: #0f4c81;
