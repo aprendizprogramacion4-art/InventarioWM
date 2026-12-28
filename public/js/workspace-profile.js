@@ -52,6 +52,8 @@
 
     trigger.disabled = false;
     trigger.addEventListener('click', () => {
+        form.elements.area.value = form.elements.area.defaultValue;
+        if (form.elements.days) form.elements.days.value = form.elements.days.dataset.saved || form.elements.days.querySelector('[selected]').value;
         name.value = headerName.textContent;
         setPhoto(headerPhoto.getAttribute('src'));
         summary.closest('details').open = false;
@@ -140,6 +142,9 @@
                 return;
             }
             headerName.textContent = result.name;
+            form.elements.area.defaultValue = result.area;
+            summary.querySelector('[data-profile-area]').textContent = result.area ? ' · ' + result.area : '';
+            if (form.elements.days) form.elements.days.dataset.saved = result.days;
             renderAvatar(summary, result.photo ? 'data:image/jpeg;base64,' + result.photo : null, result.initials);
             editor.close();
         } catch {

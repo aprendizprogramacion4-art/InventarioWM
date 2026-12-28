@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\InventoryCountController;
 use App\Http\Controllers\InventoryMovementController;
@@ -28,6 +29,7 @@ Route::middleware('admin')->group(function () {
     Route::get('/reports/monthly', [WorkspaceInsightsController::class, 'monthly'])->name('reports.monthly');
     Route::get('/workspace/activity', [WorkspaceInsightsController::class, 'activity'])->name('workspace.activity');
     Route::get('/workspace/alerts', [WorkspaceInsightsController::class, 'alerts'])->name('workspace.alerts');
+    Route::get('/products/scan', [ProductController::class, 'scan'])->middleware('throttle:90,1,scans')->name('products.scan');
     Route::get('/products/lookup', [ProductController::class, 'lookup'])
         ->middleware('throttle:60,1,lookups')
         ->name('products.lookup');
@@ -42,6 +44,8 @@ Route::middleware('admin')->group(function () {
     Route::get('/reports/products.xlsx', [ReportController::class, 'excel'])->middleware('throttle:5,1,exports')->name('reports.excel');
 
     Route::middleware('inventory.role:admin')->group(function () {
+        Route::get('/backups', [BackupController::class, 'index'])->name('backups.index');
+        Route::post('/backups', [BackupController::class, 'store'])->middleware('throttle:2,10,backups')->name('backups.store');
         Route::get('/settings', [WorkspaceSettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [WorkspaceSettingsController::class, 'update'])->name('settings.update');
         Route::get('/stock-count/export.csv', [InventoryCountController::class, 'export'])

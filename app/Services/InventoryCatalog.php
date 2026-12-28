@@ -21,6 +21,7 @@ class InventoryCatalog
                 COALESCE(SUM(stock), 0) AS total_units,
                 COALESCE(SUM(CASE WHEN stock <= minimum_stock THEN 1 ELSE 0 END), 0) AS low_stock_count,
                 COALESCE(SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END), 0) AS empty_stock_count,
+                COALESCE(SUM(stock * sale_price), 0) AS potential_value,
                 COALESCE(SUM(stock * buy_price), 0) AS inventory_value'
             )
             ->first();

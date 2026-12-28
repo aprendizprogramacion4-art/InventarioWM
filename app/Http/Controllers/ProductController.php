@@ -24,6 +24,21 @@ use RuntimeException;
 
 class ProductController extends Controller
 {
+    public function scan(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['code' => ['required', 'string', 'max:100']]);
+        $code = Str::upper(trim($data['code']));
+        $id = preg_match('/^WM:([1-9][0-9]{0,17})$/D', $code, $matches)
+            ? Product::whereKey($matches[1])->value('id')
+            : Product::where('sku', $code)->value('id');
+
+        if ($id === null) {
+            return redirect()->route('dashboard')->withErrors(['code' => 'Código no encontrado. Comprueba la etiqueta o busca el producto por nombre.']);
+        }
+
+        return redirect()->route('products.show', $id);
+    }
+
     public function lookup(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -137,6 +152,7 @@ class ProductController extends Controller
             'totalUnits' => (int) $inventorySummary->total_units,
             'lowStockCount' => (int) $inventorySummary->low_stock_count,
             'emptyStockCount' => (int) $inventorySummary->empty_stock_count,
+            'potentialValue' => (float) $inventorySummary->potential_value,
             'inventoryValue' => (float) $inventorySummary->inventory_value,
             'initialAlerts' => WorkspaceAlerts::fromCounts(
                 (int) $inventorySummary->low_stock_count,

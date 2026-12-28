@@ -197,14 +197,16 @@ class UserController extends Controller
     public function activity(Request $request): View
     {
         $filters = $request->validate([
-            'action' => ['nullable', 'string', Rule::in([...array_keys(EmployeeActivity::LABELS), 'login'])],
+            'action' => ['nullable', 'string', Rule::in([...array_keys(EmployeeActivity::LABELS), 'login', 'failed'])],
             'employee' => ['nullable', 'string', 'max:100'],
             'page' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
         ]);
         $action = $filters['action'] ?? '';
         $employee = trim($filters['employee'] ?? '');
         $labels = EmployeeActivity::LABELS;
-        if ($action === 'login') {
+        if ($action === 'failed') {
+            $query = DB::table('failed_accesses')->orderByDesc('id');
+        } elseif ($action === 'login') {
             $query = DB::table('workspace_accesses')->select(['username', 'role', 'created_at'])
                 ->orderByDesc('created_at')->orderBy('username')->orderBy('role');
         } else {
@@ -216,7 +218,7 @@ class UserController extends Controller
         if ($employee !== '') {
             $query->where(function ($match) use ($employee, $action): void {
                 $match->where('username', $employee);
-                if ($action !== 'login') {
+                if (! in_array($action, ['login', 'failed'], true)) {
                     $match->orWhere('previous_username', $employee);
                 }
             });

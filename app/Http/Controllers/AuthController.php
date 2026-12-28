@@ -46,6 +46,7 @@ class AuthController extends Controller
         $throttleKey = $this->throttleKey($credentials['username'], $request);
 
         if ($limiter->tooManyAttempts($throttleKey, self::MAX_LOGIN_ATTEMPTS)) {
+            $this->failedAccess(null, 'limited');
             $seconds = $limiter->availableIn($throttleKey);
 
             return back()
@@ -65,6 +66,7 @@ class AuthController extends Controller
             && Hash::check($credentials['password'], $user->password);
 
         if (! $configuredAdmin && ! $validAccount) {
+            $this->failedAccess($user?->username ?? ($credentials['username'] === config('inventory.admin_username') ? $credentials['username'] : null), 'invalid');
             $limiter->hit($throttleKey, self::LOGIN_DECAY_SECONDS);
 
             return back()
@@ -73,6 +75,7 @@ class AuthController extends Controller
         }
 
         if (! $configuredAdmin && ! $user->is_active) {
+            $this->failedAccess($user->username, 'disabled');
             $limiter->hit($throttleKey, self::LOGIN_DECAY_SECONDS);
 
             return back()
@@ -104,6 +107,16 @@ class AuthController extends Controller
         }
 
         return redirect()->intended(route($configuredAdmin || $user->role !== 'supplier' ? 'dashboard' : 'supplier.dashboard'));
+    }
+
+    private function failedAccess(?string $username, string $reason): void
+    {
+        // Unknown input can contain secrets pasted into the wrong field.
+        DB::table('failed_accesses')->insert([
+            'username' => $username,
+            'reason' => $reason,
+            'created_at' => now(),
+        ]);
     }
 
     public function remaining(Request $request): JsonResponse

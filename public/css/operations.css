@@ -444,3 +444,31 @@ body.app-shell .workspace-main .wm-control[aria-invalid=true] { border-color: va
     body.app-shell .wm-toast { max-height: 35vh; overflow-y: auto; }
 }
 @media print { body.app-shell .wm-toast { display: none; } }
+
+.wm-tools { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 21rem),1fr)); align-items: center; gap: 1rem; }
+.wm-tools form > div, .wm-label-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin-block: .5rem; }
+.wm-tools form input { flex: 1 1 10rem; min-width: 0; }
+.wm-tools p { font-weight: 680; font-size: 1.18rem; margin-block: .4rem; color: var(--ui-accent); }
+.wm-tools small, .wm-labels p { color: var(--ui-muted); }
+.wm-change { display: block; font-weight: 600; }
+.wm-labels summary { cursor: pointer; color: var(--ui-accent); font-weight: 650; padding-block: .8rem; }
+.wm-label-actions input { width: 6rem; }
+.wm-sticker {
+    box-sizing: border-box; width: min(100%, 90mm); background: white; color: black;
+    border: 1px dashed #999; display: grid; grid-template-columns: minmax(0,1fr) 21mm;
+    align-items: center; gap: 1mm; padding: 2mm; font: 10pt/1.2 Arial,sans-serif;
+}
+.wm-sticker canvas { width: 100%; height: 18mm; }
+.wm-sticker canvas + canvas { height: 21mm; }
+.wm-sticker :is(strong,span) { grid-column: 1/-1; overflow-wrap: anywhere; }
+.wm-sticker span { font: 9pt monospace; }
+.wm-print-sheet, .wm-pdf[hidden] { display: none !important; }
+.profile-role { overflow-wrap: anywhere; }
+@media print {
+    @page stickers { size: A4 portrait; margin: 10mm; }
+    body.wm-print-labels { page: stickers; display: block !important; background: white; margin: 0; padding: 0; }
+    body.wm-print-labels > :not(.wm-print-sheet) { display: none !important; }
+    body.wm-print-labels .wm-print-sheet { display: block !important; width: 190mm; }
+    .wm-print-sheet .wm-sticker { display: inline-grid; vertical-align: top; margin: 1mm; break-inside: avoid; }
+    .wm-pdf, .wm-pdf-message { display: none !important; }
+}

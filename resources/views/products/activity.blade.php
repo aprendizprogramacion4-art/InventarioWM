@@ -9,7 +9,15 @@
 <div class="wm-activity-body">
     <div class="wm-stats">
         @foreach ([['Entradas', $incoming, $previousIn], ['Salidas', $outgoing, $previousOut], ['Cambio neto', $incoming - $outgoing, $previousIn - $previousOut]] as [$label, $total, $previous])
-            <div><span>{{ $label }}</span><strong>{{ $format($total) }}</strong><small>Antes {{ $format($previous) }}</small></div>
+            <div><span>{{ $label }}</span><strong>{{ $format($total) }}</strong><small>Antes {{ $format($previous) }}</small>
+                <small class="wm-change">{{ $total > $previous ? 'Subió' : ($total < $previous ? 'Bajó' : 'Sin cambio') }}
+                    @if ($total !== $previous)
+                        {{ $format(abs($total - $previous)) }} uds.
+                        @if ($label !== 'Cambio neto' && $previous > 0)
+                            ({{ number_format(100 * abs($total - $previous) / $previous, 1, ',', '.') }} %)
+                        @endif
+                    @endif
+                </small></div>
         @endforeach
     </div>
     <p>Unidades del {{ $start->format('d/m/Y') }} al {{ $today->format('d/m/Y') }} frente a los {{ $days }} días anteriores.</p>
