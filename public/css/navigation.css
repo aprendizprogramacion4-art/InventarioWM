@@ -302,3 +302,15 @@ html:has(body.app-shell) { scrollbar-gutter: stable; }
         .wm-js .workspace-sidebar-head [data-sidebar-toggle] { display: none !important; }
     }
 }
+
+/* Author display rules must not override the native hidden state of menu controls.
+   The existing wm-js placeholder rule still reserves the mobile menu button. */
+.workspace-sidebar-head .workspace-menu[hidden] { display: none !important; }
+@media (max-width: 900px) {
+    @supports selector(dialog:modal) {
+        .wm-js .workspace-sidebar-head [data-menu-toggle][hidden] {
+            display: inline-flex !important;
+            visibility: hidden;
+        }
+    }
+}
