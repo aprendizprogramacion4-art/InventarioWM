@@ -99,7 +99,7 @@ jobs:
           DB_DATABASE: ":memory:"
           CACHE_STORE: array
           SESSION_DRIVER: array
-        run: php artisan test
+        run: php artisan test --fail-on-skipped
 
       - name: Audit locked dependencies
         run: composer audit --locked

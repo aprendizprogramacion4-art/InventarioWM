@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
@@ -60,12 +61,53 @@ class WorkspaceNavigationTest extends TestCase
         }
     }
 
+    public function test_dashboard_alerts_cover_the_whole_catalog_and_refresh_after_stock_changes(): void
+    {
+        $this->workspace();
+        $dashboard = $this->get(route('dashboard', ['availability' => 'available']))->assertOk();
+        $alerts = $this->getJson(route('workspace.alerts'))->assertOk()
+            ->assertJsonPath('alerts.0.detail', '1 en total · 0 agotados')
+            ->json('alerts');
+        $dashboard->assertViewHas('initialAlerts', $alerts);
+
+        Product::sole()->update(['stock' => 6]);
+        $this->getJson(route('workspace.alerts'))->assertExactJson(['alerts' => []]);
+        $this->get(route('dashboard'))->assertSee('data-initial-alerts="[]"', false);
+        $this->get(route('movements.index'))->assertOk()->assertDontSee('data-initial-alerts', false);
+    }
+
+    private function chromeBinary(): string
+    {
+        $configured = getenv('CHROME_BIN');
+        if ($configured !== false && $configured !== '') {
+            $this->assertTrue(is_file($configured) && is_executable($configured), 'CHROME_BIN debe apuntar al ejecutable de Chrome o Chromium.');
+
+            return $configured;
+        }
+
+        // npm run browser:install keeps each release in its own directory.
+        $binary = PHP_OS_FAMILY === 'Windows' ? 'chrome-headless-shell.exe' : 'chrome-headless-shell';
+        $installed = glob(base_path(".browsers/chrome-headless-shell/*/*/$binary")) ?: [];
+        rsort($installed, SORT_NATURAL);
+        foreach ($installed as $path) {
+            if (is_file($path) && is_executable($path)) {
+                return $path;
+            }
+        }
+
+        $finder = new ExecutableFinder;
+        foreach (['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome-headless-shell'] as $name) {
+            if ($path = $finder->find($name)) {
+                return $path;
+            }
+        }
+
+        $this->markTestSkipped('Falta Chrome o Chromium. Ejecuta npm run browser:install o define CHROME_BIN.');
+    }
+
     public function test_account_does_not_move_content_and_menu_changes_width_in_chrome(): void
     {
-        $chrome = '/usr/bin/google-chrome';
-        if (! is_executable($chrome)) {
-            $this->markTestSkipped('Google Chrome is not installed.');
-        }
+        $chrome = $this->chromeBinary();
 
         // Exercise the rendered shell offline, without Vite or a running Laravel server.
         $html = $this->workspace();
@@ -81,7 +123,7 @@ class WorkspaceNavigationTest extends TestCase
             $styles .= '<link rel="stylesheet" href="file://'.public_path("css/{$name}.css").'">';
         }
         $html = str_replace('</head>', $styles.'</head>', $html);
-        $scripts = '<script>window.fetch = async () => ({ok:true, json:async () => ({alerts:[{key:"stock",label:"Existencias",detail:"1",url:"#productos"}]})});</script>';
+        $scripts = '<script>let alertRequests = 0; window.fetch = async () => { alertRequests++; return {ok:true, json:async () => ({alerts:[]})}; };</script>';
         // Measure the layout before deferred navigation scripts can correct it.
         $scripts .= <<<'HTML'
         <script>
@@ -109,11 +151,17 @@ class WorkspaceNavigationTest extends TestCase
         $check = <<<'HTML'
         <script>
         document.addEventListener('DOMContentLoaded', () => {
+            const progress = step => document.body.dataset.navigation = step;
+            progress('posición inicial');
             const get = selector => document.querySelector(selector);
             const top = get('main').getBoundingClientRect().top;
             if (top !== initialMain || get('.inventory-catalog').getBoundingClientRect().top !== initialCatalog) return;
+            progress('notificaciones y perfil');
             const bell = get('.wm-alerts');
+            if (alertRequests !== 0 || !get('[data-list-alerts]').textContent.includes('Productos por reponer')) return;
             bell.querySelector('summary').click();
+            bell.dispatchEvent(new Event('toggle'));
+            if (alertRequests !== 1) return;
             const inbox = get('.wm-inbox').getBoundingClientRect();
             if (!inbox.width || inbox.left < 0 || inbox.right > innerWidth || get('main').getBoundingClientRect().top !== top) return;
             get('.profile-summary').click();
@@ -128,6 +176,7 @@ class WorkspaceNavigationTest extends TestCase
             if (!get('#profile-editor').open) return;
             get('#profile-editor').close();
             if (innerWidth > 900) {
+                progress('barra lateral');
                 const sidebar = get('.workspace-sidebar');
                 const width = sidebar.offsetWidth;
                 const toggle = get('[data-sidebar-toggle]');
@@ -139,12 +188,14 @@ class WorkspaceNavigationTest extends TestCase
                 toggle.click();
                 if (sidebar.offsetWidth !== width || localStorage.getItem('wm-sidebar-collapsed') !== 'true') return;
             } else {
+                progress('menú móvil');
                 get('[data-menu-toggle]').click();
                 if (!get('.mobile-navigation').open) return;
                 get('.mobile-navigation .wm-close').click();
                 if (get('.mobile-navigation').open) return;
             }
             if (get('[data-activity]').hidden || get('.wm-alerts').hidden) return;
+            progress('recepción parcial');
             const receive = receiptForm.querySelector('[type="submit"]');
             if (!receive.disabled) return;
             receiptForm.querySelector('[data-fill]').click();
@@ -159,16 +210,35 @@ class WorkspaceNavigationTest extends TestCase
             if (!get('#operation-confirm').open || !review.includes('Papel (P01) × 3') || review.includes('C02') || !review.includes('después: 7')) return;
             get('#operation-confirm [data-cancel]').click();
             receiptForm.remove();
+            progress('registro de movimiento');
             get('.catalog-toggle button').click();
             get('[data-movement-product]').click();
             if (!get('#movement-product-id').value) return;
-            get('#movement-reason').value = 'loss';
-            get('#movement-reason').dispatchEvent(new Event('change', { bubbles: true }));
-            if (get('#movement-type').value !== 'exit') return;
+            const change = (field, value) => {
+                field.value = value;
+                field.dispatchEvent(new Event('change', { bubbles: true }));
+            };
+            const reason = get('#movement-reason');
+            const type = get('#movement-type');
+            change(reason, 'loss');
+            if (type.value !== 'exit' || !get('#movement-preview').textContent.includes('Saldo previsto: 2')) return;
+            change(type, 'entry');
+            if (reason.validity.valid) return;
+            progress('volver a movimiento general');
+            change(reason, '');
+            if (!reason.validity.valid || type.value !== 'entry') return;
+            progress('lote y vencimiento');
+            change(reason, 'loss');
+            change(get('#movement-expiry'), '2028-01-01');
+            if (!get('#movement-lot').validity.valueMissing) return;
+            get('#movement-lot').value = 'ABC-1';
             get('#movement-notes').value = 'Revisión interna';
             get('#movement-notes').form.requestSubmit();
-            if (!get('#operation-confirm').open || !get('#operation-description').textContent.includes('Papel tamaño carta')) return;
+            const description = get('#operation-description').textContent;
+            if (!get('#operation-confirm').open || !description.includes('Papel tamaño carta') ||
+                !description.includes('Lote ABC-1') || !description.includes('Vence 2028-01-01')) return;
             get('#operation-confirm [data-cancel]').click();
+            progress('confirmación y envío único');
             const form = document.createElement('form');
             form.method = 'post';
             form.dataset.confirm = 'Eliminar producto de prueba';
@@ -188,17 +258,22 @@ class WorkspaceNavigationTest extends TestCase
             dialog.querySelector('[data-accept]').click();
             form.requestSubmit();
             if (submissions !== 1 || dialog.open) return;
-            document.body.dataset.navigation = 'passed';
+            progress(innerWidth > 900 ? 'escritorio' : 'móvil');
         });
         </script>
         HTML;
         $file = sys_get_temp_dir().'/wm-'.bin2hex(random_bytes(12)).'.html';
         try {
             file_put_contents($file, str_replace('</body>', $scripts.$check.'</body>', $html));
-            foreach ([1280, 390] as $width) {
-                $process = new Process([$chrome, '--headless', '--disable-gpu', '--no-first-run', "--window-size={$width},800", '--dump-dom', 'file://'.$file]);
+            $command = [$chrome, '--headless', '--disable-gpu', '--no-first-run', '--disable-background-networking'];
+            if (getenv('WM_CHROME_NO_SANDBOX') === '1') {
+                $command[] = '--no-sandbox';
+            }
+            foreach ([1280 => 'escritorio', 390 => 'móvil'] as $width => $layout) {
+                $process = new Process([...$command, "--window-size={$width},800", '--dump-dom', 'file://'.$file]);
                 $process->mustRun();
-                $this->assertStringContainsString('data-navigation="passed"', $process->getOutput());
+                preg_match('/<body\b[^>]* data-navigation="([^"]+)"/', $process->getOutput(), $result);
+                $this->assertSame($layout, $result[1] ?? 'sin iniciar', "Prueba de navegación a {$width} px. Última etapa ejecutada");
             }
         } finally {
             @unlink($file);

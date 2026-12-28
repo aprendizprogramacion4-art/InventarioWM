@@ -114,6 +114,7 @@
                 messages.push(form.querySelector('#movement-product-search').value, form.querySelector('#movement-preview').textContent);
                 if (form.elements.reason?.value) messages.push(form.elements.reason.selectedOptions[0].textContent);
                 if (form.elements.lot?.value) messages.push('Lote ' + form.elements.lot.value);
+                if (form.elements.expires_on?.value) messages.push('Vence ' + form.elements.expires_on.value);
             }
             if (form === receipt) {
                 for (const line of receipt.querySelectorAll('input[data-line]')) {
@@ -249,16 +250,20 @@
         if (!bell.contains(event.target)) bell.open = false;
     });
     bell.hidden = false;
-    async function refresh() {
+    async function refresh(initialAlerts) {
         activeRequest?.abort();
         const controller = new AbortController();
         activeRequest = controller;
         try {
-            const response = await fetch(bell.dataset.alerts, { headers: { Accept: 'application/json' }, signal: controller.signal });
-            if (!response.ok) throw new Error();
-            const data = await response.json();
-            if (controller.signal.aborted) return;
-            notices = data.alerts;
+            if (initialAlerts !== undefined) {
+                notices = JSON.parse(initialAlerts);
+            } else {
+                const response = await fetch(bell.dataset.alerts, { headers: { Accept: 'application/json' }, signal: controller.signal });
+                if (!response.ok) throw new Error();
+                const data = await response.json();
+                if (controller.signal.aborted) return;
+                notices = data.alerts;
+            }
             list.replaceChildren();
             if (!notices.length) list.textContent = 'Todo al día. No hay alertas pendientes.';
             const changes = [];
@@ -298,7 +303,8 @@
     bell.addEventListener('toggle', event => {
         if (event.target === bell && bell.open) refresh();
     });
-    refresh();
+    // Only the dashboard already has both totals. Recheck when the bell opens.
+    refresh(bell.dataset.initialAlerts);
 })();
 
 (() => {
@@ -426,15 +432,20 @@ document.getElementById('sheet')?.addEventListener('input', () => {
     const lot = document.getElementById('movement-lot');
     const expiry = document.getElementById('movement-expiry');
     const details = cause.closest('details');
+    const validateCause = () => {
+        const mismatch = cause.value && (cause.value === 'customer_return') !== (type.value === 'entry');
+        cause.setCustomValidity(mismatch ? 'Revisa la causa y el tipo de movimiento.' : '');
+    };
     cause.addEventListener('change', () => {
-        if (!cause.value) return;
+        if (!cause.value) {
+            validateCause();
+            return;
+        }
         type.value = cause.value === 'customer_return' ? 'entry' : 'exit';
         type.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    type.addEventListener('change', () => {
-        const mismatch = cause.value && (cause.value === 'customer_return') !== (type.value === 'entry');
-        cause.setCustomValidity(mismatch ? 'Revisa la causa y el tipo de movimiento.' : '');
-    });
+    type.addEventListener('change', validateCause);
+    validateCause();
     const requireLot = () => { lot.required = !!expiry.value; };
     expiry.addEventListener('change', requireLot);
     requireLot();

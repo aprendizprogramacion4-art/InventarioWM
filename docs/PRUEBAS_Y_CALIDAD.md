@@ -47,6 +47,7 @@ Elige el filtro según el módulo que modificaste.
 
 | Módulo | Comando |
 |---|---|
+| Navegación en escritorio y móvil | `php artisan test --filter=WorkspaceNavigationTest --fail-on-skipped` |
 | Aislamiento de la demo | `php artisan test --filter=StartInventoryTestCommandTest` |
 | Límites de búsquedas, exportaciones y acceso | `php artisan test --filter=InventoryRateLimitsTest` |
 | Acceso y permisos | `php artisan test --filter=AuthenticationAuthorizationTest` |
@@ -65,6 +66,22 @@ Elige el filtro según el módulo que modificaste.
 | Integridad de la base de datos | `php artisan test --filter=InventoryDatabaseIntegrityTest` |
 
 El filtro busca por nombre de clase o método. Comprueba el número de pruebas ejecutadas en el resumen.
+
+### Prueba de navegación en Codespaces
+
+Si ves `WARN` en `WorkspaceNavigationTest` y `1 skipped`, consulta el motivo con `php artisan test --filter=WorkspaceNavigationTest --display-skipped`. Cuando falta el navegador, quedan sin comprobar los menús, las confirmaciones y los formularios en las vistas de escritorio y móvil.
+
+Desde la raíz del proyecto, puedes instalar Chrome Headless Shell solo para esta copia. El primer comando requiere Node.js, npm y conexión a internet. Guarda el navegador en `.browsers/`, fuera de Git. Después puedes repetir las pruebas sin arrancar un servidor ni Vite.
+
+```bash
+npm run browser:install
+php artisan test --filter=WorkspaceNavigationTest --fail-on-skipped
+php artisan test --fail-on-skipped
+```
+
+Si ya tienes Chrome o Chromium en el `PATH`, puedes omitir la instalación. La prueba da prioridad a la ruta indicada en `CHROME_BIN`, luego a la instalación de `.browsers/` y por último a los ejecutables del sistema. Para elegir una ruta específica en Bash, usa `CHROME_BIN=/ruta/al/ejecutable php artisan test --filter=WorkspaceNavigationTest`. Una ruta configurada incorrectamente produce un fallo.
+
+Si el navegador del sistema se queda esperando, prueba con la instalación local y comprueba que `CHROME_BIN` no esté forzando otra ruta. Si Chrome indica `No usable sandbox`, conserva el aislamiento de Chrome siempre que sea posible. Solo en un contenedor desechable y aislado, con código de confianza, puedes ejecutar `WM_CHROME_NO_SANDBOX=1 php artisan test --fail-on-skipped`. Esa opción desactiva la protección de Chrome para esa ejecución. Evita guardarla como ajuste permanente.
 
 ## 3. Compilación frontend
 
@@ -107,7 +124,7 @@ git diff
 El [flujo de GitHub Actions](../.github/workflows/tests.yml) se ejecuta para las solicitudes de incorporación a `main` y al publicar cambios en las ramas configuradas.
 
 - Con Node.js 22.16.0 instala dependencias, compila los estilos y audita npm.
-- Con PHP 8.4 y 8.5 valida Composer, instala dependencias, ejecuta Pint sobre la lista fija y sobre los archivos PHP añadidos o modificados, corre las pruebas y audita las dependencias bloqueadas.
+- Con PHP 8.4 y 8.5 valida Composer, instala dependencias, ejecuta Pint sobre la lista fija y sobre los archivos PHP añadidos o modificados, corre las pruebas y audita las dependencias bloqueadas. El comando `php artisan test --fail-on-skipped` hace que cualquier prueba omitida falle en integración continua.
 
 La validación local no reemplaza el resultado de GitHub Actions. Antes de integrar una mejora, revisa que el workflow del pull request termine correctamente.
 

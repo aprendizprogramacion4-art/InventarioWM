@@ -43,7 +43,7 @@ Pega las celdas, revisa las filas y confirma el lote. Los precios se inicializan
 
 Selecciona un producto y revisa la cantidad y el saldo previsto antes de confirmar. La devolución recibida suma unidades. Devolución al proveedor, daño, pérdida, vencimiento y consumo interno restan unidades. Una devolución manual no cambia las órdenes de compra. Si la recepción ya se registró mediante compras o entregas, no hagas otra entrada manual.
 
-El lote y la fecha de vencimiento se guardan como referencias del movimiento manual. Puedes buscar por lote y causa en **Entradas y salidas**. El saldo disponible corresponde al producto completo. No se descuenta automáticamente ningún lote.
+Si cambias de causa a **Movimiento general**, se conserva el tipo de movimiento que elegiste. Revisa si corresponde sumar o restar. Si indicas un vencimiento, escribe también el lote y comprueba ambos datos en la confirmación. Puedes buscar por lote y causa en **Entradas y salidas**. El saldo disponible corresponde al producto completo. No se descuenta automáticamente ningún lote.
 
 ## Administración e informes
 
