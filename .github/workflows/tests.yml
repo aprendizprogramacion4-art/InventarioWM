@@ -93,6 +93,7 @@ jobs:
 
       - name: Run Laravel feature tests without a local .env
         env:
+          WM_CAPTURE_UI: ${{ github.event_name == 'pull_request' && matrix.php-version == '8.5' && '1' || '0' }}
           APP_ENV: testing
           APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
           DB_CONNECTION: sqlite
@@ -100,6 +101,14 @@ jobs:
           CACHE_STORE: array
           SESSION_DRIVER: array
         run: php artisan test --fail-on-skipped
+
+      - name: Save screenshots of test data for visual review
+        if: always() && github.event_name == 'pull_request' && matrix.php-version == '8.5'
+        uses: actions/upload-artifact@v4
+        with:
+          name: inventory-ui-review
+          path: storage/framework/ui-review/*.png
+          retention-days: 3
 
       - name: Audit locked dependencies
         run: composer audit --locked

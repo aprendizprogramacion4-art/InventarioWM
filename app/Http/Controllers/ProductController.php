@@ -292,15 +292,18 @@ class ProductController extends Controller
     public function show(Request $request, Product $product): View
     {
         $start = today()->subDays(29);
-        $movements = $product->movements()->whereBetween('created_at', [$start, now()]);
-        $outgoing = (int) (clone $movements)->where('type', 'exit')->sum('quantity');
+        $totals = $product->movements()->whereBetween('created_at', [$start, now()])
+            ->selectRaw("SUM(CASE WHEN type = 'entry' THEN quantity ELSE 0 END) AS incoming,
+                SUM(CASE WHEN type = 'exit' THEN quantity ELSE 0 END) AS outgoing")
+            ->first();
+        $outgoing = (int) $totals->outgoing;
         $admin = session('inventory_role') === 'admin' || session('admin_authenticated');
 
         return view('products.show', [
             'catalogFilters' => $this->catalogFilters($request),
             'product' => $product->load('supplier:id,name'),
             'photo' => DB::table('product_photos')->where('product_id', $product->id)->first(),
-            'incoming' => (int) (clone $movements)->where('type', 'entry')->sum('quantity'),
+            'incoming' => (int) $totals->incoming,
             'outgoing' => $outgoing,
             'reorder' => max(0, $product->minimum_stock + (int) ceil($outgoing * 7 / 30) - $product->stock),
             'recent' => $product->movements()->latest()->orderByDesc('id')->limit(5)->get(),

@@ -445,7 +445,8 @@ body.app-shell .workspace-main .wm-control[aria-invalid=true] { border-color: va
 }
 @media print { body.app-shell .wm-toast { display: none; } }
 
-.wm-tools { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 21rem),1fr)); align-items: center; gap: 1rem; }
+.wm-scan-tools > summary { min-height: 2.75rem; font-size: .9rem; }
+.wm-tools { padding-block: 1rem; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 21rem),1fr)); align-items: center; gap: 1rem; }
 .wm-tools form > div, .wm-label-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin-block: .5rem; }
 .wm-tools form input { flex: 1 1 10rem; min-width: 0; }
 .wm-tools p { font-weight: 680; font-size: 1.18rem; margin-block: .4rem; color: var(--ui-accent); }

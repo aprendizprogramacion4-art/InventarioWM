@@ -413,6 +413,12 @@ class WorkspaceNavigationTest extends TestCase
             ->assertSessionHas('inventory_role', 'supplier');
         $pages['supplier.dashboard'] = $this->get(route('supplier.dashboard'))->assertOk()->getContent();
 
+        if (getenv('WM_CAPTURE_UI') === '1') {
+            foreach ($pages as $route => $html) {
+                $this->capturePage($chrome, $route, $html);
+            }
+        }
+
         // Measure each rendered page in the same Chrome process at each width.
         $scripts = '<script>const pages = '.json_encode($pages, JSON_HEX_TAG | JSON_THROW_ON_ERROR).';</script>';
         $scripts .= <<<'HTML'
@@ -434,6 +440,25 @@ class WorkspaceNavigationTest extends TestCase
         </script>
         HTML;
         $this->assertLayoutInChrome($chrome, $this->offlineLayout($shell), $scripts, [390 => 'móvil', 768 => 'móvil', 1280 => 'escritorio']);
+    }
+
+    private function capturePage(string $chrome, string $route, string $html): void
+    {
+        $path = storage_path('framework/ui-review');
+        if (! is_dir($path)) {
+            mkdir($path, 0700, true);
+        }
+        $file = $path.'/'.$route.'.html';
+        $script = '<script>document.documentElement.dataset.theme="dark";</script>';
+        file_put_contents($file, str_replace('</body>', $script.'</body>', $this->offlineLayout($html)));
+        try {
+            (new Process([
+                $chrome, '--headless', '--disable-gpu', '--no-first-run', '--disable-background-networking',
+                '--window-size=1280,1050', '--hide-scrollbars', '--screenshot='.$path.'/'.$route.'.png', 'file://'.$file,
+            ]))->mustRun();
+        } finally {
+            @unlink($file);
+        }
     }
 
     private function assertLayoutInChrome(string $chrome, string $html, string $scripts, array $widths = [1280 => 'escritorio', 390 => 'móvil']): void
