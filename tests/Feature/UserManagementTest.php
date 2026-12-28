@@ -508,7 +508,8 @@ class UserManagementTest extends TestCase
         $this->withSession(['admin_authenticated' => true]);
         $version = ['record_version' => 1];
         $this->patch(route('users.status', $user))->assertSessionHasErrors('record_version');
-        $this->patch(route('users.status', $user), $version)->assertRedirect(route('users.index'));
+        $this->patch(route('users.status', $user), $version)->assertRedirect(route('users.index'))
+            ->assertSessionHas('notice_level', 'warning');
         $this->patch(route('users.status', $user), $version)->assertSessionHasErrors('user');
         $this->put(route('users.update', $user), $version + [
             'name' => 'Nombre obsoleto',

@@ -13,7 +13,7 @@
             @if ($availability !== '')
                 <input type="hidden" name="availability" value="{{ $availability }}">
             @endif
-            <label class="sr-only" for="product-search">Nombre, código, categoría o proveedor, o ubicación</label>
+            <label class="sr-only" for="product-search">Nombre, código, categoría o proveedor. También puedes buscar por ubicación.</label>
             <div class="catalog-search-field">
                 <input class="wm-control" id="product-search" name="search" type="search" value="{{ $search }}" placeholder="Producto, SKU, categoría, proveedor o ubicación" maxlength="150">
                 <button type="submit" aria-label="Buscar"><x-wm.icon name="search" /></button>
@@ -25,13 +25,29 @@
         <nav class="catalog-filters" aria-label="Filtrar por existencias">
             @foreach ($filters as $key => $label)
                 <a href="{{ route('dashboard', $searchQuery + ($key === '' ? [] : ['availability' => $key])) }}#productos"
-                    @if ($availability === $key) aria-current="true" @endif>{{ $label }}</a>
+                    @if ($availability === $key) aria-current="true" @endif>{{ $label }} <span class="wm-filter-total">{{ number_format($filterTotals[$key], 0, ',', '.') }}</span></a>
             @endforeach
         </nav>
         @if ($products->isNotEmpty())
             <button type="button" class="catalog-density" role="switch" aria-checked="false" hidden>Vista compacta</button>
         @endif
     </div>
+    @if ($search !== '' || $availability !== '' || $products->hasPages())
+        <div class="wm-filter-summary">
+            <span role="status">
+                @if ($products->isNotEmpty())
+                    Mostrando {{ $products->firstItem() }}–{{ $products->lastItem() }} de {{ $products->total() }}
+                @else
+                    Sin resultados
+                @endif
+                @if ($search !== '') para «{{ $search }}» @endif
+                @if ($availability !== '') · {{ $filters[$availability] }} @endif
+            </span>
+            @if ($search !== '' || $availability !== '')
+                <a href="{{ route('dashboard') }}#productos">Quitar filtros</a>
+            @endif
+        </div>
+    @endif
     @if ($availability === 'warning')
         <p class="catalog-note">Productos con existencias positivas en el mínimo o por debajo.</p>
     @elseif ($availability === 'low')

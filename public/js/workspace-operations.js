@@ -133,7 +133,24 @@
 
     window.addEventListener('pageshow', syncWarning);
 
-    const notice = document.querySelector('main > .notice[role="status"]');
+    const errors = document.querySelector('.workspace-main > [data-error-summary]');
+    let notice = document.querySelector('main > .notice[role="status"]');
+    if (errors) {
+        notice = document.createElement('div');
+        notice.dataset.level = 'error';
+        const link = document.createElement('button');
+        link.type = 'button';
+        link.className = 'wm-review-errors';
+        const count = errors.querySelectorAll('li').length;
+        link.textContent = count === 1 ? 'Revisar 1 error' : 'Revisar ' + count + ' errores';
+        link.addEventListener('click', () => {
+            errors.focus();
+            errors.scrollIntoView({ block: 'center' });
+            notice.remove();
+        });
+        notice.append(link);
+        errors.after(notice);
+    }
     if (notice) {
         const dismiss = document.createElement('button');
         dismiss.type = 'button';
@@ -143,7 +160,7 @@
         notice.append(dismiss);
         notice.classList.add('wm-toast');
         // Keep registration codes available until dismissed.
-        if (!notice.textContent.includes('Código:')) {
+        if (!errors && notice.dataset.level !== 'warning' && !notice.textContent.includes('Código:')) {
             const timeout = setTimeout(() => notice.remove(), 8000);
             for (const name of ['focusin', 'pointerenter']) notice.addEventListener(name, () => clearTimeout(timeout));
         }
