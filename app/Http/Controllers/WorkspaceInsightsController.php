@@ -67,8 +67,8 @@ class WorkspaceInsightsController extends Controller
         $end = $start->addMonth()->min(today()->addDay());
         $rows = InventoryMovement::query()
             ->where('created_at', '>=', $previous)->where('created_at', '<', $end)
-            ->selectRaw("type, SUM(CASE WHEN created_at < ? THEN quantity ELSE 0 END) AS prior,
-                SUM(CASE WHEN created_at >= ? THEN quantity ELSE 0 END) AS current_units", [$start, $start])
+            ->selectRaw('type, SUM(CASE WHEN created_at < ? THEN quantity ELSE 0 END) AS prior,
+                SUM(CASE WHEN created_at >= ? THEN quantity ELSE 0 END) AS current_units', [$start, $start])
             ->groupBy('type')->get()->keyBy('type');
 
         $metrics = [];
