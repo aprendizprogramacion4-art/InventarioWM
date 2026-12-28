@@ -461,6 +461,44 @@ class WorkspaceNavigationTest extends TestCase
         }
     }
 
+    public function test_blue_branding_is_preserved_across_theme_preferences_in_chrome(): void
+    {
+        $chrome = $this->chromeBinary();
+        $scripts = <<<'HTML'
+        <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const root = document.documentElement;
+            const picker = document.querySelector('[data-theme-picker]');
+            const progress = step => document.body.dataset.navigation = step;
+            const token = name => getComputedStyle(root).getPropertyValue(name).trim().toLowerCase();
+            const palettes = {
+                light: ['#2563eb', '#1d56bd', '#82caff'],
+                dark: ['#94bdff', '#a8ceff', '#82caff']
+            };
+            for (const preference of ['light', 'dark', 'system']) {
+                progress('tema ' + preference);
+                picker.value = preference;
+                picker.dispatchEvent(new Event('change'));
+                const expected = preference === 'system'
+                    ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                    : preference;
+                if (root.dataset.theme !== expected) return;
+                if (localStorage.getItem('inventariowm-theme') !== preference) return;
+                progress('paleta ' + preference);
+                const actual = ['--wm-primary', '--ui-accent', '--wm-mark'].map(token);
+                if (actual.some((value, index) => value !== palettes[expected][index])) return;
+                progress('estados ' + preference);
+                const states = ['--ui-success-mark', '--ui-warning-mark', '--ui-danger-mark'].map(token);
+                if (states.some(value => !value) || new Set(states).size !== 3 || states.includes(actual[0])) return;
+            }
+            progress(innerWidth > 900 ? 'escritorio' : 'móvil');
+        });
+        </script>
+        HTML;
+
+        $this->assertLayoutInChrome($chrome, $this->offlineLayout($this->workspace()), $scripts);
+    }
+
     private function assertLayoutInChrome(string $chrome, string $html, string $scripts, array $widths = [1280 => 'escritorio', 390 => 'móvil']): void
     {
         $file = sys_get_temp_dir().'/wm-'.bin2hex(random_bytes(12)).'.html';
