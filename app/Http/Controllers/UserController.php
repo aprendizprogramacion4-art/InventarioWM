@@ -179,7 +179,7 @@ class UserController extends Controller
             ? 'Cuenta de empleado activada correctamente. El empleado deberá iniciar sesión nuevamente.'
             : 'Cuenta de empleado desactivada. Se bloquearán las sesiones abiertas.';
 
-        return redirect()->route('users.index')->with('status', $message);
+        return redirect()->route('users.index')->with('status', $message)->with('notice_level', $active ? 'success' : 'warning');
     }
 
     public function revoke(Request $request, User $user): RedirectResponse

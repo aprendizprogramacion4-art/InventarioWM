@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Product;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 
 class InventoryCatalog
@@ -27,25 +26,11 @@ class InventoryCatalog
             ->first();
     }
 
-    public function page(array $filters, Product $summary): LengthAwarePaginator
+    public function page(array $filters, Product $summary): array
     {
         $search = trim($filters['search'] ?? '');
         $availability = $filters['availability'] ?? '';
-        $total = match ($availability) {
-            'low' => $summary->low_stock_count,
-            'empty' => $summary->empty_stock_count,
-            'warning' => $summary->low_stock_count - $summary->empty_stock_count,
-            'available' => $summary->total_products - $summary->low_stock_count,
-            default => $summary->total_products,
-        };
-
-        return Product::query()
-            ->select(['id', 'sku', 'name', 'category', 'supplier_id', 'location', 'unit_label', 'stock', 'minimum_stock', 'buy_price', 'sale_price'])
-            ->with('supplier:id,name')
-            ->when($availability === 'low', fn ($query) => $query->whereColumn('stock', '<=', 'minimum_stock'))
-            ->when($availability === 'warning', fn ($query) => $query->where('stock', '>', 0)->whereColumn('stock', '<=', 'minimum_stock'))
-            ->when($availability === 'empty', fn ($query) => $query->where('stock', 0))
-            ->when($availability === 'available', fn ($query) => $query->whereColumn('stock', '>', 'minimum_stock'))
+        $matches = Product::query()
             ->when($search !== '', function ($query) use ($search) {
                 $pattern = '%'.self::literalPattern($search).'%';
                 $query->where(function ($query) use ($pattern) {
@@ -54,12 +39,37 @@ class InventoryCatalog
                         ->orWhereRaw("category LIKE ? ESCAPE '!'", [$pattern])
                         ->orWhereRaw("location LIKE ? ESCAPE '!'", [$pattern])
                         ->orWhereHas('supplier', fn ($supplierQuery) => $supplierQuery->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]));
-                })->orderByRaw('CASE WHEN sku = ? THEN 0 ELSE 1 END', [Str::upper($search)]);
-            })
+                });
+            });
+
+        // Reuse the pagination count to populate all five filter totals.
+        $counts = $search === '' ? $summary : (clone $matches)->selectRaw(
+            'COUNT(*) AS total_products,
+            COUNT(CASE WHEN stock <= minimum_stock THEN 1 END) AS low_stock_count,
+            COUNT(CASE WHEN stock = 0 THEN 1 END) AS empty_stock_count'
+        )->first();
+        $totals = [
+            '' => (int) $counts->total_products,
+            'low' => (int) $counts->low_stock_count,
+            'empty' => (int) $counts->empty_stock_count,
+            'warning' => $counts->low_stock_count - $counts->empty_stock_count,
+            'available' => $counts->total_products - $counts->low_stock_count,
+        ];
+
+        $products = $matches
+            ->select(['id', 'sku', 'name', 'category', 'supplier_id', 'location', 'stock', 'minimum_stock', 'buy_price', 'sale_price'])
+            ->with('supplier:id,name')
+            ->when($availability === 'low', fn ($query) => $query->whereColumn('stock', '<=', 'minimum_stock'))
+            ->when($availability === 'warning', fn ($query) => $query->where('stock', '>', 0)->whereColumn('stock', '<=', 'minimum_stock'))
+            ->when($availability === 'empty', fn ($query) => $query->where('stock', 0))
+            ->when($availability === 'available', fn ($query) => $query->whereColumn('stock', '>', 'minimum_stock'))
+            ->when($search !== '', fn ($query) => $query->orderByRaw('CASE WHEN sku = ? THEN 0 ELSE 1 END', [Str::upper($search)]))
             ->orderBy('name')
             ->orderBy('id')
-            ->paginate(12, total: $search === '' ? (int) $total : null)
+            ->paginate(12, total: $totals[$availability])
             ->appends($filters)
             ->fragment('productos');
+
+        return [$products, $totals];
     }
 }

@@ -69,7 +69,7 @@ class ProductController extends Controller
         $search = trim($filters['search'] ?? '');
         $availability = $filters['availability'] ?? '';
         $inventorySummary = $catalog->summary();
-        $products = $catalog->page($filters, $inventorySummary);
+        [$products, $filterTotals] = $catalog->page($filters, $inventorySummary);
 
         // An edit or deletion may remove the last match on this page.
         if ($products->currentPage() > $products->lastPage()) {
@@ -108,26 +108,31 @@ class ProductController extends Controller
 
             $supplierReviewSummary = app(SupplierDeliveryPendingSummary::class)->build();
 
-            $supplierDeliveriesNeedingAttention = SupplierDelivery::query()
-                ->whereIn('status', ['pending', 'partially_approved', 'returned'])
-                ->with('supplier:id,name')
-                ->withCount([
-                    'items as pending_items_count' => fn ($query) => $query->whereIn('status', ['pending', 'partially_approved']),
-                    'items as returned_items_count' => fn ($query) => $query->where('status', 'returned'),
-                ])
-                ->latest('submitted_at')
-                ->limit(5)
-                ->get();
+            if ($supplierReviewSummary->pending_line_count || $supplierReviewSummary->returned_line_count) {
+                $supplierDeliveriesNeedingAttention = SupplierDelivery::query()
+                    ->select(['id', 'supplier_id', 'reference', 'submitted_at'])
+                    ->whereIn('status', ['pending', 'partially_approved', 'returned'])
+                    ->with('supplier:id,name')
+                    ->withCount([
+                        'items as pending_items_count' => fn ($query) => $query->whereIn('status', ['pending', 'partially_approved']),
+                        'items as returned_items_count' => fn ($query) => $query->where('status', 'returned'),
+                    ])
+                    ->latest('submitted_at')
+                    ->limit(5)
+                    ->get();
+            }
         }
 
         return view('dashboard', [
             'products' => $products,
             'catalogFilters' => $filters,
+            'filterTotals' => $filterTotals,
             'selectedMovementProduct' => $selectedMovementProduct,
             'categories' => $categories,
             'suppliers' => $suppliers,
             'canManageCatalog' => $admin,
-            'recentMovements' => InventoryMovement::with('product:id,name')->latest()->orderByDesc('id')->limit(8)->get(),
+            'recentMovements' => InventoryMovement::with('product:id,name')->latest()->orderByDesc('id')->limit(8)
+                ->get(['id', 'product_id', 'created_at', 'type', 'quantity', 'reason', 'lot', 'expires_on', 'notes', 'created_by']),
             'totalProducts' => (int) $inventorySummary->total_products,
             'totalUnits' => (int) $inventorySummary->total_units,
             'lowStockCount' => (int) $inventorySummary->low_stock_count,

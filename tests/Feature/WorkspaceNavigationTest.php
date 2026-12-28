@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\Process\Exception\ProcessFailedException;
@@ -251,6 +252,16 @@ class WorkspaceNavigationTest extends TestCase
             if (!get('#operation-confirm').open || !review.includes('Papel (P01) × 3') || review.includes('C02') || !review.includes('después: 7')) return;
             get('#operation-confirm [data-cancel]').click();
             receiptForm.remove();
+            progress('validación de existencias');
+            const quantityInput = get('#product-stock');
+            const help = quantityInput.getAttribute('aria-describedby');
+            quantityInput.value = '-1';
+            quantityInput.dispatchEvent(new Event('input', { bubbles: true }));
+            if (quantityInput.getAttribute('aria-invalid') !== 'true' || !get('.wm-validation').textContent.includes('mínimo')) return;
+            quantityInput.value = '0';
+            quantityInput.dispatchEvent(new Event('input', { bubbles: true }));
+            if (quantityInput.hasAttribute('aria-invalid') || quantityInput.getAttribute('aria-describedby') !== help) return;
+            if (getComputedStyle(get('.catalog-table thead')).position !== 'sticky') return;
             progress('vista previa de existencias');
             const initialStock = get('#product-stock');
             const stockPreview = get('#initial-stock-preview');
@@ -374,7 +385,53 @@ class WorkspaceNavigationTest extends TestCase
         }
     }
 
-    private function assertLayoutInChrome(string $chrome, string $html, string $scripts): void
+    public function test_module_pages_keep_horizontal_scrolling_inside_tables(): void
+    {
+        $chrome = $this->chromeBinary();
+        $shell = $this->workspace();
+        $pages = [];
+        foreach ([
+            'dashboard', 'workspace.notifications', 'movements.index', 'stock-count.index',
+            'reports.index', 'reports.monthly', 'categories.index', 'suppliers.index',
+            'purchases.index', 'purchases.create', 'supplier-deliveries.index',
+            'product-audits.index', 'users.index', 'users.activity', 'settings.edit',
+        ] as $route) {
+            $pages[$route] = $this->get(route($route))->assertOk()->getContent();
+        }
+        $this->post(route('logout'));
+        User::create([
+            'name' => 'Marta', 'username' => 'portal.test', 'password' => 'supplier-test',
+            'role' => 'supplier', 'is_active' => true,
+            'supplier_id' => Supplier::create(['name' => 'Empaque'])->id,
+        ]);
+        $this->post(route('login.store'), ['username' => 'portal.test', 'password' => 'supplier-test'])
+            ->assertSessionHas('inventory_role', 'supplier');
+        $pages['supplier.dashboard'] = $this->get(route('supplier.dashboard'))->assertOk()->getContent();
+
+        // Measure each rendered page in the same Chrome process at each width.
+        $scripts = '<script>const pages = '.json_encode($pages, JSON_HEX_TAG | JSON_THROW_ON_ERROR).';</script>';
+        $scripts .= <<<'HTML'
+        <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const issues = [];
+            for (const [route, html] of Object.entries(pages)) {
+                const page = new DOMParser().parseFromString(html, 'text/html');
+                const main = page.querySelector('main');
+                document.querySelector('main').replaceWith(main);
+                if (main.scrollWidth > main.clientWidth + 1 || main.getBoundingClientRect().right > innerWidth + 1) {
+                    const bad = [...main.querySelectorAll('*')].find(el =>
+                        !el.closest('.table-scroll') && el.getBoundingClientRect().right > innerWidth + 1);
+                    issues.push(route + ' ' + (bad?.className || bad?.tagName || main.scrollWidth));
+                }
+            }
+            document.body.dataset.navigation = issues.join(', ') || (innerWidth > 900 ? 'escritorio' : 'móvil');
+        });
+        </script>
+        HTML;
+        $this->assertLayoutInChrome($chrome, $this->offlineLayout($shell), $scripts, [390 => 'móvil', 768 => 'móvil', 1280 => 'escritorio']);
+    }
+
+    private function assertLayoutInChrome(string $chrome, string $html, string $scripts, array $widths = [1280 => 'escritorio', 390 => 'móvil']): void
     {
         $file = sys_get_temp_dir().'/wm-'.bin2hex(random_bytes(12)).'.html';
         try {
@@ -383,7 +440,7 @@ class WorkspaceNavigationTest extends TestCase
             if (getenv('WM_CHROME_NO_SANDBOX') === '1') {
                 $command[] = '--no-sandbox';
             }
-            foreach ([1280 => 'escritorio', 390 => 'móvil'] as $width => $layout) {
+            foreach ($widths as $width => $layout) {
                 $process = new Process([...$command, "--window-size={$width},800", '--dump-dom', 'file://'.$file]);
                 try {
                     $process->mustRun();

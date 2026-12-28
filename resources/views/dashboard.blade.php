@@ -39,7 +39,7 @@
         <dt><x-wm.icon name="chart-column" /> Valor al costo (COP)</dt>
         <dd>$ {{ number_format($inventoryValue, 2, ',', '.') }}</dd>
     </div>
-    <div class="stock-overview">
+    <div class="stock-overview" data-attention="{{ $emptyStockCount ? 'empty' : ($lowStockCount ? 'low' : 'ok') }}">
         <dt>
             <span>Productos por reponer <strong>{{ number_format($lowStockCount, 0, ',', '.') }}</strong></span>
             @if ($lowStockCount > 0)

@@ -17,11 +17,69 @@
         summary.focus();
     }
 
+    // Preserve server descriptions. The browser remains responsible for validity.
+    const selector = 'main.workspace-main form :is(input, select, textarea).wm-control';
+    const feedback = new WeakMap();
+    let counter = 0;
+    function review(field, force = false) {
+        if (!field.matches(selector) || !field.willValidate || field.form?.noValidate) return;
+        let note = feedback.get(field);
+        if (!note && (!force || field.validity.valid || field.getAttribute('aria-invalid') === 'true')) return;
+        if (!note) {
+            note = document.createElement('small');
+            note.id = 'wm-validation-' + (++counter);
+            note.className = 'wm-validation';
+            note.setAttribute('aria-live', 'polite');
+            field.insertAdjacentElement('afterend', note);
+            feedback.set(field, note);
+        }
+        const state = field.validity;
+        const descriptions = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== note.id);
+        if (state.valid) {
+            field.removeAttribute('aria-invalid');
+            note.textContent = '';
+        } else {
+            const hint = state.badInput ? 'Introduce un valor válido.'
+                : state.valueMissing ? 'Completa este campo.'
+                : state.rangeUnderflow ? 'El mínimo permitido es ' + field.min + '.'
+                : state.rangeOverflow ? 'El máximo permitido es ' + field.max + '.'
+                : state.tooShort ? 'Usa al menos ' + field.minLength + ' caracteres.'
+                : state.typeMismatch && field.type === 'email' ? 'Escribe un correo válido.'
+                : state.stepMismatch && field.step !== 'any' ? 'Usa incrementos de ' + (field.step || '1') + '.'
+                : field.validationMessage;
+            if (note.textContent !== hint) note.textContent = hint;
+            field.setAttribute('aria-invalid', 'true');
+            descriptions.push(note.id);
+        }
+        if (descriptions.length) field.setAttribute('aria-describedby', descriptions.join(' '));
+        else field.removeAttribute('aria-describedby');
+    }
+    for (const type of ['invalid', 'focusout', 'input', 'change']) {
+        document.addEventListener(type, event => {
+            const field = event.target;
+            if (field instanceof Element && field.matches(selector)) {
+                review(field, type !== 'input' || field.type === 'number' || field.value === '');
+            }
+        }, true);
+    }
+    document.addEventListener('reset', event => {
+        setTimeout(() => event.target.querySelectorAll('.wm-control').forEach(field => {
+            const note = feedback.get(field);
+            if (!note) return;
+            field.removeAttribute('aria-invalid');
+            const ids = field.getAttribute('aria-describedby')?.split(/\s+/).filter(id => id !== note.id);
+            if (ids?.length) field.setAttribute('aria-describedby', ids.join(' '));
+            else field.removeAttribute('aria-describedby');
+            note.remove();
+            feedback.delete(field);
+        }), 0);
+    });
+
     // Only add a keyboard stop where the table actually scrolls.
     const tables = document.querySelectorAll('main .table-scroll:not([tabindex])');
     const syncTable = box => {
         if (!box) return;
-        if (box.scrollWidth > box.clientWidth + 1) {
+        if (box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1) {
             box.tabIndex = 0;
         } else {
             box.removeAttribute('tabindex');

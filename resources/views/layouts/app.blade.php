@@ -124,7 +124,14 @@
             <p class="test-instance"><strong>Entorno de pruebas</strong> · Los cambios se guardan en una base de datos independiente.</p>
         @endenv
         @if (session('status'))
-            <div class="notice" role="status"><x-wm.icon name="check" /><span>{{ session('status') }}</span></div>
+            <div class="notice" role="status" data-level="{{ session('notice_level', 'success') }}">
+                @if (session('notice_level') === 'warning')
+                    <strong>Atención</strong>
+                @else
+                    <x-wm.icon name="check" />
+                @endif
+                <span>{{ session('status') }}</span>
+            </div>
         @endif
         @if ($errors->any() && $signedIn)
             <div class="error-box" role="alert" tabindex="-1" data-error-summary>

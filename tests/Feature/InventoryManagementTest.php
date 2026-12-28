@@ -852,6 +852,23 @@ class InventoryManagementTest extends TestCase
         $this->assertDatabaseCount('products', 0);
     }
 
+    public function test_search_counts_all_states_without_extra_pagination_or_pending_delivery_queries(): void
+    {
+        foreach ([0, 1, 2, 4] as $stock) {
+            $this->createProduct($stock)->update(['location' => 'Zona A']);
+        }
+        $this->createProduct(0)->update(['location' => 'Zona B']);
+        DB::enableQueryLog();
+        $this->withSession(['admin_authenticated' => true])
+            ->get(route('dashboard', ['search' => 'Zona A', 'availability' => 'warning']))
+            ->assertOk()->assertViewHas('filterTotals', ['' => 4, 'low' => 3, 'empty' => 1, 'warning' => 2, 'available' => 1])
+            ->assertViewHas('totalProducts', 5)->assertSee('Mostrando 1–2 de 2')->assertSee('Quitar filtros');
+        $queries = collect(DB::getQueryLog())->pluck('query');
+        DB::disableQueryLog();
+        $this->assertFalse($queries->contains(fn ($sql) => str_contains(strtolower($sql), 'count(*) as aggregate from "products"')));
+        $this->assertFalse($queries->contains(fn ($sql) => str_contains($sql, 'pending_items_count')));
+    }
+
     private function createProduct(int $stock): Product
     {
         return Product::create([
