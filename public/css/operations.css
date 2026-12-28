@@ -367,32 +367,6 @@ body.app-shell .inventory-metrics > div {
 }
 
 /* Contraste y jerarquía compartidos entre módulos */
-:root[data-theme="dark"] {
-    --wm-sidebar: #151719;
-    --wm-sidebar-hover: #303236;
-    --wm-sidebar-active: #53351f;
-    --wm-sidebar-text: #f5f6f7;
-    --wm-sidebar-muted: #b9c0c6;
-    --wm-sidebar-border: #6f767d;
-    --wm-mark: #ff9a52;
-    --ui-info-mark: #ff9a52;
-    --wm-primary: #ff9a52;
-    --wm-primary-hover: #ffb27c;
-    --wm-on-primary: #211408;
-    --wm-control-border: #81868c;
-    --wm-focus: #ffc391;
-    --ui-page: #131517;
-    --ui-surface: #1e2124;
-    --ui-surface-soft: #272b2f;
-    --ui-surface-striped: #222529;
-    --ui-surface-hover: #34383c;
-    --ui-border: #44494f;
-    --ui-text: #f6f7f8;
-    --ui-text-soft: #e1e4e7;
-    --ui-muted: #bac1c8;
-    --ui-accent: #ffa565;
-    --ui-accent-soft: #462d1d;
-}
 body.app-shell .workspace-main :is(h1,h2,h3,.button,.wm-control) { font-family: var(--wm-font); }
 body.app-shell .workspace-main :is(h1,h2,h3) { line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
 body.app-shell .workspace-main :is(.button,.wm-control) { border-radius: .6rem; }
