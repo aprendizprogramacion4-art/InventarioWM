@@ -2,11 +2,13 @@
 
 ## Objetivo
 
-En **Verificar existencias**, compara el saldo registrado con las unidades que encontraste. Al enviar el conteo, queda pendiente y el saldo se conserva hasta la aprobación. Puedes [probar el flujo con un producto de ejemplo](GUIA_DE_USO.md#revisar-un-conteo-físico).
+En **Operación → Verificar existencias**, compara el saldo registrado con las unidades que encontraste. Al enviar el conteo, queda pendiente y el saldo se conserva hasta la aprobación. Puedes [probar el flujo con un producto de ejemplo](GUIA_DE_USO.md#revisar-un-conteo-físico).
+
+Pulsa **Ver conteos** para saltar al historial. Para contrastar un ajuste con las entradas o salidas del producto, usa **Ver movimientos**.
 
 ## Roles
 
-- El **empleado** puede registrar el conteo de un producto y consultar su estado. No puede aprobar ni rechazar el ajuste.
+- El **empleado** con permiso de conteos puede registrar el conteo de un producto y consultar su estado. No puede aprobar ni rechazar el ajuste.
 - El **administrador** puede registrar conteos y, además, aprobarlos o rechazarlos. El rechazo exige un motivo.
 
 Las acciones de aprobación y rechazo están protegidas por el middleware de rol de administrador.
