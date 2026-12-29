@@ -19,13 +19,16 @@
                 <button type="submit" aria-label="Buscar"><x-wm.icon name="search" /></button>
             </div>
             @if ($search !== '')
-                <a href="{{ route('dashboard', $availability === '' ? [] : ['availability' => $availability]) }}#productos">Limpiar</a>
+                <x-wm.button :href="route('dashboard', $availability === '' ? [] : ['availability' => $availability]).'#productos'" variant="quiet" size="sm">Limpiar</x-wm.button>
             @endif
         </form>
         <nav class="catalog-filters" aria-label="Filtrar por existencias">
             @foreach ($filters as $key => $label)
-                <a href="{{ route('dashboard', $searchQuery + ($key === '' ? [] : ['availability' => $key])) }}#productos"
-                    @if ($availability === $key) aria-current="true" @endif>{{ $label }} <span class="wm-filter-total">{{ number_format($filterTotals[$key], 0, ',', '.') }}</span></a>
+                <x-wm.button :href="route('dashboard', $searchQuery + ($key === '' ? [] : ['availability' => $key])).'#productos'"
+                    :variant="$availability === $key ? 'dark' : 'outline'" size="sm"
+                    :aria-current="$availability === $key ? 'true' : null">
+                    {{ $label }} <span class="wm-filter-total">{{ number_format($filterTotals[$key], 0, ',', '.') }}</span>
+                </x-wm.button>
             @endforeach
         </nav>
         @if ($products->isNotEmpty())
@@ -44,7 +47,7 @@
                 @if ($availability !== '') · {{ $filters[$availability] }} @endif
             </span>
             @if ($search !== '' || $availability !== '')
-                <a href="{{ route('dashboard') }}#productos">Quitar filtros</a>
+                <x-wm.button :href="route('dashboard').'#productos'" variant="outline" size="sm">Quitar filtros</x-wm.button>
             @endif
         </div>
     @endif
@@ -58,13 +61,14 @@
         <div class="catalog-empty">
             @if ($search !== '' || $availability !== '' || $totalProducts > 0)
                 <strong>No hay productos que coincidan con los filtros.</strong>
-                <a href="{{ route('dashboard') }}#productos">Ver todo el catálogo</a>
+                <x-wm.button :href="route('dashboard').'#productos'" variant="outline" size="sm">Ver todo el catálogo</x-wm.button>
             @elseif ($needsCategory)
                 <strong>Aún no hay productos registrados.</strong>
-                <span>Primero <a href="{{ route('categories.index') }}">crea una categoría</a> para organizar los productos.</span>
+                <span>Primero crea una categoría para organizar los productos.</span>
+                <x-wm.button :href="route('categories.index')" variant="outline">Crear categoría</x-wm.button>
             @elseif ($canManageCatalog)
                 <strong>Aún no hay productos registrados.</strong>
-                <a href="#nuevo-producto">Registra tu primer producto</a>
+                <x-wm.button href="#nuevo-producto" variant="outline">Registra tu primer producto</x-wm.button>
             @else
                 <span>El catálogo aparecerá cuando un administrador registre productos.</span>
             @endif
@@ -97,7 +101,7 @@
                         @endphp
                         <tr>
                             <th scope="row">
-                                <strong><a href="{{ route('products.show', ['product' => $product] + $catalogFilters) }}">{{ $product->name }}</a></strong>
+                                <x-wm.button :href="route('products.show', ['product' => $product] + $catalogFilters)" variant="outline" size="sm">{{ $product->name }}</x-wm.button>
                                 <small>{{ $product->sku ?: 'Sin código' }}@if ($product->location) · {{ $product->location }}@endif</small>
                             </th>
                             <td class="catalog-source">{{ $product->category }}<small>{{ $supplierName }}</small></td>
@@ -128,16 +132,16 @@
                                 </dl>
                                 <div class="catalog-actions">
                                     @if ($canMove)
-                                    <button type="button" hidden data-movement-product="{{ $product->id }}" data-stock="{{ $product->stock }}"
-                                        data-label="{{ $product->name }} · {{ $product->sku ?: 'Sin código' }} · {{ $product->stock }} disponibles">Registrar movimiento</button>
+                                        <x-wm.button size="sm" hidden data-movement-product="{{ $product->id }}" data-stock="{{ $product->stock }}"
+                                            data-label="{{ $product->name }} · {{ $product->sku ?: 'Sin código' }} · {{ $product->stock }} disponibles">Registrar movimiento</x-wm.button>
                                     @endif
-                                    <a href="{{ route('movements.index', ['product_id' => $product->id]) }}">Ver historial</a>
+                                    <x-wm.button :href="route('movements.index', ['product_id' => $product->id])" variant="outline" size="sm">Ver historial</x-wm.button>
                                     @if ($canManageCatalog)
-                                        <a href="{{ route('products.edit', ['product' => $product] + $catalogFilters) }}" aria-label="Editar {{ $product->name }}">Editar</a>
+                                        <x-wm.button :href="route('products.edit', ['product' => $product] + $catalogFilters)" variant="outline" size="sm" aria-label="Editar {{ $product->name }}">Editar</x-wm.button>
                                         <form method="POST" action="{{ route('products.destroy', ['product' => $product] + $catalogFilters) }}" data-confirm="Se eliminará el registro de producto «{{ $product->name }}». Esta acción no se puede deshacer." data-action="Eliminar">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" aria-label="Eliminar {{ $product->name }}">Eliminar</button>
+                                            <x-wm.button type="submit" variant="danger" size="sm" aria-label="Eliminar {{ $product->name }}">Eliminar</x-wm.button>
                                         </form>
                                     @endif
                                 </div>

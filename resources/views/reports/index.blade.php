@@ -24,7 +24,7 @@
                 @vite('resources/js/report-pdf.js')
             @endpush
         @endif
-        <a class="wm-center-link" href="{{ route('reports.monthly') }}">Comparar movimientos por mes →</a>
+        <x-wm.button :href="route('reports.monthly')" variant="outline">Comparar movimientos por mes</x-wm.button>
         <p class="muted text-wm-muted">Consulta el valor de tus existencias, las alertas de stock y las salidas del periodo.</p>
     </div>
     <div class="report-actions" role="group" aria-label="Exportar informe">
@@ -281,7 +281,7 @@
                         <td>{{ number_format((int) $delivery->pending_items_count, 0, ',', '.') }}</td>
                         <td>{{ number_format((int) $delivery->returned_items_count, 0, ',', '.') }}</td>
                         <td>{{ match($delivery->status) { 'partially_approved' => 'Aprobación parcial', 'returned' => 'Devuelta', default => 'Pendiente' } }}</td>
-                        <td class="report-screen-only"><a href="{{ route('supplier-deliveries.show', $delivery) }}">Revisar</a></td>
+                        <td class="report-screen-only"><x-wm.button :href="route('supplier-deliveries.show', $delivery)" variant="outline" size="sm">Revisar</x-wm.button></td>
                     </tr>
                 @empty
                     <tr><td colspan="7" class="empty">No hay entregas pendientes de atención.</td></tr>

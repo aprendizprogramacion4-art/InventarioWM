@@ -65,9 +65,9 @@
     @if ($top->isNotEmpty())
         <h3>Productos con más unidades de salida</h3>
         @foreach ($top as $item)
-            <a class="wm-rank" href="{{ route('movements.index', ['product_id' => $item->product_id, 'from' => $start->toDateString(), 'to' => $today->toDateString(), 'type' => 'exit']) }}">
+            <x-wm.button class="wm-rank" variant="outline" size="sm" :href="route('movements.index', ['product_id' => $item->product_id, 'from' => $start->toDateString(), 'to' => $today->toDateString(), 'type' => 'exit'])">
                 <span>{{ $item->product?->name }} · {{ $item->product?->sku }}</span><strong>{{ $format($item->units) }}</strong>
-            </a>
+            </x-wm.button>
         @endforeach
     @endif
     <p>Productos registrados antes del período sin movimientos durante estos días <strong>{{ $format($idle) }}</strong></p>

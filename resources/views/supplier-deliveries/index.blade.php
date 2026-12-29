@@ -63,7 +63,7 @@
                         <td>{{ $delivery->reference ?: 'Entrega #'.$delivery->id }}</td>
                         <td>{{ $delivery->items_count }}</td>
                         <td><span class="badge {{ in_array($delivery->status, ['approved', 'closed']) ? 'badge-good' : 'badge-warning' }}">{{ match($delivery->status) { 'pending' => 'Pendiente', 'partially_approved' => 'Parcial', 'approved' => 'Aprobada', 'returned' => 'Devuelta', 'closed' => 'Cerrada', default => $delivery->status } }}</span></td>
-                        <td><a href="{{ route('supplier-deliveries.show', $delivery) }}">Revisar</a></td>
+                        <td><x-wm.button :href="route('supplier-deliveries.show', $delivery)" variant="outline" size="sm">Revisar</x-wm.button></td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="empty">No hay entregas que coincidan con los filtros.</td></tr>

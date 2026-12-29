@@ -59,7 +59,7 @@
                 <td>{{ $order->items_count }}</td>
                 <td><x-wm.purchase-status :status="$order->status" /></td>
                 <td>{{ $order->created_at?->format('d/m/Y') }}</td>
-                <td><a href="{{ route('purchases.show', $order) }}">Ver detalle</a></td>
+                <td><x-wm.button :href="route('purchases.show', $order)" variant="outline" size="sm">Ver detalle</x-wm.button></td>
             </tr>
         @empty
             <tr><td colspan="7" class="empty">Todavía no hay órdenes de compra.</td></tr>

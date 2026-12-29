@@ -24,7 +24,7 @@
             <input id="event-user" type="search" name="employee" class="wm-control" maxlength="100" value="{{ $employee }}" placeholder="Todas las cuentas">
         </x-wm.field>
         <button class="button button-dark" type="submit">Consultar</button>
-        <a href="{{ route('users.activity') }}">Limpiar</a>
+        <x-wm.button :href="route('users.activity')" variant="quiet">Limpiar</x-wm.button>
     </form>
     @if ($action === 'failed')
         <p class="muted">Intentos rechazados por el inicio de sesión. Las cuentas desconocidas y los intentos ya limitados se muestran sin nombre.</p>
@@ -53,11 +53,11 @@
     </ol>
     <nav class="employee-pages" aria-label="Páginas del historial">
         @if ($events->previousPageUrl())
-            <a rel="prev" href="{{ $events->previousPageUrl() }}">Anterior</a>
+            <x-wm.button rel="prev" :href="$events->previousPageUrl()" variant="outline" size="sm">Anterior</x-wm.button>
         @endif
         <span>Página {{ $events->currentPage() }}</span>
         @if ($events->nextPageUrl())
-            <a rel="next" href="{{ $events->nextPageUrl() }}">Siguiente</a>
+            <x-wm.button rel="next" :href="$events->nextPageUrl()" variant="outline" size="sm">Siguiente</x-wm.button>
         @endif
     </nav>
 </section>

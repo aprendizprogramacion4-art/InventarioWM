@@ -294,8 +294,8 @@ body .test-instance strong { color: inherit; }
 .workspace-guide { padding: .9rem 1.3rem; }
 .workspace-guide summary { display: list-item; width: fit-content; min-height: 2.5rem; align-content: center; color: var(--ui-accent); font-weight: 700; cursor: pointer; }
 .workspace-guide-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; padding: .65rem 0 .35rem; }
-.workspace-guide-links a { display: block; padding: .85rem; border: 1px solid var(--ui-border); border-radius: .55rem; background: var(--ui-surface-soft); font-size: .95rem; font-weight: 700; }
-.workspace-guide-links span { display: block; margin-top: .3rem; color: var(--ui-text-soft); font-size: .85rem; font-weight: 400; text-decoration: none; }
+.workspace-guide-links .button { display: block; padding: .85rem; text-align: start; font-size: .95rem; }
+.workspace-guide-links span { display: block; margin-top: .3rem; color: var(--ui-text-soft); font-size: .85rem; font-weight: 400; }
 .workspace-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; margin-bottom: 1rem; }
 .workspace-forms .panel { min-width: 0; margin: 0; }
 .category-first { grid-column: 1 / -1; }
@@ -334,7 +334,6 @@ body .test-instance strong { color: inherit; }
 }
 
 .workspace-main a:not(.button) { color: var(--ui-accent); }
-.workspace-main .empty a, .workspace-main .category-first a { text-decoration: underline; }
 
 body .button {
     display: inline-flex;
@@ -368,6 +367,11 @@ body.app-shell :is(.button-orange,.button-dark,.button-search):hover, body.auth-
 
 body.app-shell :is(.button-outline,.button.quiet) { color: var(--ui-text-soft); border-color: var(--wm-control-border); background: var(--ui-surface); }
 body.app-shell :is(.button-outline,.button.quiet):hover { color: var(--ui-text); background: var(--ui-surface-hover); }
+body.app-shell .button-danger { color: var(--ui-danger); border-color: var(--ui-danger-mark); background: var(--ui-surface); }
+body.app-shell .button-danger:hover { background: var(--ui-danger-bg); }
+body .button-sm { min-height: 2.25rem; padding: .4rem .65rem; font-size: .83rem; }
+body a.button { overflow-wrap: anywhere; }
+.wm-shortcut { margin-bottom: 1rem; }
 
 body .button:hover { transform: none; box-shadow: none; }
 body .button .wm-icon { width: 1.1rem; height: 1.1rem; }
@@ -492,8 +496,7 @@ body:is(.app-shell,.auth-shell) select option {
 }
 
 body.app-shell .table-scroll td.actions { display: table-cell; }
-body.app-shell .actions :is(form,a) { display: inline-block; }
-body.app-shell .actions :is(a,button) { font: 600 .82rem/1.4 var(--wm-font); padding-block: .45rem; }
+body.app-shell .actions form { display: inline-block; }
 body.app-shell .actions > * + * { margin-left: .65rem; }
 body.app-shell .table-scroll { max-width: 100%; overflow-x: auto; border-color: var(--ui-border); background: var(--ui-surface); scrollbar-color: var(--wm-control-border) var(--ui-surface-soft); }
 body.app-shell .table-scroll table { color: var(--ui-text); font-variant-numeric: tabular-nums; }

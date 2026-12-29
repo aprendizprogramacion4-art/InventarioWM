@@ -9,6 +9,7 @@
                 .some(id => document.getElementById(id)?.textContent.trim() === item.textContent.trim()));
             if (matches.length !== 1 || !matches[0].getClientRects().length) continue;
             const link = document.createElement('a');
+            link.className = 'button button-outline button-sm';
             link.href = '#' + encodeURIComponent(matches[0].id);
             link.textContent = item.textContent;
             link.addEventListener('click', () => matches[0].focus());

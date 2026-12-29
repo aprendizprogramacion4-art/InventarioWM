@@ -31,7 +31,14 @@
                         <td><strong>{{ $category->name }}</strong></td>
                         <td>{{ $category->description ?: '—' }}</td>
                         <td>{{ $category->products_count }}</td>
-                        <td class="actions flex flex-wrap items-center gap-3"><a href="{{ route('categories.edit', $category) }}">Editar</a><form method="POST" action="{{ route('categories.destroy', $category) }}" data-confirm="Se eliminará el registro de categoría «{{ $category->name }}». Esta acción no se puede deshacer." data-action="Eliminar">@csrf @method('DELETE')<button class="text-danger" type="submit">Eliminar</button></form></td>
+                        <td class="actions flex flex-wrap items-center gap-3">
+                            <x-wm.button :href="route('categories.edit', $category)" variant="outline" size="sm">Editar</x-wm.button>
+                            <form method="POST" action="{{ route('categories.destroy', $category) }}" data-confirm="Se eliminará el registro de categoría «{{ $category->name }}». Esta acción no se puede deshacer." data-action="Eliminar">
+                                @csrf
+                                @method('DELETE')
+                                <x-wm.button type="submit" variant="danger" size="sm">Eliminar</x-wm.button>
+                            </form>
+                        </td>
                     </tr>
                 @empty
                     <tr><td colspan="4" class="empty">No hay categorías registradas.</td></tr>

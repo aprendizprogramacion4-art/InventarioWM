@@ -20,7 +20,7 @@ body.app-shell .wm-toast {
     box-shadow: 0 10px 32px rgb(0 0 0 / 20%);
     overflow-wrap: anywhere;
 }
-.wm-toast button { margin-inline-start: auto; background: transparent; border: none; color: inherit; font-size: 1.5rem; min-width: 2.75rem; min-height: 2.75rem; cursor: pointer; }
+.wm-toast button:not(.button) { margin-inline-start: auto; background: transparent; border: none; color: inherit; font-size: 1.5rem; min-width: 2.75rem; min-height: 2.75rem; cursor: pointer; }
 [data-sending] { pointer-events: none; opacity: .75; }
 [data-sending]::after { content: '…'; }
 @media (prefers-reduced-motion: no-preference) {
@@ -31,8 +31,6 @@ body.app-shell .wm-toast {
     body.app-shell main :is(.form-grid, .movement-form-row) { grid-template-columns: minmax(0, 1fr); }
     body.app-shell main :is(.form-grid, .form-stack) > * { min-width: 0; grid-column: auto; }
     body.app-shell main :is(.form-grid, .form-stack) :is(input:not([type="hidden"]), select, textarea) { font-size: 1rem; max-width: 100%; }
-    body.app-shell main :is(.form-actions, .catalog-actions) .button,
-    body.app-shell main .catalog-actions :is(a, button) { min-height: 2.75rem; }
     body.app-shell .table-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
     body.app-shell .table-scroll:focus-visible { outline: 2px solid var(--ui-accent); }
     #operation-confirm .profile-buttons > button { flex: 1 1 100%; }
@@ -61,12 +59,13 @@ body.app-shell .wm-toast {
     background: var(--ui-surface); border: 1px solid var(--ui-border); box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
     border-radius: .85rem; padding: 1rem; color: var(--ui-text); z-index: 25;
 }
-.wm-inbox a, .wm-inbox small { display: block; }
-.wm-inbox a { padding: .7rem; border-radius: .6rem; background: var(--ui-surface-soft); color: var(--ui-accent); margin-bottom: .5rem; font-weight: 650; }
-.wm-inbox a:hover { text-decoration: underline; }
+.wm-inbox .button { width: 100%; }
+.wm-inbox > a.button { margin-top: .7rem; }
+.wm-inbox [data-list-alerts] .button { flex-direction: column; align-items: start; text-align: start; gap: .2rem; }
 .wm-inbox small, .wm-inbox ol, .wm-inbox p { color: var(--ui-muted); font-size: .85rem; font-weight: 450; }
 .wm-inbox ol { padding-left: 1rem; }
 .wm-inbox [data-list-alerts], .wm-inbox details { margin-block: .7rem; }
+.wm-inbox [data-list-alerts] { display: grid; gap: .5rem; }
 .wm-inbox summary, .wm-activity summary { cursor: pointer; padding-block: .5rem; }
 body.app-shell .wm-inbox input[type="checkbox"] { width: 1rem; min-height: 1rem; height: 1rem; }
 body.app-shell .wm-activity { margin-block: 0 1rem; padding: .4rem 1.2rem; }
@@ -93,7 +92,8 @@ body.app-shell .wm-activity { margin-block: 0 1rem; padding: .4rem 1.2rem; }
 .wm-out { fill: #e89a39; }
 .wm-legend span::before { content: ''; display: inline-block; width: .65rem; height: .65rem; border-radius: .2rem; background: var(--ui-accent); margin-right: .3rem; }
 .wm-legend span + span::before { background: #e89a39; margin-left: .6rem; }
-.wm-rank { border-top: 1px solid var(--ui-border); overflow-wrap: anywhere; }
+div.wm-rank { border-top: 1px solid var(--ui-border); overflow-wrap: anywhere; }
+.button.wm-rank { width: 100%; justify-content: space-between; text-align: start; margin-block: .4rem; }
 .wm-days { max-height: 19rem; overflow: auto; }
 @media (max-width: 600px) {
     .workspace-account .workspace-account-menu { max-width: calc(100% - 5rem); }
@@ -120,6 +120,7 @@ body.app-shell .wm-sheet h2 { margin: 1.6rem 0 .6rem; }
 
 .report-heading { flex-flow: row wrap; align-items: center; gap: 1rem; }
 .report-intro { flex: 1 1 24rem; text-wrap: balance; }
+.report-intro .button { margin-top: .5rem; }
 .report-actions { display: flex; flex-wrap: wrap; gap: .5rem; max-width: 100%; }
 .report-actions .button { flex: 1 1 auto; }
 @media (max-width: 520px) {
@@ -168,11 +169,7 @@ body.app-shell .inventory-search .wm-scan { min-width: 2.75rem; min-height: 2.75
 /* Feedback shared by the login and authenticated forms. */
 [data-error-summary] { overflow-wrap: anywhere; scroll-margin-top: 6rem; }
 [data-error-summary]:focus { outline: 2px solid var(--ui-danger); outline-offset: 3px; }
-[data-error-summary] a, .employee-filters a, .employee-pages a {
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: .2em;
-}
+[data-error-summary] .button { margin-block: .2rem; text-align: start; }
 .wm-progress-message:not(:empty) {
     position: fixed;
     z-index: 60;
@@ -195,9 +192,8 @@ body :is(input, select, textarea)[aria-invalid="true"] { scroll-margin-block: 7r
 .employee-heading h2 { margin: 0; scroll-margin-top: 6rem; }
 .employee-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, .55fr) auto; gap: .75rem; align-items: end; margin-block: 1rem; }
 .employee-filters a { grid-column: 1 / -1; justify-self: start; }
-.employee-filters :is(button, input, select), .employee-pages a { min-height: 2.75rem; }
+.employee-filters :is(button, input, select) { min-height: 2.75rem; }
 .employee-pages { justify-content: flex-end; margin-top: .75rem; font-size: .9rem; }
-.employee-pages a { display: inline-flex; align-items: center; }
 .employee-empty { padding: 1rem; background: var(--ui-surface-soft); border-radius: .6rem; }
 .employee-directory { container-type: inline-size; }
 body.app-shell .employee-directory .table-scroll td { white-space: normal; overflow-wrap: anywhere; }
@@ -275,17 +271,9 @@ body.app-shell .inventory-metrics > div {
 .inventory-metric dt .wm-icon { flex: none; color: var(--ui-accent); width: 1.1rem; height: 1.1rem; }
 .inventory-metrics .inventory-metric dd { margin-top: .65rem; }
 .inventory-metrics .stock-bar { height: .55rem; margin-block: .65rem .3rem; border-radius: 1rem; }
-.inventory-metrics .stock-key a {
-    display: inline-flex;
-    align-items: center;
-    gap: .32rem;
-    min-height: 2rem;
-    color: var(--ui-text-soft);
-    text-decoration: none;
-    font-size: .8rem;
-}
-.stock-key a::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--mark); }
-.inventory-metrics .stock-key a:is(:hover,:focus-visible) { text-decoration: underline; }
+.inventory-metrics .stock-key { gap: .4rem; }
+.stock-key .button { flex: 1 1 auto; gap: .3rem; padding-inline: .4rem; font-size: .8rem; }
+.stock-key .button::before { content: ""; flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--mark); }
 .inventory-catalog .catalog-table .wm-deficit { color: var(--ui-warning); font-weight: 600; white-space: normal; }
 .panel-create .product-form-grid > :is(.wm-product-section, .wm-stock-preview) { grid-column: 1 / -1; }
 .wm-product-section {
@@ -305,7 +293,6 @@ body.app-shell .inventory-metrics > div {
 .wm-stock-preview[data-level="warning"] { border-color: var(--ui-warning-mark); }
 .audit-feed { container-type: inline-size; }
 .audit-search { display: grid; grid-template-columns: 1.3fr 1fr auto auto; gap: .9rem; align-items: end; margin-bottom: 1rem; }
-.audit-search a { text-decoration: underline; align-self: end; padding-block: .7rem; }
 .audit-feed ol { margin: 1rem 0; padding: 0; }
 .audit-feed li {
     display: grid; grid-template-columns: 11rem 1fr 1.3fr 1fr; gap: .85rem;
@@ -320,31 +307,25 @@ body.app-shell .inventory-metrics > div {
 @container (max-width: 32rem) {
     .audit-feed li { grid-template-columns: minmax(0, 1fr); gap: .45rem; }
     .audit-search .wm-field { grid-column: 1 / -1; }
-    .catalog-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; }
-    .workspace-main .catalog-filters a:not(.button) { justify-content: center; min-height: 44px; text-align: center; white-space: normal; }
 }
 @media (max-width: 600px) {
     body.app-shell .inventory-metrics { gap: .55rem; }
     body.app-shell .inventory-metrics > div { padding: .8rem; }
-    .inventory-metrics .stock-key a { min-height: 44px; }
     .inventory-metric dt .wm-icon { display: none; }
 }
 
 /* Exploración de actividad y prioridades */
 .wm-modules, .wm-day-picker { display: grid; gap: .4rem; min-width: 0; grid-column: 1 / -1; }
 .wm-modules { border: 1px solid var(--ui-border); border-radius: .75rem; padding: .85rem; }
-.wm-modules label, .wm-center-link, .wm-insights nav a {
+.wm-modules label {
     display: inline-flex; gap: .6rem; align-items: center; min-height: 44px;
 }
 .wm-modules input[type=checkbox] { width: 1.2rem; height: 1.2rem; accent-color: var(--ui-accent); }
 .wm-day-picker input { width: 100%; min-height: 44px; accent-color: var(--ui-accent); }
 .wm-day-picker output { font-variant-numeric: tabular-nums; font-weight: 600; }
-.wm-center-link, .wm-priority h3 a { color: var(--ui-accent); text-decoration: underline; text-underline-offset: .2em; }
 .wm-insights { display: grid; gap: 1rem; min-width: 0; }
 .wm-insights nav, .wm-insights form { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .wm-insights form { align-items: end; }
-.wm-insights nav a { padding-inline: .8rem; border-radius: .6rem; border: 1px solid var(--ui-border); }
-.wm-insights nav [aria-current] { border-color: var(--ui-accent); font-weight: 700; }
 .wm-priority, .wm-comparison {
     background: var(--ui-surface-soft); border-radius: .8rem; padding: 1rem;
     overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
@@ -355,6 +336,7 @@ body.app-shell .inventory-metrics > div {
 }
 .wm-priority[data-level=empty] { border-color: var(--ui-danger-mark); }
 .wm-priority[data-level=risk] { border-color: var(--ui-accent); }
+.wm-priority h3 { margin-block: .4rem; }
 .wm-comparison div { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .8rem; align-items: center; margin-block: .6rem; }
 .wm-comparison meter { width: 100%; height: 1.4rem; }
 .wm-comparison meter::-webkit-meter-optimum-value { background: var(--ui-accent); }
@@ -376,12 +358,9 @@ body.app-shell .inventory-metrics .stock-overview { border-inline-start: .3rem s
 body.app-shell .inventory-metrics [data-attention=empty] { border-inline-start-color: var(--ui-danger-mark); }
 body.app-shell .inventory-metrics [data-attention=low] { border-inline-start-color: var(--ui-warning-mark); }
 .inventory-metrics .stock-overview dt strong { font-size: 1.2rem; color: var(--ui-text); }
-.workspace-main .inventory-catalog .catalog-filters { gap: .25rem .8rem; flex-wrap: wrap; }
-.workspace-main .catalog-filters a:not(.button) { gap: .35rem; align-items: center; display: inline-flex; }
 .wm-filter-total { font-size: .75rem; border-radius: 1rem; padding: .1rem .42rem; background: var(--ui-surface-soft); color: var(--ui-text-soft); font-variant-numeric: tabular-nums; }
-[aria-current] > .wm-filter-total { background: var(--wm-primary); color: var(--wm-on-primary); }
+[aria-current] > .wm-filter-total { background: var(--wm-on-primary); color: var(--wm-primary); }
 .wm-filter-summary { display: flex; flex-wrap: wrap; gap: .3rem 1rem; justify-content: space-between; align-items: center; padding: .65rem 1rem; font-size: .88rem; background: var(--ui-surface-soft); overflow-wrap: anywhere; }
-.wm-filter-summary a { text-decoration: underline; }
 @media screen {
     body.app-shell .workspace-main .table-scroll:has(> table > thead) {
         max-height: clamp(18rem, 65vh, 48rem);
@@ -401,20 +380,14 @@ body.app-shell .inventory-metrics [data-attention=low] { border-inline-start-col
 }
 body.app-shell .wm-toast[data-level=warning] { border-inline-start-color: var(--ui-warning-mark); }
 body.app-shell .wm-toast[data-level=error] { border-inline-start-color: var(--ui-danger-mark); }
-body.app-shell .wm-toast .wm-review-errors {
-    margin: 0; font: 600 .95rem var(--wm-font); color: var(--ui-danger); text-decoration: underline;
-}
 body.app-shell .workspace-main .wm-control[aria-invalid=true] { border-color: var(--ui-danger-mark); box-shadow: 0 0 0 1px var(--ui-danger-mark); }
 .wm-validation { display: block; font-size: .85rem; line-height: 1.4; color: var(--ui-danger); margin-block-start: .3rem; }
 .wm-validation:empty { display: none; }
 @media (max-width: 900px) {
-    .workspace-main .catalog-filters a:not(.button), .wm-filter-summary a { min-height: 44px; display: inline-flex; align-items: center; }
     body.app-shell .workspace-main .wm-control { min-width: 0; max-width: 100%; font-size: 1rem; }
     body.app-shell .workspace-main .button { min-height: 44px; white-space: normal; }
 }
 @media (max-width: 600px) {
-    .workspace-main .inventory-catalog .catalog-filters { display: flex; justify-content: start; gap: .15rem .65rem; }
-    .workspace-main .inventory-catalog .catalog-filters a { flex: 1 1 auto; justify-content: center; }
     body.app-shell .wm-toast { max-height: 35vh; overflow-y: auto; }
 }
 @media print { body.app-shell .wm-toast { display: none; } }
