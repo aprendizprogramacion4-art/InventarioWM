@@ -2,7 +2,7 @@
 @section('title', 'Comparativa mensual | Inventario WM')
 @section('content')
 <section class="page-heading">
-    <div><p class="eyebrow">Informes / Movimientos</p><h1>Comparativa mensual</h1></div>
+    <div><h1>Comparativa mensual</h1></div>
     <a class="button button-outline" href="{{ route('reports.index') }}">Volver a informes</a>
 </section>
 <section class="panel wm-insights">

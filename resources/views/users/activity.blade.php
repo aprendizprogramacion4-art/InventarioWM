@@ -3,7 +3,6 @@
 @section('content')
 <section class="page-heading inventory-intro">
     <div>
-        <p class="eyebrow">Administración / Usuarios</p>
         <h1>Historial de actividad</h1>
     </div>
     <a href="{{ route('users.index') }}" class="button button-outline">Volver a usuarios</a>

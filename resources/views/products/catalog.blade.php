@@ -15,7 +15,7 @@
             @endif
             <label class="sr-only" for="product-search">Nombre, código, categoría o proveedor. También puedes buscar por ubicación.</label>
             <div class="catalog-search-field">
-                <input class="wm-control" id="product-search" name="search" type="search" value="{{ $search }}" placeholder="Producto, SKU, categoría, proveedor o ubicación" maxlength="150">
+                <input class="wm-control" id="product-search" name="search" type="search" value="{{ $search }}" placeholder="Buscar por nombre o código" aria-keyshortcuts="/" maxlength="150">
                 <button type="submit" aria-label="Buscar"><x-wm.icon name="search" /></button>
             </div>
             @if ($search !== '')
@@ -101,7 +101,7 @@
                         @endphp
                         <tr>
                             <th scope="row">
-                                <x-wm.button :href="route('products.show', ['product' => $product] + $catalogFilters)" variant="outline" size="sm">{{ $product->name }}</x-wm.button>
+                                <x-wm.button :href="route('products.show', ['product' => $product] + $catalogFilters)" variant="outline" size="sm" class="catalog-product">{{ $product->name }} <x-wm.icon name="chevron-right" /></x-wm.button>
                                 <small>{{ $product->sku ?: 'Sin código' }}@if ($product->location) · {{ $product->location }}@endif</small>
                             </th>
                             <td class="catalog-source">{{ $product->category }}<small>{{ $supplierName }}</small></td>

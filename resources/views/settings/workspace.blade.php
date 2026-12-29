@@ -2,7 +2,10 @@
 @section('title', 'Configuración | Inventario WM')
 @section('content')
 <section class="page-heading">
-    <h1>Configuración</h1>
+    <div>
+        <h1>Configuración</h1>
+        <p class="muted">Personaliza los informes y administra las copias del inventario.</p>
+    </div>
     @unless (app()->environment('inventory-test'))
         <x-wm.button :href="route('backups.index')" variant="outline">Administrar copias de seguridad</x-wm.button>
     @endunless

@@ -3,7 +3,6 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
-        <p class="eyebrow font-mono tracking-[0.12em]">Administración / Catálogo</p>
         <h1>Editar categoría</h1>
         <p class="muted text-wm-muted">Actualiza el nombre o la descripción sin perder los productos relacionados.</p>
     </div>

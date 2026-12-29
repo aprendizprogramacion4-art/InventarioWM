@@ -3,7 +3,6 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
-        <p class="eyebrow">Portal de proveedor / Nueva entrega</p>
         <h1>Registrar entrega</h1>
         <p class="muted text-wm-muted">Incluye varios productos en un solo envío. La información quedará bloqueada para edición después de enviarla, salvo devolución para corrección.</p>
     </div>

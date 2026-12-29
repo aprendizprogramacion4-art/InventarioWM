@@ -2,13 +2,12 @@
 @section('title', 'Proveedores | Inventario WM')
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-    <div><p class="eyebrow">Administración / Catálogo</p><h1>Proveedores</h1><p class="muted text-wm-muted">Organiza los datos de contacto de las personas y empresas que te abastecen.</p></div>
+    <div><h1>Proveedores</h1><p class="muted text-wm-muted">Guarda los contactos y configura el acceso de cada proveedor en Editar.</p></div>
     <x-wm.button href="{{ route('dashboard') }}" variant="outline">Volver al inventario</x-wm.button>
 </section>
 
-<div class="columns operation-grid grid grid-cols-1 gap-5 xl:grid-cols-2">
-    <x-wm.panel class="panel-form">
-        <div class="panel-heading mb-5 flex items-center gap-3"><h2>Registrar proveedor</h2></div>
+<div class="directory">
+    <x-wm.disclosure label="Registrar proveedor" :open="$suppliers->isEmpty()">
         <form method="POST" action="{{ route('suppliers.store') }}" class="form-stack grid gap-4">
             @csrf
             <x-wm.field label="Nombre del proveedor" for="supplier-name" :required="true" :error="$errors->first('name')">
@@ -28,7 +27,7 @@
             </x-wm.field>
             <x-wm.button type="submit" variant="dark">Guardar proveedor</x-wm.button>
         </form>
-    </x-wm.panel>
+    </x-wm.disclosure>
 
     <x-wm.panel class="panel-table">
         <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><h2>Proveedores registrados</h2><p class="muted section-subtitle text-wm-muted">{{ $suppliers->count() }} proveedores</p></div></div>

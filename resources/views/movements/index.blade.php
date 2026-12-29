@@ -6,8 +6,7 @@
     <a class="button button-outline wm-action" href="{{ route('dashboard') }}"><x-wm.icon name="arrow-left" /> Volver al inventario</a>
 </section>
 
-<section class="panel filter-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
-    <div class="panel-heading mb-5 flex items-center gap-3"><h2>Filtrar movimientos</h2></div>
+<x-wm.disclosure label="Filtrar movimientos" :fields="['product_id', 'type', 'reason', 'lot', 'from', 'to']">
     <form method="GET" action="{{ route('movements.index') }}" class="movement-filters grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-5">
         <label for="movement-filter-product">Producto
             <input class="wm-control"
@@ -53,7 +52,7 @@
         </x-wm.field>
         <div class="filter-actions flex flex-wrap items-center gap-2 pt-2 min-w-0"><button class="button button-dark wm-action" type="submit">Aplicar filtros</button><a class="button quiet wm-action" href="{{ route('movements.index') }}">Limpiar</a></div>
     </form>
-</section>
+</x-wm.disclosure>
 
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">

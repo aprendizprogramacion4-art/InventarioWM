@@ -1,6 +1,27 @@
 (() => {
     'use strict';
 
+    // Sin JavaScript, ambos formularios siguen accesibles mediante sus anclas.
+    const panels = [...document.querySelectorAll('[data-entry-panel]')];
+    function showEntry(panel, focus) {
+        for (const item of panels) item.hidden = item !== panel;
+        if (panel && focus) {
+            panel.scrollIntoView({ block: 'start' });
+            focus.focus({ preventScroll: true });
+        }
+    }
+
+    function followFragment() {
+        const target = document.getElementById(location.hash.slice(1));
+        const panel = target?.closest('[data-entry-panel]');
+        showEntry(panel, target === panel ? panel?.querySelector('h2') : target);
+    }
+
+    const errorPanel = panels.find(panel => panel.hasAttribute('data-entry-error'));
+    if (errorPanel) showEntry(errorPanel);
+    else followFragment();
+    window.addEventListener('hashchange', followFragment);
+
     const density = document.querySelector('.catalog-density');
     if (density) {
         const key = 'inventariowm-compact';
@@ -55,8 +76,9 @@
             product.dispatchEvent(new CustomEvent('product:select', {
                 detail: { productId: movementProduct, label, stock },
             }));
-            type.focus({ preventScroll: true });
-            product.closest('section').scrollIntoView({ block: 'start' });
+            const panel = product.closest('[data-entry-panel]');
+            if (location.hash !== '#' + panel.id) history.pushState(null, '', '#' + panel.id);
+            showEntry(panel, type);
         });
     });
 

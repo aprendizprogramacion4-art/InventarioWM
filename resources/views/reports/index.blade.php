@@ -11,27 +11,39 @@
 <section class="page-heading report-heading">
     <div class="report-intro">
         <h1>Informes de inventario</h1>
-        <button hidden type="button" class="button button-dark wm-pdf" data-pdf="{{ json_encode([
+        <p class="muted text-wm-muted">Consulta el valor de las existencias y los movimientos del periodo.</p>
+    </div>
+    <div class="report-actions" role="group" aria-label="Exportar informe">
+        <button hidden type="button" class="button button-outline wm-action" data-print><x-wm.icon name="printer" /> Imprimir / Guardar PDF</button>
+        <a class="button button-orange wm-action" href="{{ route('reports.excel') }}"><x-wm.icon name="download" /> Descargar inventario Excel</a>
+    </div>
+    <div class="report-extras">
+        <button hidden type="button" class="button button-outline wm-pdf" data-pdf="{{ json_encode([
             'from' => $fromDate, 'to' => $toDate, 'products' => $totalProducts, 'units' => $totalUnits,
             'cost' => $inventoryCost, 'sales' => $potentialSalesValue, 'low' => $lowStockCount,
             'entries' => $totalEntries, 'exits' => $totalExits, 'needed' => $replenishmentUnits,
             'investment' => $replenishmentCost, 'received' => $purchaseReceivedUnits, 'paid' => $purchaseReceivedValue,
             'date' => now()->format('d/m/Y H:i'),
         ]) }}">Descargar PDF corporativo</button>
-        <span class="wm-pdf-message" role="status"></span>
         @if (is_file(public_path('build/manifest.json')) || is_file(public_path('hot')))
             @push('scripts')
                 @vite('resources/js/report-pdf.js')
             @endpush
         @endif
         <x-wm.button :href="route('reports.monthly')" variant="outline">Comparar movimientos por mes</x-wm.button>
-        <p class="muted text-wm-muted">Consulta el valor de tus existencias, las alertas de stock y las salidas del periodo.</p>
-    </div>
-    <div class="report-actions" role="group" aria-label="Exportar informe">
-        <button hidden type="button" class="button button-outline wm-action" data-print><x-wm.icon name="printer" /> Imprimir / Guardar PDF</button>
-        <a class="button button-orange wm-action" href="{{ route('reports.excel') }}"><x-wm.icon name="download" /> Descargar inventario Excel</a>
+        <span class="wm-pdf-message" role="status"></span>
     </div>
 </section>
+
+<nav class="report-sections" aria-label="Secciones del informe">
+    <x-wm.button href="#compras" variant="outline" size="sm">Compras</x-wm.button>
+    @if ($canReviewSupplierDeliveries)
+        <x-wm.button href="#entregas" variant="outline" size="sm">Entregas</x-wm.button>
+    @endif
+    <x-wm.button href="#categorias" variant="outline" size="sm">Categorías</x-wm.button>
+    <x-wm.button href="#reposicion" variant="outline" size="sm">Reposición</x-wm.button>
+    <x-wm.button href="#salidas" variant="outline" size="sm">Menor salida</x-wm.button>
+</nav>
 
 <section class="panel filter-panel report-filter-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="panel-heading mb-5 flex items-center gap-3"><h2>Filtrar actividad</h2></div>
@@ -73,7 +85,7 @@
     </article>
 </section>
 
-<section class="panel purchase-analytics-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10">
+<section id="compras" class="panel purchase-analytics-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <h2>Abastecimiento y compras</h2>
@@ -200,7 +212,7 @@
 </section>
 
 @if ($canReviewSupplierDeliveries)
-<section class="panel supplier-delivery-analytics-panel mb-5 rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
+<section id="entregas" class="panel supplier-delivery-analytics-panel mb-5 rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <h2>Seguimiento de entregas</h2>
@@ -293,7 +305,7 @@
 
 @endif
 
-<section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+<section id="categorias" class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <h2>Inventario por categoría</h2>
@@ -400,7 +412,7 @@
     {{ $replenishment->links() }}
 </section>
 
-<section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+<section id="salidas" class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
 

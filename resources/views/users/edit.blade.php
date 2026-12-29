@@ -3,7 +3,6 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
-        <p class="eyebrow">Administración / Usuarios</p>
         <h1>Editar empleado</h1>
         <p class="muted text-wm-muted">Actualiza los datos de acceso de {{ $user->name }}.</p>
     </div>
@@ -13,7 +12,7 @@
 <div class="employee-editor">
     <section class="panel panel-form rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
         <div class="panel-heading mb-5 flex items-center gap-3"><h2>Datos del empleado</h2></div>
-        <p class="panel-description">Los permisos del empleado se mantienen. Este formulario no permite cambiar su rol ni activar o desactivar la cuenta.</p>
+        <p class="panel-description">Selecciona las tareas que puede realizar. Para activar o desactivar la cuenta, vuelve a Usuarios.</p>
 
         <form method="POST" action="{{ route('users.update', $user) }}" class="form-stack grid gap-4">
             @csrf

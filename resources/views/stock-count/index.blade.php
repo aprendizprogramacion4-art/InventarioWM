@@ -4,9 +4,12 @@
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
         <h1>Verificar existencias</h1>
-        <p class="muted text-wm-muted">Registra las unidades encontradas y solicita la revisión del ajuste antes de modificar las existencias.</p>
+        <p class="muted text-wm-muted">Compara el conteo físico con las unidades que muestra el sistema.</p>
     </div>
-    <a class="button button-outline wm-action" href="{{ route('movements.index') }}"><x-wm.icon name="arrow-left-right" /> Ver movimientos</a>
+    <div class="inventory-intro-actions">
+        <x-wm.button href="#conteos" variant="outline"><x-wm.icon name="history" /> Ver conteos</x-wm.button>
+        <a class="button button-outline wm-action" href="{{ route('movements.index') }}"><x-wm.icon name="arrow-left-right" /> Ver movimientos</a>
+    </div>
 </section>
 
 <section class="panel stock-count-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10">
@@ -15,7 +18,7 @@
             <h2>Registrar nueva verificación</h2>
         </div>
     </div>
-    <p class="panel-description">Selecciona el producto, cuenta las unidades físicas y registra el resultado. El sistema calculará la diferencia y la dejará pendiente de aprobación.</p>
+    <p class="panel-description">Escribe cuántas unidades contaste. Si hay una diferencia, se revisará antes de ajustar el inventario.</p>
 
     @if ($errors->any())
         <div class="mb-4 rounded-xl border border-wm-border bg-wm-panel-soft p-3 text-sm" role="alert">
@@ -78,7 +81,7 @@
     </div>
 </section>
 
-<section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
+<section id="conteos" class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <h2>Conteos registrados</h2>

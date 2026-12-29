@@ -4,8 +4,10 @@
 <nav class="wm-crumb" aria-label="Ruta de navegación"><x-wm.button :href="route('dashboard').'#productos'" variant="outline" size="sm"><x-wm.icon name="arrow-left" /> Inventario</x-wm.button> / Importar productos</nav>
 <section class="panel wm-sheet">
     <h1>Productos desde Excel</h1>
-    <p>Copia hasta 50 filas sin encabezados. Selecciona cinco columnas contiguas en este orden.</p>
-    <p><strong>SKU · Nombre · Categoría existente · Cantidad inicial · Mínimo</strong></p>
+    <p>Copia hasta 50 filas de Excel sin los encabezados. Usa estas cinco columnas en orden.</p>
+    <ol class="sheet-columns">
+        <li>Código (SKU)</li><li>Nombre</li><li>Categoría existente</li><li>Cantidad inicial</li><li>Mínimo</li>
+    </ol>
     <p>Usa formato de texto para conservar ceros a la izquierda del SKU. Los precios quedarán en cero hasta que los edites.</p>
     @if (!empty($issues))
         <div class="error-box" role="alert">

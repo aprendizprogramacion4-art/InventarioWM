@@ -2,12 +2,12 @@
 @section('title', 'Centro de notificaciones | Inventario WM')
 @section('content')
 <section class="page-heading">
-    <div><p class="eyebrow">Inventario / Reposición</p><h1>Centro de notificaciones</h1></div>
+    <div><h1>Centro de notificaciones</h1></div>
     <a href="{{ route('dashboard') }}" class="button button-outline">Volver al inventario</a>
 </section>
 <section class="panel wm-insights">
     <h2>Prioridades de reposición</h2>
-    <p>Estimación basada en las salidas de los últimos 30 días, incluido hoy. La sugerencia busca cubrir 7 días de salidas o alcanzar el mínimo, lo que sea mayor. Revisa las compras en camino antes de pedir.</p>
+    <p>Revisa las compras en camino antes de hacer otro pedido. Calculamos la sugerencia con las salidas de los últimos 30 días para cubrir 7 días o llegar al mínimo, lo que sea mayor.</p>
     <nav aria-label="Prioridad de reposición">
         @foreach (['' => 'Todas', 'empty' => 'Agotados', 'low' => 'Stock bajo', 'risk' => 'Riesgo en 7 días'] as $key => $label)
             <x-wm.button :href="route('workspace.notifications', ['priority' => $key])"

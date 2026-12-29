@@ -3,7 +3,6 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
-        <p class="eyebrow">Portal de proveedor / Seguimiento</p>
         <h1>{{ $delivery->reference ?: 'Entrega #'.$delivery->id }}</h1>
         <p class="muted text-wm-muted">Enviada el {{ $delivery->submitted_at->format('d/m/Y H:i') }} · {{ $delivery->supplier->name }}</p>
     </div>
@@ -94,7 +93,7 @@
 </section>
 
 <section class="panel panel-table mt-5 rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
-    <div class="section-heading mb-4"><p class="eyebrow">Trazabilidad</p><h2>Historial de decisiones</h2></div>
+    <div class="section-heading mb-4"><h2>Historial de decisiones</h2></div>
     <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
         <table>
             <thead><tr><th>Fecha</th><th>Acción</th><th>Responsable</th><th>Cantidad</th><th>Observación</th></tr></thead>

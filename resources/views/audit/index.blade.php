@@ -9,8 +9,7 @@
     <a class="button button-outline wm-action" href="{{ route('dashboard') }}"><x-wm.icon name="arrow-left" /> Volver al inventario</a>
 </section>
 
-<section class="panel filter-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
-    <div class="panel-heading mb-5 flex items-center gap-3"><h2>Buscar en la bitácora</h2></div>
+<x-wm.disclosure label="Buscar en la bitácora" :fields="['search', 'action', 'from', 'to']">
     <form method="GET" action="{{ route('product-audits.index') }}" class="movement-filters grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-5">
         <label for="audit-search">Producto o responsable
             <input class="wm-control" id="audit-search" type="search" name="search" value="{{ $filters['search'] ?? '' }}" maxlength="100" placeholder="Nombre, SKU o usuario…">
@@ -30,7 +29,7 @@
             <a class="button quiet wm-action" href="{{ route('product-audits.index') }}">Limpiar</a>
         </div>
     </form>
-</section>
+</x-wm.disclosure>
 
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">

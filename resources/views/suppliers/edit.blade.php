@@ -12,7 +12,6 @@
 @endphp
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
-        <p class="eyebrow">Administración / Catálogo</p>
         <h1>Editar proveedor</h1>
         <p class="muted text-wm-muted">Mantén actualizada la información de contacto de tus proveedores.</p>
     </div>

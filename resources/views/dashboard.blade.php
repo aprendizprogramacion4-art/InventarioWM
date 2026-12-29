@@ -5,11 +5,15 @@
     $needsCategory = $canManageCatalog && $categories->isEmpty();
     $showProductForm = $canManageCatalog && ! $needsCategory;
     $canMove = \App\Services\EmployeeModules::allows('movements.store');
+    $movementError = $errors->any() && (old('request_id') || $errors->has('product_id'));
     $showMovementForm = $canMove && ($totalProducts > 0 || $errors->has('product_id'));
 @endphp
 
 <section class="inventory-intro" aria-labelledby="inventory-title">
-    <div><p class="eyebrow">Resumen de existencias</p><h1 id="inventory-title">Inventario</h1></div>
+    <h1 id="inventory-title">Inventario</h1>
+    <x-wm.button href="#productos" class="catalog-jump" size="sm" variant="outline">
+        Ver catálogo <x-wm.icon name="chevron-down" />
+    </x-wm.button>
     <div class="inventory-intro-actions">
         @if ($needsCategory)
             <a class="button button-dark" href="{{ route('categories.index') }}">Crear primera categoría</a>
@@ -32,12 +36,21 @@
         <dd>{{ number_format($totalProducts, 0, ',', '.') }}</dd>
     </div>
     <div class="inventory-metric">
-        <dt><x-wm.icon name="arrow-left-right" /> Unidades disponibles</dt>
+        <dt><x-wm.icon name="layers" /> Unidades disponibles</dt>
         <dd>{{ number_format($totalUnits, 0, ',', '.') }}</dd>
     </div>
     <div class="inventory-metric">
-        <dt><x-wm.icon name="chart-column" /> Valor al costo (COP)</dt>
-        <dd>$ {{ number_format($inventoryValue, 2, ',', '.') }}</dd>
+        <dt><x-wm.icon name="wallet" /> Valor al costo (COP)</dt>
+        <dd>
+            $ {{ number_format($inventoryValue, 2, ',', '.') }}
+            @if ($canManageCatalog)
+                <details class="inventory-margin">
+                    <summary>Margen bruto potencial</summary>
+                    <p>$ {{ number_format($potentialValue - $inventoryValue, 2, ',', '.') }} COP · {{ $potentialValue > 0 ? number_format(100 * ($potentialValue - $inventoryValue) / $potentialValue, 1, ',', '.').' %' : 'Sin base porcentual' }}</p>
+                    <small>Si se vendiera todo al precio actual, antes de gastos e impuestos. Incluye productos con precios en cero.</small>
+                </details>
+            @endif
+        </dd>
     </div>
     <div class="stock-overview" data-attention="{{ $emptyStockCount ? 'empty' : ($lowStockCount ? 'low' : 'ok') }}">
         <dt>
@@ -73,34 +86,51 @@
     </div>
 </dl>
 
-<details class="panel wm-activity wm-scan-tools" @if ($errors->has('code')) open @endif>
-    <summary><x-wm.icon name="search" /> Escanear producto @if ($canManageCatalog) · Margen estimado @endif</summary>
-<section class="wm-tools">
-    <form method="GET" action="{{ route('products.scan') }}">
-        <label for="wm-code">Lector de barras o QR</label>
-        <div><input class="wm-control" id="wm-code" type="text" name="code" maxlength="100" required autocomplete="off" placeholder="Escanea o escribe el SKU">
-        <button type="submit" class="button button-dark">Abrir ficha</button></div>
-        <small>Selecciona el campo y escanea. Pulsa Enter si el lector no lo hace.</small>
-    </form>
-    @if ($canManageCatalog)
-        <div>
-            <strong>Margen bruto potencial</strong>
-            <p>$ {{ number_format($potentialValue - $inventoryValue, 2, ',', '.') }} COP · {{ $potentialValue > 0 ? number_format(100 * ($potentialValue - $inventoryValue) / $potentialValue, 1, ',', '.').' %' : 'Sin base porcentual' }}</p>
-            <small>Si se vendiera todo al precio actual, antes de gastos e impuestos. Incluye productos con precios en cero.</small>
+<div class="inventory-tools" role="group" aria-label="Herramientas de inventario">
+    <details class="wm-activity wm-scan-tools" name="inventory-tools" @if ($errors->has('code')) open @endif>
+        <summary><x-wm.icon name="scan" /> Escanear producto</summary>
+        <section class="wm-tools">
+            <form method="GET" action="{{ route('products.scan') }}">
+                <label for="wm-code">Lector de barras o QR</label>
+                <div><input class="wm-control" id="wm-code" type="text" name="code" maxlength="100" required autocomplete="off" placeholder="Escanea o escribe el SKU">
+                <button type="submit" class="button button-dark">Abrir ficha</button></div>
+                <small>Selecciona el campo y escanea. Pulsa Enter si el lector no lo hace.</small>
+            </form>
+        </section>
+    </details>
+    <details class="wm-activity" name="inventory-tools" data-activity="{{ route('workspace.activity') }}" hidden>
+        <summary><x-wm.icon name="chart-column" /> Actividad del inventario</summary>
+        <div class="wm-period" role="group" aria-label="Período de actividad">
+            @foreach ([7, 30, 90] as $days)
+                <button type="button" data-days="{{ $days }}" aria-pressed="{{ $days === 7 ? 'true' : 'false' }}">{{ $days }} días</button>
+            @endforeach
         </div>
-    @endif
-</section>
-</details>
-<x-wm.button :href="route('workspace.notifications')" class="wm-shortcut">Revisar riesgo de agotamiento en los próximos 7 días</x-wm.button>
-<details class="wm-activity panel" data-activity="{{ route('workspace.activity') }}" hidden>
-    <summary><x-wm.icon name="chart-column" /> Actividad del inventario</summary>
-    <div class="wm-period" role="group" aria-label="Período de actividad">
-        @foreach ([7, 30, 90] as $days)
-            <button type="button" data-days="{{ $days }}" aria-pressed="{{ $days === 7 ? 'true' : 'false' }}">{{ $days }} días</button>
-        @endforeach
-    </div>
-    <div data-result></div>
-</details>
+        <div data-result></div>
+    </details>
+    <details class="workspace-guide" name="inventory-tools">
+        <summary><x-wm.icon name="help" /> ¿Cómo usar Inventario WM?</summary>
+        <div class="workspace-guide-links">
+            @if ($needsCategory)
+                <x-wm.button variant="outline" :href="route('categories.index')">Crea una categoría <span>Agrupa artículos similares, por ejemplo, empaques o bebidas.</span></x-wm.button>
+            @elseif ($canManageCatalog)
+                <x-wm.button variant="outline" href="#nuevo-producto">Registra tus productos <span>Usa un código único y selecciona una categoría para cada artículo.</span></x-wm.button>
+            @else
+                <x-wm.button variant="outline" href="#productos">Consulta los productos <span>Busca por nombre o por código para comprobar las existencias.</span></x-wm.button>
+            @endif
+            @if ($canMove && $totalProducts > 0)
+                <x-wm.button variant="outline" href="#registrar-movimiento">Registra entradas y salidas <span>Anota cada recepción, consumo, traslado o venta.</span></x-wm.button>
+            @elseif ($canMove)
+                <x-wm.button variant="outline" href="#productos">Registra entradas y salidas <span>Esta opción se habilita cuando hay productos en el catálogo.</span></x-wm.button>
+            @endif
+            @if (\App\Services\EmployeeModules::allows('stock-count.index'))
+                <x-wm.button variant="outline" :href="route('stock-count.index')">Verificar existencias <span>Compara el conteo físico con las cantidades del sistema.</span></x-wm.button>
+            @endif
+        </div>
+    </details>
+    <x-wm.button :href="route('workspace.notifications')" variant="outline" class="risk-action">
+        <x-wm.icon name="clipboard-list" /> Riesgo de agotamiento a 7 días
+    </x-wm.button>
+</div>
 
 @include('products.catalog')
 
@@ -108,32 +138,14 @@
     <script src="{{ asset('js/inventory.js') }}?v={{ hash_file('crc32b', public_path('js/inventory.js')) }}" defer></script>
 @endpush
 
-<details class="workspace-guide panel">
-    <summary>¿Cómo usar Inventario WM?</summary>
-    <div class="workspace-guide-links">
-        @if ($needsCategory)
-            <x-wm.button variant="outline" :href="route('categories.index')">Crea una categoría <span>Agrupa artículos similares, por ejemplo, empaques o bebidas.</span></x-wm.button>
-        @elseif ($canManageCatalog)
-            <x-wm.button variant="outline" href="#nuevo-producto">Registra tus productos <span>Usa un código único y selecciona una categoría para cada artículo.</span></x-wm.button>
-        @else
-            <x-wm.button variant="outline" href="#productos">Consulta los productos <span>Busca por nombre o por código para comprobar las existencias.</span></x-wm.button>
-        @endif
-        @if ($canMove && $totalProducts > 0)
-            <x-wm.button variant="outline" href="#registrar-movimiento">Registra entradas y salidas <span>Anota cada recepción, consumo, traslado o venta.</span></x-wm.button>
-        @elseif ($canMove)
-            <x-wm.button variant="outline" href="#productos">Registra entradas y salidas <span>Esta opción se habilita cuando hay productos en el catálogo.</span></x-wm.button>
-        @endif
-        @if (\App\Services\EmployeeModules::allows('stock-count.index'))
-            <x-wm.button variant="outline" :href="route('stock-count.index')">Verificar existencias <span>Compara el conteo físico con las cantidades del sistema.</span></x-wm.button>
-        @endif
-    </div>
-</details>
-
 <div @class(['workspace-forms' => $showProductForm && $showMovementForm])>
 
     @if ($showProductForm)
-        <section id="nuevo-producto" class="panel panel-form panel-create rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
-            <h2 class="text-xl font-bold tracking-tight text-wm-text">Nuevo producto</h2>
+        <section id="nuevo-producto" data-entry-panel @if ($errors->any() && ! $movementError && ! $errors->has('code')) data-entry-error @endif class="panel panel-form panel-create rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
+            <div class="entry-heading">
+                <h2 tabindex="-1">Nuevo producto</h2>
+                <x-wm.button href="#productos" variant="outline" size="sm">Volver al catálogo</x-wm.button>
+            </div>
             <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Si indicas una cantidad inicial, se registrará una entrada por esas unidades.</p>
             <x-wm.button :href="route('products.import')" variant="outline" size="sm" class="wm-shortcut">Pegar varios productos desde Excel</x-wm.button>
             <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data" data-draft="{{ hash('sha256', session()->getId()) }}" class="form-grid product-form-grid gap-x-4 gap-y-4">
@@ -192,8 +204,11 @@
     @endif
 
     @if ($showMovementForm)
-    <section id="registrar-movimiento" class="panel panel-form panel-movement rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
-        <h2 class="text-xl font-bold tracking-tight text-wm-text">Registrar movimiento</h2>
+    <section id="registrar-movimiento" data-entry-panel @if ($movementError) data-entry-error @endif class="panel panel-form panel-movement rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
+        <div class="entry-heading">
+            <h2 tabindex="-1">Registrar movimiento</h2>
+            <x-wm.button href="#productos" variant="outline" size="sm">Volver al catálogo</x-wm.button>
+        </div>
         <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Si ya recibiste una compra o aprobaste una entrega, evita volver a sumar esas unidades.</p>
         <form method="POST" action="{{ route('movements.store') }}" data-confirm="Revisa el movimiento antes de guardarlo." data-action="Registrar movimiento" class="form-stack gap-4">
             @csrf

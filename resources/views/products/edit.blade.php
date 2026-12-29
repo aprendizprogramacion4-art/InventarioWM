@@ -2,7 +2,7 @@
 @section('title', 'Editar producto | Inventario WM')
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-    <div><p class="eyebrow font-mono tracking-[0.12em]">Catálogo / Modificar artículo</p><h1>Editar producto</h1><p class="muted text-wm-muted">Actualiza los datos del artículo. Para cambiar las unidades disponibles, registra un movimiento.</p></div>
+    <div><h1>Editar producto</h1><p class="muted text-wm-muted">Actualiza los datos del artículo. Para cambiar las unidades disponibles, registra un movimiento.</p></div>
     <a class="button button-outline wm-action" href="{{ route('dashboard', $catalogFilters) }}#productos"><x-wm.icon name="arrow-left" /> Volver al inventario</a>
 </section>
 <section class="panel form-panel edit-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 max-w-4xl p-5 sm:p-7">
