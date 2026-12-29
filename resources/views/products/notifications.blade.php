@@ -10,7 +10,9 @@
     <p>Estimación basada en las salidas de los últimos 30 días, incluido hoy. La sugerencia busca cubrir 7 días de salidas o alcanzar el mínimo, lo que sea mayor. Revisa las compras en camino antes de pedir.</p>
     <nav aria-label="Prioridad de reposición">
         @foreach (['' => 'Todas', 'empty' => 'Agotados', 'low' => 'Stock bajo', 'risk' => 'Riesgo en 7 días'] as $key => $label)
-            <a @if ($priority === $key) aria-current="page" @endif href="{{ route('workspace.notifications', ['priority' => $key]) }}">{{ $label }}</a>
+            <x-wm.button :href="route('workspace.notifications', ['priority' => $key])"
+                :variant="$priority === $key ? 'dark' : 'outline'"
+                :aria-current="$priority === $key ? 'page' : null">{{ $label }}</x-wm.button>
         @endforeach
     </nav>
     @forelse ($products as $item)
@@ -21,7 +23,7 @@
         <article class="wm-priority" data-level="{{ $item->priority }}">
             <div>
                 <strong>{{ ['empty' => 'Agotado', 'low' => 'Stock bajo', 'risk' => 'Riesgo en 7 días'][$item->priority] }}</strong>
-                <h3><a href="{{ route('products.show', $item) }}">{{ $item->name }}</a></h3>
+                <h3><x-wm.button :href="route('products.show', $item)" variant="outline" size="sm">{{ $item->name }}</x-wm.button></h3>
                 <small>{{ $item->sku }} · {{ $item->unit_label ?: 'Unidad' }}</small>
             </div>
             <div>Existencias <b>{{ $item->stock }}</b> · Mínimo {{ $item->minimum_stock }}<br>Salidas en 30 días <b>{{ $units }}</b></div>
@@ -33,9 +35,9 @@
         <p>No hay productos con esta prioridad.</p>
     @endforelse
     <nav aria-label="Páginas de notificaciones">
-        @if ($products->previousPageUrl())<a href="{{ $products->previousPageUrl() }}">Anterior</a>@endif
+        @if ($products->previousPageUrl())<x-wm.button rel="prev" :href="$products->previousPageUrl()" variant="outline" size="sm">Anterior</x-wm.button>@endif
         <span>Página {{ $products->currentPage() }}</span>
-        @if ($products->nextPageUrl())<a href="{{ $products->nextPageUrl() }}">Siguiente</a>@endif
+        @if ($products->nextPageUrl())<x-wm.button rel="next" :href="$products->nextPageUrl()" variant="outline" size="sm">Siguiente</x-wm.button>@endif
     </nav>
 </section>
 @endsection

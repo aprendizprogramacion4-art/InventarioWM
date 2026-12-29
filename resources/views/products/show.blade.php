@@ -2,7 +2,7 @@
 @section('title', $product->name.' | Inventario WM')
 @section('content')
 <nav class="wm-crumb" aria-label="Ruta de navegación">
-    <a href="{{ route('dashboard', $catalogFilters) }}#productos">Inventario</a> / <span aria-current="page">Ficha del producto</span>
+    <x-wm.button :href="route('dashboard', $catalogFilters).'#productos'" variant="outline" size="sm"><x-wm.icon name="arrow-left" /> Inventario</x-wm.button> / <span aria-current="page">Ficha del producto</span>
 </nav>
 <section class="panel wm-sheet">
     <div class="wm-facts">
@@ -55,14 +55,14 @@
     @empty
         <p>Sin movimientos registrados.</p>
     @endforelse
-    <a href="{{ route('movements.index', ['product_id' => $product->id]) }}">Ver historial completo</a>
+    <x-wm.button :href="route('movements.index', ['product_id' => $product->id])" variant="outline">Ver historial completo</x-wm.button>
     @if ($orders !== null)
         <h2>Últimas órdenes de compra</h2>
         @forelse ($orders as $line)
-            <a class="wm-rank" href="{{ route('purchases.show', $line->purchase_order_id) }}">
+            <x-wm.button class="wm-rank" variant="outline" size="sm" :href="route('purchases.show', $line->purchase_order_id)">
                 <span>{{ $line->order->reference ?: 'Orden #'.$line->purchase_order_id }}</span>
                 <span>{{ $line->quantity_received }} de {{ $line->quantity }} recibidas</span>
-            </a>
+            </x-wm.button>
         @empty
             <p>Sin órdenes de compra.</p>
         @endforelse

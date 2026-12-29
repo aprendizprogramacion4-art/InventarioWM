@@ -49,7 +49,14 @@
                                 <span class="muted text-wm-muted">Sin acceso</span>
                             @endif
                         </td>
-                        <td class="actions flex flex-wrap items-center gap-3"><a href="{{ route('suppliers.edit', $supplier) }}">Editar</a><form method="POST" action="{{ route('suppliers.destroy', $supplier) }}" data-confirm="Se eliminará el registro de proveedor «{{ $supplier->name }}». Esta acción no se puede deshacer." data-action="Eliminar">@csrf @method('DELETE')<button class="text-danger" type="submit">Eliminar</button></form></td>
+                        <td class="actions flex flex-wrap items-center gap-3">
+                            <x-wm.button :href="route('suppliers.edit', $supplier)" variant="outline" size="sm">Editar</x-wm.button>
+                            <form method="POST" action="{{ route('suppliers.destroy', $supplier) }}" data-confirm="Se eliminará el registro de proveedor «{{ $supplier->name }}». Esta acción no se puede deshacer." data-action="Eliminar">
+                                @csrf
+                                @method('DELETE')
+                                <x-wm.button type="submit" variant="danger" size="sm">Eliminar</x-wm.button>
+                            </form>
+                        </td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="empty">No hay proveedores registrados.</td></tr>

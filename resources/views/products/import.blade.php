@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Importar productos | Inventario WM')
 @section('content')
-<nav class="wm-crumb" aria-label="Ruta de navegación"><a href="{{ route('dashboard') }}#productos">Inventario</a> / Importar productos</nav>
+<nav class="wm-crumb" aria-label="Ruta de navegación"><x-wm.button :href="route('dashboard').'#productos'" variant="outline" size="sm"><x-wm.icon name="arrow-left" /> Inventario</x-wm.button> / Importar productos</nav>
 <section class="panel wm-sheet">
     <h1>Productos desde Excel</h1>
     <p>Copia hasta 50 filas sin encabezados. Selecciona cinco columnas contiguas en este orden.</p>

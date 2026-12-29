@@ -103,7 +103,7 @@
                     </summary>
                     <div class="wm-inbox">
                         <strong>Notificaciones</strong>
-                        <a class="wm-center-link" href="{{ route('workspace.notifications') }}">Centro de notificaciones y reposición →</a>
+                        <x-wm.button :href="route('workspace.notifications')">Centro de notificaciones y reposición</x-wm.button>
                         <div data-list-alerts role="status">Consultando pendientes…</div>
                         <button type="button" class="button button-outline" data-read hidden>Marcar como leídas</button>
                         <details>

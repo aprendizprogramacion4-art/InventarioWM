@@ -43,7 +43,7 @@
         <dt>
             <span>Productos por reponer <strong>{{ number_format($lowStockCount, 0, ',', '.') }}</strong></span>
             @if ($lowStockCount > 0)
-                <a href="{{ route('dashboard', ['availability' => 'low']) }}#productos" aria-label="Ver lista de productos por reponer">Ver lista</a>
+                <x-wm.button :href="route('dashboard', ['availability' => 'low']).'#productos'" variant="outline" size="sm" aria-label="Ver lista de productos por reponer">Ver lista</x-wm.button>
             @endif
         </dt>
         <dd>
@@ -64,7 +64,9 @@
             </div>
             <div class="stock-key">
                 @foreach ($stockGroups as [$tone, $count, $singular, $plural, $group])
-                    <a href="{{ route('dashboard', ['availability' => $group]) }}#productos" class="stock-{{ $tone }}">{{ $count === 1 ? $singular : $plural }} <strong>{{ number_format($count, 0, ',', '.') }}</strong></a>
+                    <x-wm.button :href="route('dashboard', ['availability' => $group]).'#productos'" variant="outline" size="sm" class="stock-{{ $tone }}">
+                        {{ $count === 1 ? $singular : $plural }} <strong>{{ number_format($count, 0, ',', '.') }}</strong>
+                    </x-wm.button>
                 @endforeach
             </div>
         </dd>
@@ -89,7 +91,7 @@
     @endif
 </section>
 </details>
-<a class="wm-center-link" href="{{ route('workspace.notifications') }}">Revisar riesgo de agotamiento en los próximos 7 días →</a>
+<x-wm.button :href="route('workspace.notifications')" class="wm-shortcut">Revisar riesgo de agotamiento en los próximos 7 días</x-wm.button>
 <details class="wm-activity panel" data-activity="{{ route('workspace.activity') }}" hidden>
     <summary><x-wm.icon name="chart-column" /> Actividad del inventario</summary>
     <div class="wm-period" role="group" aria-label="Período de actividad">
@@ -110,19 +112,19 @@
     <summary>¿Cómo usar Inventario WM?</summary>
     <div class="workspace-guide-links">
         @if ($needsCategory)
-            <a href="{{ route('categories.index') }}">Crea una categoría <span>Agrupa artículos similares, por ejemplo, empaques o bebidas.</span></a>
+            <x-wm.button variant="outline" :href="route('categories.index')">Crea una categoría <span>Agrupa artículos similares, por ejemplo, empaques o bebidas.</span></x-wm.button>
         @elseif ($canManageCatalog)
-            <a href="#nuevo-producto">Registra tus productos <span>Usa un código único y selecciona una categoría para cada artículo.</span></a>
+            <x-wm.button variant="outline" href="#nuevo-producto">Registra tus productos <span>Usa un código único y selecciona una categoría para cada artículo.</span></x-wm.button>
         @else
-            <a href="#productos">Consulta los productos <span>Busca por nombre o por código para comprobar las existencias.</span></a>
+            <x-wm.button variant="outline" href="#productos">Consulta los productos <span>Busca por nombre o por código para comprobar las existencias.</span></x-wm.button>
         @endif
         @if ($canMove && $totalProducts > 0)
-            <a href="#registrar-movimiento">Registra entradas y salidas <span>Anota cada recepción, consumo, traslado o venta.</span></a>
+            <x-wm.button variant="outline" href="#registrar-movimiento">Registra entradas y salidas <span>Anota cada recepción, consumo, traslado o venta.</span></x-wm.button>
         @elseif ($canMove)
-            <a href="#productos">Registra entradas y salidas <span>Esta opción se habilita cuando hay productos en el catálogo.</span></a>
+            <x-wm.button variant="outline" href="#productos">Registra entradas y salidas <span>Esta opción se habilita cuando hay productos en el catálogo.</span></x-wm.button>
         @endif
         @if (\App\Services\EmployeeModules::allows('stock-count.index'))
-        <a href="{{ route('stock-count.index') }}">Verificar existencias <span>Compara el conteo físico con las cantidades del sistema.</span></a>
+            <x-wm.button variant="outline" :href="route('stock-count.index')">Verificar existencias <span>Compara el conteo físico con las cantidades del sistema.</span></x-wm.button>
         @endif
     </div>
 </details>
@@ -132,7 +134,8 @@
     @if ($showProductForm)
         <section id="nuevo-producto" class="panel panel-form panel-create rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
             <h2 class="text-xl font-bold tracking-tight text-wm-text">Nuevo producto</h2>
-            <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Si indicas una cantidad inicial, se registrará una entrada por esas unidades. <a href="{{ route('products.import') }}">Pegar varios productos desde Excel</a></p>
+            <p class="panel-description mb-5 text-sm leading-6 text-wm-muted">Si indicas una cantidad inicial, se registrará una entrada por esas unidades.</p>
+            <x-wm.button :href="route('products.import')" variant="outline" size="sm" class="wm-shortcut">Pegar varios productos desde Excel</x-wm.button>
             <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data" data-draft="{{ hash('sha256', session()->getId()) }}" class="form-grid product-form-grid gap-x-4 gap-y-4">
                 @csrf
 
@@ -305,7 +308,7 @@
         <div class="mt-5">
             <div class="mb-3 flex items-center justify-between gap-3">
                 <h3 class="font-semibold text-wm-text">Entregas recientes que requieren atención</h3>
-                <a class="text-sm font-semibold text-wm-orange-strong" href="{{ route('supplier-deliveries.index') }}">Ver todas</a>
+                <x-wm.button :href="route('supplier-deliveries.index')" variant="outline" size="sm">Ver todas</x-wm.button>
             </div>
             <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel">
                 <table>
@@ -318,7 +321,7 @@
                                 <td>{{ $delivery->submitted_at->format('d/m/Y H:i') }}</td>
                                 <td>{{ number_format((int) $delivery->pending_items_count, 0, ',', '.') }}</td>
                                 <td>{{ number_format((int) $delivery->returned_items_count, 0, ',', '.') }}</td>
-                                <td><a href="{{ route('supplier-deliveries.show', $delivery) }}">Revisar</a></td>
+                                <td><x-wm.button :href="route('supplier-deliveries.show', $delivery)" variant="outline" size="sm">Revisar</x-wm.button></td>
                             </tr>
                         @empty
                             <tr><td colspan="6" class="empty">No hay entregas pendientes de revisión.</td></tr>

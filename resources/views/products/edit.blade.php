@@ -11,7 +11,7 @@
         @csrf @method('PUT')
         <input type="hidden" name="revision" value="{{ old('revision', $revision) }}">
         @if ($errors->has('revision'))
-            <a href="{{ route('products.edit', ['product' => $product] + $catalogFilters) }}">Recargar la versión actual</a>
+            <x-wm.button :href="route('products.edit', ['product' => $product] + $catalogFilters)" variant="outline">Recargar la versión actual</x-wm.button>
         @endif
         <x-wm.field label="Código del producto (SKU)" for="edit-product-sku" :required="true" hint="Identificador único que permite reconocer este producto." :error="$errors->first('sku')">
             <input class="wm-control" id="edit-product-sku" name="sku" value="{{ old('sku', $product->sku) }}" required maxlength="64" @if ($errors->has('sku')) aria-invalid="true" aria-describedby="edit-product-sku-hint edit-product-sku-error" @else aria-describedby="edit-product-sku-hint" @endif>

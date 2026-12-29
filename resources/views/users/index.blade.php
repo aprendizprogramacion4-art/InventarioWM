@@ -50,7 +50,7 @@
             </x-wm.field>
             <button type="submit" class="button button-outline">Buscar</button>
             @if ($search !== '' || $state !== '')
-                <a href="{{ route('users.index') }}#employees">Limpiar filtros</a>
+                <x-wm.button :href="route('users.index').'#employees'" variant="quiet">Limpiar filtros</x-wm.button>
             @endif
         </form>
         @if ($users->isEmpty())
@@ -83,7 +83,7 @@
                                     @csrf
                                     @method('DELETE')
                                     <input type="hidden" name="record_version" value="{{ $user->auth_version }}">
-                                    <button class="text-danger" type="submit">Eliminar</button>
+                                    <x-wm.button type="submit" variant="danger" size="sm">Eliminar</x-wm.button>
                                 </form>
                             </td>
                         </tr>
@@ -93,11 +93,11 @@
             @if ($users->hasPages())
                 <nav class="employee-pages" aria-label="Páginas de empleados">
                     @if ($users->previousPageUrl())
-                        <a rel="prev" href="{{ $users->previousPageUrl() }}#employees">Anterior</a>
+                        <x-wm.button rel="prev" :href="$users->previousPageUrl().'#employees'" variant="outline" size="sm">Anterior</x-wm.button>
                     @endif
                     <span aria-current="page">Página {{ $users->currentPage() }} de {{ $users->lastPage() }}</span>
                     @if ($users->nextPageUrl())
-                        <a rel="next" href="{{ $users->nextPageUrl() }}#employees">Siguiente</a>
+                        <x-wm.button rel="next" :href="$users->nextPageUrl().'#employees'" variant="outline" size="sm">Siguiente</x-wm.button>
                     @endif
                 </nav>
             @endif

@@ -140,7 +140,7 @@
         notice.dataset.level = 'error';
         const link = document.createElement('button');
         link.type = 'button';
-        link.className = 'wm-review-errors';
+        link.className = 'button button-danger wm-review-errors';
         const count = errors.querySelectorAll('li').length;
         link.textContent = count === 1 ? 'Revisar 1 error' : 'Revisar ' + count + ' errores';
         link.addEventListener('click', () => {
@@ -299,6 +299,7 @@
             for (const item of notices) {
                 const link = document.createElement('a');
                 const detail = document.createElement('small');
+                link.className = 'button button-outline';
                 link.href = item.url;
                 link.textContent = item.label;
                 detail.textContent = item.detail;

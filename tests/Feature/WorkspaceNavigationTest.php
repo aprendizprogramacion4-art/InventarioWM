@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\Process\Exception\ProcessFailedException;
 use Symfony\Component\Process\Exception\ProcessSignaledException;
@@ -44,6 +45,38 @@ class WorkspaceNavigationTest extends TestCase
         }
 
         $this->assertStringNotContainsString('navigation.css', file_get_contents(resource_path('css/app.css')));
+    }
+
+    public function test_action_buttons_preserve_destinations_and_catalog_filters(): void
+    {
+        $this->workspace();
+        $filters = ['search' => 'Papel', 'availability' => 'low'];
+        $product = Product::sole();
+
+        foreach ([
+            [route('dashboard', $filters), [
+                'Revisar riesgo de agotamiento en los próximos 7 días' => route('workspace.notifications'),
+                'Centro de notificaciones y reposición' => route('workspace.notifications'),
+                'Pegar varios productos desde Excel' => route('products.import'),
+                'Ver lista' => route('dashboard', ['availability' => 'low']).'#productos',
+                'Quitar filtros' => route('dashboard').'#productos',
+                $product->name => route('products.show', ['product' => $product] + $filters),
+                'Editar' => route('products.edit', ['product' => $product] + $filters),
+                'Ver historial' => route('movements.index', ['product_id' => $product->id]),
+            ]],
+            [route('reports.index'), ['Comparar movimientos por mes' => route('reports.monthly')]],
+            [route('settings.edit'), ['Administrar copias de seguridad' => route('backups.index')]],
+        ] as [$url, $expected]) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+            $buttons = [];
+            foreach ($document->querySelectorAll('a.button') as $button) {
+                $buttons[trim($button->textContent)] = $button->getAttribute('href');
+            }
+            foreach ($expected as $label => $destination) {
+                $this->assertSame($destination, $buttons[$label] ?? null, $label);
+            }
+        }
     }
 
     public function test_saved_sidebar_width_is_in_the_html_before_scripts_run(): void
@@ -220,7 +253,7 @@ class WorkspaceNavigationTest extends TestCase
             }
             progress('notificaciones y perfil');
             const bell = get('.wm-alerts');
-            if (alertRequests !== 0 || !get('[data-list-alerts]').textContent.includes('Productos por reponer')) return;
+            if (alertRequests !== 0 || !get('[data-list-alerts] a.button')?.textContent.includes('Productos por reponer')) return;
             bell.querySelector('summary').click();
             bell.dispatchEvent(new Event('toggle'));
             if (alertRequests !== 1) return;
@@ -377,7 +410,7 @@ class WorkspaceNavigationTest extends TestCase
         reviewErrors.click();
         if (!document.activeElement.matches('[data-error-summary]')) throw new Error('El resumen no recibió el foco');
         const directory = document.querySelector('.employee-directory');
-        const link = document.querySelector('[data-error-summary] a');
+        const link = document.querySelector('[data-error-summary] a.button');
         if (link && directory.scrollWidth <= directory.clientWidth + 1) {
             link.click();
             if (document.activeElement.id === 'new-user-username') {
@@ -449,6 +482,22 @@ class WorkspaceNavigationTest extends TestCase
                 const page = new DOMParser().parseFromString(html, 'text/html');
                 const main = page.querySelector('main');
                 document.querySelector('main').replaceWith(main);
+                if (route === 'dashboard') {
+                    const density = main.querySelector('.catalog-density');
+                    density.hidden = false;
+                    const filters = main.querySelector('.catalog-filters').getBoundingClientRect();
+                    const toggle = density.getBoundingClientRect();
+                    if (main.querySelector('#product-search').clientWidth < 120 ||
+                        (filters.top < toggle.bottom && filters.right > toggle.left)) {
+                        issues.push('buscador o filtros del catálogo');
+                    }
+                }
+                for (const link of main.querySelectorAll('a[href]')) {
+                    const style = getComputedStyle(link);
+                    if (style.textDecorationLine.includes('underline') || parseFloat(style.borderTopWidth) === 0) {
+                        issues.push(route + ' ' + link.textContent.trim());
+                    }
+                }
                 if (main.scrollWidth > main.clientWidth + 1 || main.getBoundingClientRect().right > innerWidth + 1) {
                     const bad = [...main.querySelectorAll('*')].find(el =>
                         !el.closest('.table-scroll') && el.getBoundingClientRect().right > innerWidth + 1);
