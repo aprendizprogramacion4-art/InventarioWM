@@ -2,7 +2,13 @@
 
 Inventario WM es una aplicación web para controlar productos de venta, materiales y equipos de uso interno. Permite saber cuántas unidades quedan, quién registró cada cambio y qué mercancía falta por recibir. Funciona con Laravel 13, SQLite, Blade y Tailwind CSS 4.
 
-| Quiero… | Por dónde empezar |
+![Catálogo con productos de ejemplo, existencias y acciones disponibles](docs/imagenes/inventario.png)
+
+[Ver el acceso](docs/imagenes/acceso.png) · [Catálogo en el celular](docs/imagenes/movil.png) · [Informes](docs/imagenes/informes.png) · [Manual de uso](docs/GUIA_DE_USO.md)
+
+## Por dónde empezar
+
+| Quiero… | Guía |
 |---|---|
 | Consultar alertas, importar desde Excel y usar las fichas | [Guía de operaciones](docs/OPERACIONES.md) |
 | Entender cuándo cambian las existencias | [Lógica de negocio y filtros del catálogo](docs/GUIA_DE_USO.md#cómo-funciona-el-inventario) |
@@ -12,10 +18,23 @@ Inventario WM es una aplicación web para controlar productos de venta, material
 | Recibir mercancía sin duplicar entradas | [Órdenes de compra y entregas de proveedores](docs/ABASTECIMIENTO.md) |
 | Entender el proyecto o contribuir | [Documento maestro en Word](docs/InventarioWM_Documentacion.docx) · [Arquitectura](docs/ARQUITECTURA.md) · [Pruebas](docs/PRUEBAS_Y_CALIDAD.md) |
 
+## Dónde encuentro cada tarea
+
+Al entrar por `/login`, abre el menú de la izquierda. En el celular, toca el icono de las tres líneas. Las opciones disponibles dependen de tu cuenta.
+
+| Sección | Tareas |
+|---|---|
+| **Operación** | Buscar productos, registrar entradas y salidas, verificar existencias y consultar informes. |
+| **Abastecimiento** | Registrar proveedores, hacer pedidos y revisar entregas. |
+| **Administración** | Crear categorías, revisar cambios en productos, gestionar usuarios y configurar la empresa. |
+| **Portal de proveedores** | Enviar y consultar las entregas propias desde **Mis entregas**. |
+
+En **Inventario**, pulsa `/` para buscar. Abre la ficha con el botón que lleva el nombre del producto. La flecha del extremo derecho muestra el historial, los precios y las acciones disponibles. En el celular, **Ver catálogo** lleva directamente a la búsqueda.
+
 ## Qué permite hacer
 
 - **Administrador.** Gestiona el catálogo, las categorías, los proveedores y las cuentas de empleados. Revisa conteos, recibe compras, aprueba entregas y consulta cambios en las fichas de producto.
-- **Empleado.** Consulta existencias e informes, registra entradas y salidas con motivo y envía conteos para revisión.
+- **Empleado.** Consulta el catálogo y el historial. Según sus permisos, puede registrar movimientos, enviar conteos y consultar informes con Excel.
 - **Proveedor con acceso activo.** Consulta sus propias entregas, propone productos y envía correcciones o complementos. El administrador puede [crear su cuenta del portal](docs/ABASTECIMIENTO.md#acceso-al-portal) desde **Proveedores → Editar**.
 
 El historial de movimientos muestra los saldos antes y después de cada operación nueva. Los informes incluyen alertas de reposición, valoración en pesos colombianos y descarga del inventario actual en Excel. Las [exportaciones CSV](docs/GUIA_DE_USO.md#informes-y-descargas) dependen del módulo y del rol.
@@ -101,6 +120,22 @@ Abre [http://127.0.0.1:8000](http://127.0.0.1:8000). Para trabajar en Codespaces
 
 > **Protege tus datos.** Git sincroniza el código. Cada instalación conserva su configuración y su base SQLite. Mantén fuera del repositorio el archivo `.env`, las claves, las exportaciones y las copias de seguridad. `php artisan migrate:fresh` elimina las tablas y sus datos.
 
+## Actualizar la interfaz de una instalación existente
+
+Si aún ves la pantalla anterior, comprueba primero que estés usando la copia que sirve Laravel y que la versión que quieres probar ya esté en tu rama. En una instalación local con los cambios integrados en `main` y el árbol de trabajo limpio, ejecuta desde la raíz del proyecto lo siguiente.
+
+```sh
+git status
+git switch main
+git pull --ff-only origin main
+composer install
+npm ci
+npm run build
+php artisan view:clear
+```
+
+Reinicia el servidor local y recarga la página con `Ctrl+F5`. En escritorio deberías ver una ilustración azul de cajas en el acceso y la barra de herramientas sobre el catálogo al entrar. El rediseño conserva los datos y la configuración. Si vienes de una versión con migraciones pendientes, sigue la [guía de actualización](docs/OPERACIONES.md#actualizar-una-instalación-existente).
+
 ## Desarrollo y mantenimiento
 
 | Tarea | Comando desde la raíz |
@@ -114,4 +149,4 @@ Si falta Chrome para `WorkspaceNavigationTest`, ejecuta `npm run browser:install
 
 Consulta las [precauciones antes de ejecutar pruebas](docs/PRUEBAS_Y_CALIDAD.md), la [guía de recuperación y seguridad](docs/SEGURIDAD_Y_RESPALDOS.md) y el [índice completo de documentación](docs/README.md).
 
-Fotografía de la pantalla de acceso publicada en Unsplash. [Imagen original](https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d)
+Las capturas usan datos ficticios. La [ilustración de acceso](public/images/pallet.svg) y el [símbolo de la aplicación](public/images/wm-box.svg) se distribuyen en el proyecto. La [fotografía anterior](https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d) se conserva en el repositorio.

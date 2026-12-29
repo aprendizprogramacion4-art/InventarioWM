@@ -8,6 +8,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="manifest" href="{{ asset('wm.webmanifest') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/wm-box.svg') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/wm-192.png') }}">
     <meta name="theme-color" content="#102a47">
     <meta name="description" content="Gestiona productos, materiales y existencias de cualquier tipo de negocio con Inventario WM.">
@@ -23,6 +24,7 @@
     {{-- La navegación debe coincidir con Blade incluso si el manifiesto de Vite es anterior. --}}
     <link rel="stylesheet" href="{{ asset('css/navigation.css') }}?v={{ hash_file('crc32b', public_path('css/navigation.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/operations.css') }}?v={{ hash_file('crc32b', public_path('css/operations.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/interface.css') }}?v={{ hash_file('crc32b', public_path('css/interface.css')) }}">
 </head>
 @php
     $signedIn = session('inventory_authenticated') || session('admin_authenticated');
@@ -40,7 +42,7 @@
                     <span class="workspace-logo" aria-hidden="true"></span>
                     <span class="workspace-brand-label">Inventario <strong>WM</strong></span>
                 </a>
-                <button class="workspace-menu workspace-collapse" type="button" data-sidebar-toggle aria-controls="workspace-navigation" aria-expanded="{{ $compactSidebar ? 'false' : 'true' }}" aria-label="{{ $compactSidebar ? 'Expandir menú' : 'Contraer menú' }}" title="{{ $compactSidebar ? 'Expandir menú' : 'Contraer menú' }}" hidden><x-wm.icon name="menu" /></button>
+                <button class="workspace-menu workspace-collapse" type="button" data-sidebar-toggle aria-controls="workspace-navigation" aria-expanded="{{ $compactSidebar ? 'false' : 'true' }}" aria-label="{{ $compactSidebar ? 'Expandir menú' : 'Contraer menú' }}" title="{{ $compactSidebar ? 'Expandir menú' : 'Contraer menú' }}" hidden><x-wm.icon name="sidebar" /></button>
                 <button class="workspace-menu" type="button" data-menu-toggle aria-haspopup="dialog" aria-controls="workspace-navigation" aria-expanded="false" hidden>
                     <x-wm.icon name="menu" /> Menú
                 </button>
@@ -52,22 +54,25 @@
                             ['Mis entregas', 'supplier.dashboard', ['supplier.*'], 'truck'],
                         ]]
                         : ['Operación' => [
-                            ['Inventario', 'dashboard', ['dashboard', 'products.*'], 'package'],
+                            ['Inventario', 'dashboard', ['dashboard', 'products.*', 'workspace.notifications'], 'package'],
                             ['Entradas y salidas', 'movements.index', ['movements.*'], 'arrow-left-right'],
                             ['Verificar existencias', 'stock-count.index', ['stock-count.*'], 'clipboard-check'],
                             ['Informes', 'reports.index', ['reports.*'], 'chart-column'],
                         ]];
                     if ($admin && ! $supplier) {
-                        $groups['Administración'] = [
-                            ['Categorías', 'categories.index', ['categories.*'], 'shapes'],
+                        $groups['Abastecimiento'] = [
                             ['Proveedores', 'suppliers.index', ['suppliers.*'], 'building-2'],
                             ['Órdenes de compra', 'purchases.index', ['purchases.*'], 'clipboard-list'],
                             ['Revisar entregas', 'supplier-deliveries.index', ['supplier-deliveries.*'], 'truck'],
+                        ];
+                        $groups['Administración'] = [
+                            ['Categorías', 'categories.index', ['categories.*'], 'shapes'],
                             ['Historial de cambios', 'product-audits.index', ['product-audits.*'], 'history'],
                             ['Usuarios', 'users.index', ['users.*'], 'users-round'],
-                            ['Configuración', 'settings.edit', ['settings.*'], 'building-2'],
+                            ['Configuración', 'settings.edit', ['settings.*', 'backups.*'], 'building-2'],
                         ];
                     }
+                    $currentGroup = $currentModule = null;
                 @endphp
                 @foreach ($groups as $label => $links)
                     <div class="workspace-nav-group">
@@ -75,8 +80,15 @@
                         <ul>
                             @foreach ($links as [$name, $route, $patterns, $icon])
                                 @continue(! \App\Services\EmployeeModules::allows($route))
+                                @php
+                                    $current = request()->routeIs(...$patterns);
+                                    if ($current) {
+                                        $currentGroup = $label;
+                                        $currentModule = $name;
+                                    }
+                                @endphp
                                 <li>
-                                    <a class="workspace-nav-link" href="{{ route($route) }}" title="{{ $name }}" @if (request()->routeIs(...$patterns)) aria-current="page" @endif>
+                                    <a class="workspace-nav-link" href="{{ route($route) }}" title="{{ $name }}" @if ($current) aria-current="page" @endif>
                                         <x-wm.icon :name="$icon" /><span>{{ $name }}</span>
                                     </a>
                                 </li>
@@ -93,6 +105,11 @@
             </div>
         </dialog>
         <div class="workspace-account">
+            @if ($currentModule)
+                <div class="workspace-location">
+                    {{ $currentGroup }} <x-wm.icon name="chevron-right" /> <strong>{{ $currentModule }}</strong>
+                </div>
+            @endif
             @unless ($supplier)
                 <details class="wm-alerts" data-alerts="{{ route('workspace.alerts') }}"
                     @isset($initialAlerts) data-initial-alerts="{{ json_encode($initialAlerts, JSON_THROW_ON_ERROR) }}" @endisset

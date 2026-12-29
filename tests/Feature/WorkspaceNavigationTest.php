@@ -39,12 +39,45 @@ class WorkspaceNavigationTest extends TestCase
     {
         $html = $this->workspace();
 
-        foreach (['css/navigation.css', 'js/workspace-navigation.js', 'js/workspace-profile.js', 'js/workspace-theme.js'] as $path) {
+        foreach (['css/interface.css', 'css/navigation.css', 'js/workspace-navigation.js', 'js/workspace-profile.js', 'js/workspace-theme.js'] as $path) {
             $url = asset($path).'?v='.hash_file('crc32b', public_path($path));
             $this->assertSame(1, substr_count($html, $url), $path);
         }
 
         $this->assertStringNotContainsString('navigation.css', file_get_contents(resource_path('css/app.css')));
+    }
+
+    public function test_login_starts_with_a_masked_password_and_supports_an_explicit_toggle(): void
+    {
+        $response = $this->get(route('login'))->assertOk();
+        $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+        $this->assertSame('password', $document->getElementById('login-password')->getAttribute('type'));
+        $toggle = $document->querySelector('button[data-password-toggle]');
+        $this->assertSame('login-password', $toggle->getAttribute('aria-controls'));
+        $this->assertSame('button', $toggle->getAttribute('type'));
+        $this->assertSame('false', $toggle->getAttribute('aria-pressed'));
+    }
+
+    public function test_filters_open_only_for_selected_fields_and_keep_their_values(): void
+    {
+        $this->workspace();
+        foreach ([
+            'movements.index' => ['type' => 'entry'],
+            'purchases.index' => ['reference' => 'Orden'],
+            'supplier-deliveries.index' => ['search' => 'Caja'],
+            'product-audits.index' => ['search' => 'Papel'],
+        ] as $route => $filters) {
+            $page = $this->get(route($route, ['page' => 1]))->assertOk();
+            $html = HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR);
+            $this->assertFalse($html->querySelector('details.filter-panel')->hasAttribute('open'), $route);
+
+            $page = $this->get(route($route, $filters))->assertOk()->assertSee('1 filtro activo');
+            $html = HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR);
+            $panel = $html->querySelector('details.filter-panel[open]');
+            $this->assertNotNull($panel, $route);
+            $field = $panel->querySelector('[name="'.array_key_first($filters).'"]');
+            $this->assertSame(reset($filters), ($field->querySelector('option[selected]') ?? $field)->getAttribute('value'));
+        }
     }
 
     public function test_action_buttons_preserve_destinations_and_catalog_filters(): void
@@ -55,7 +88,7 @@ class WorkspaceNavigationTest extends TestCase
 
         foreach ([
             [route('dashboard', $filters), [
-                'Revisar riesgo de agotamiento en los próximos 7 días' => route('workspace.notifications'),
+                'Riesgo de agotamiento a 7 días' => route('workspace.notifications'),
                 'Centro de notificaciones y reposición' => route('workspace.notifications'),
                 'Pegar varios productos desde Excel' => route('products.import'),
                 'Ver lista' => route('dashboard', ['availability' => 'low']).'#productos',
@@ -153,7 +186,7 @@ class WorkspaceNavigationTest extends TestCase
             .'<script src="file://'.public_path('js/workspace-theme.js').'"></script>';
         $html = str_replace('<!-- preferences -->', $preferences, $html);
         $styles = '';
-        foreach (['fallback', 'workspace', 'inventory', 'navigation', 'operations'] as $name) {
+        foreach (['fallback', 'workspace', 'inventory', 'navigation', 'operations', 'interface'] as $name) {
             $styles .= '<link rel="stylesheet" href="file://'.public_path("css/{$name}.css").'">';
         }
 
@@ -305,6 +338,19 @@ class WorkspaceNavigationTest extends TestCase
             if (!get('#operation-confirm').open || !review.includes('Papel (P01) × 3') || review.includes('C02') || !review.includes('después: 7')) return;
             get('#operation-confirm [data-cancel]').click();
             receiptForm.remove();
+            progress('formularios del catálogo');
+            const create = get('#nuevo-producto');
+            const movement = get('#registrar-movimiento');
+            if (!create.hidden || !movement.hidden) return;
+            const visit = hash => {
+                history.replaceState(null, '', hash);
+                window.dispatchEvent(new HashChangeEvent('hashchange'));
+            };
+            visit('#nuevo-producto');
+            if (create.hidden || !movement.hidden || document.activeElement !== create.querySelector('h2')) return;
+            visit('#productos');
+            if (!create.hidden || !movement.hidden) return;
+            visit('#nuevo-producto');
             progress('validación de existencias');
             const quantityInput = get('#product-stock');
             const help = quantityInput.getAttribute('aria-describedby');
@@ -326,7 +372,8 @@ class WorkspaceNavigationTest extends TestCase
             progress('registro de movimiento');
             get('.catalog-toggle button').click();
             get('[data-movement-product]').click();
-            if (!get('#movement-product-id').value) return;
+            if (!get('#movement-product-id').value || movement.hidden || !create.hidden) return;
+            if (document.activeElement !== get('#movement-type')) return;
             const change = (field, value) => {
                 field.value = value;
                 field.dispatchEvent(new Event('change', { bubbles: true }));

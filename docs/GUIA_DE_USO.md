@@ -2,6 +2,15 @@
 
 [Documentación](README.md) · [Inicio de la demo](../README.md#iniciar-una-demo-local) · [Compras y entregas](ABASTECIMIENTO.md)
 
+## Iniciar sesión y orientarse
+
+1. Abre `/login`, escribe tu usuario y tu contraseña y pulsa **Entrar**. El botón con el ojo muestra la contraseña mientras está activado. Vuelve a pulsarlo para ocultarla.
+2. En el escritorio, el menú de la izquierda agrupa las tareas de operación, abastecimiento y administración. En el celular, toca las tres líneas de la cabecera. El proveedor entra directamente a **Mis entregas**.
+3. Pulsa tu nombre o tu foto para abrir la cuenta. Allí puedes editar tu perfil, elegir el tema **Sistema**, **Claro** u **Oscuro** y cerrar sesión.
+4. Si administras el catálogo y aún está vacío, sigue el [primer recorrido](#primer-recorrido). En cualquier momento puedes desplegar **¿Cómo usar Inventario WM?** encima del catálogo.
+
+![Acceso con selector de tema y control para mostrar la contraseña](imagenes/acceso.png)
+
 ## Cómo funciona el inventario
 
 Cada producto tiene un código único (SKU), una categoría y un saldo en unidades. El administrador define su mínimo y puede asociar un proveedor. Cada vez que el saldo cambia, el sistema guarda el movimiento y actualiza las existencias en la misma operación. Si falla una de las dos partes, ambas se cancelan.
@@ -9,17 +18,21 @@ Cada producto tiene un código único (SKU), una categoría y un saldo en unidad
 | Qué ocurrió | Quién lo registra | Cuándo cambia el saldo |
 |---|---|---|
 | Se creó un producto con unidades iniciales | Administrador | Al guardar, se registra una entrada desde cero por la cantidad inicial. |
-| Hubo una venta, un consumo o una entrada manual | Empleado o administrador | Al guardar el movimiento con su motivo. Si la salida supera el saldo, se rechaza y se conservan las unidades. |
+| Hubo una venta, un consumo o una entrada manual | Empleado autorizado o administrador | Al guardar el movimiento con su motivo. Si la salida supera el saldo, se rechaza y se conservan las unidades. |
 | Se hizo un pedido de compra | Administrador | Al confirmar cada recepción, solo por las unidades recibidas. |
 | Un proveedor envió una entrega | Proveedor y administrador | Al aprobar el administrador las unidades de cada línea. Puede aprobarlas por partes. La propuesta de un producto nuevo se revisa por separado. |
-| El conteo físico difiere del sistema | Empleado o administrador, con aprobación del administrador | Al aprobar se aplica la diferencia al saldo vigente. Así se conservan los movimientos posteriores al conteo. |
+| El conteo físico difiere del sistema | Empleado autorizado o administrador, con aprobación del administrador | Al aprobar se aplica la diferencia al saldo vigente. Así se conservan los movimientos posteriores al conteo. |
 | Se editó el nombre, el mínimo o el precio de un producto | Administrador | Las unidades se conservan. La edición queda en **Historial de cambios**. |
 
 **Registra cada lote una sola vez.** Si confirmaste una recepción o aprobaste unidades del proveedor, una entrada manual volvería a sumarlas. El sistema trata las recepciones y las aprobaciones como operaciones independientes, aunque compartan referencia. Consulta [compras y entregas](ABASTECIMIENTO.md) para elegir el flujo adecuado.
 
 ### Buscar productos y revisar saldos
 
-En **Inventario**, el resumen superior siempre corresponde al catálogo completo. **Ver lista** abre todos los productos por reponer. En el catálogo puedes buscar por nombre, código, categoría o proveedor. Los filtros se conservan al cambiar de página.
+En **Inventario**, el resumen superior siempre corresponde al catálogo completo. **Ver lista** abre todos los productos por reponer. En el catálogo puedes buscar por nombre, código, categoría, ubicación o proveedor. Pulsa `/` fuera de un campo de escritura para ir al buscador. Los filtros se conservan al cambiar de página. Usa **Quitar filtros** para volver a ver todos los productos.
+
+![Resumen general y catálogo de prueba](imagenes/inventario.png)
+
+**Escanear producto** abre la ficha mediante el código exacto. **Actividad del inventario** muestra las entradas y salidas de 7, 30 o 90 días. **Riesgo de agotamiento a 7 días** abre el centro de notificaciones. Allí puedes revisar qué productos podrían agotarse aunque todavía superen el mínimo. Consulta [cómo se calcula la cobertura](ACTIVIDAD_Y_PERMISOS.md#operación).
 
 La barra de existencias cuenta productos, no unidades. Agrupa cada producto una sola vez. **Disponible** indica que supera el mínimo, **Stock bajo** que tiene unidades y está en el mínimo o por debajo, y **Agotado** que llegó a cero. Si hay tres con stock bajo y uno agotado, verás cuatro por reponer.
 
@@ -30,15 +43,20 @@ Activa **Vista compacta** para ver más filas sin reducir el tamaño de los cód
 | Todos | Todas las coincidencias de la búsqueda. |
 | Por reponer | Saldo igual o inferior al mínimo, incluidos los agotados. |
 | Agotados | Saldo de cero unidades, incluso si el mínimo es cero. |
+| Stock bajo | Quedan unidades y el saldo es igual o inferior al mínimo. |
 | Disponibles | Saldo superior al mínimo. |
 
-Usa la flecha al final de la fila para ver las acciones. **Ver historial** muestra el responsable, el motivo y los saldos de ese producto. **Registrar movimiento** deja el artículo seleccionado. En pantallas pequeñas encontrarás también los precios y el proveedor al desplegar la fila.
+En el celular, toca **Ver catálogo** para saltar el resumen. Pulsa el nombre del producto para abrir la ficha. Usa la flecha al final de la fila para ver las acciones. **Ver historial** muestra el responsable, el motivo y los saldos de ese producto. **Registrar movimiento** deja el artículo seleccionado. En pantallas pequeñas encontrarás también los precios y el proveedor al desplegar la fila.
+
+<img src="imagenes/movil.png" alt="Catálogo móvil en tema oscuro con las acciones de un producto visibles" width="300">
 
 El **saldo previsto** se calcula con la cantidad disponible al seleccionar el producto. Al guardar, el sistema comprueba de nuevo las existencias. Si otra persona registró una salida mientras tenías abierto el formulario, el saldo final puede cambiar.
 
 ## Primer recorrido
 
 En una [demo local](../README.md#iniciar-una-demo-local) puedes registrar un producto, provocar una alerta y comprobar un ajuste sin tocar la base habitual. Para completar todo el recorrido basta con la cuenta de administrador de la demo.
+
+Al elegir **Nuevo producto** o **Registrar movimiento** se abre el formulario correspondiente. **Volver al catálogo** te lleva a la lista sin guardar. Si cambias de página, revisa el aviso sobre datos pendientes antes de descartarlos.
 
 ### Crear un producto
 
@@ -55,7 +73,7 @@ En **Inventario → Registrar movimiento**, escribe al menos los dos primeros ca
 | Operación sobre CAJA-01 | Motivo de ejemplo | Saldo esperado | Qué comprobar |
 |---|---|---:|---|
 | Entrada de 12 | Recepción inicial | 12 | El catálogo indica **Disponible**. |
-| Salida de 4 | Empaque de pedidos | 8 | Al llegar al mínimo aparece **Reponer**. |
+| Salida de 4 | Empaque de pedidos | 8 | Al llegar al mínimo aparece **Stock bajo** y el producto entra en **Por reponer**. |
 | Intento de salida de 9 | Pedido de prueba | 8 | El sistema avisa que falta stock. Solo hay dos movimientos. |
 
 En **Entradas y salidas**, filtra por producto. Comprueba el responsable, el motivo y los saldos de cada movimiento. Si omites el motivo, el sistema rechaza la operación.
@@ -68,11 +86,11 @@ En **Entradas y salidas**, filtra por producto. Comprueba el responsable, el mot
 
 **Resultado esperado.** El historial contiene cuatro movimientos con saldos finales de 12, 8, 11 y 9. El último es una salida de 2 asociada al conteo. El valor al costo de estas nueve cajas es 9.000 COP.
 
-Para repartir la tarea, el administrador puede crear una cuenta en **Usuarios → Crear usuario**. Inicia sesión como empleado en otro navegador para registrar los movimientos y el conteo. Vuelve a la sesión administrativa para decidir el ajuste. Consulta el [flujo de conteo físico](FLUJO_CONTEO_FISICO.md) para ver cómo rechazar o repetir una verificación.
+Para repartir la tarea, el administrador puede crear una cuenta en **Administración → Usuarios → Crear empleado**. Inicia sesión como empleado en otro navegador para registrar los movimientos y el conteo. Vuelve a la sesión administrativa para decidir el ajuste. Consulta el [flujo de conteo físico](FLUJO_CONTEO_FISICO.md) para ver cómo rechazar o repetir una verificación.
 
 ## Foto y nombre visible
 
-Toca tu nombre o el lápiz de la cabecera para abrir **Mi perfil**. Puedes elegir una foto JPG, PNG o WebP de hasta 10 MB. Revisa el recorte centrado y pulsa **Guardar cambios**. Para volver a las iniciales, pulsa **Quitar foto** y guarda.
+Abre tu cuenta desde la cabecera y elige **Editar mi perfil**. Puedes elegir una foto JPG, PNG o WebP de hasta 10 MB. Revisa el recorte centrado y pulsa **Guardar cambios**. Para volver a las iniciales, pulsa **Quitar foto** y guarda.
 
 El nombre inicial es el de la cuenta de empleado o proveedor. Para el administrador se usa el usuario de acceso. Si dejas **Nombre visible** vacío y guardas, se recupera el nombre inicial. El cambio solo afecta a tu cabecera. Para entrar y para registrar la autoría de movimientos se conserva el usuario de acceso.
 
@@ -80,13 +98,14 @@ La aplicación guarda el nombre personalizado y una miniatura en `storage/app/pr
 
 ## Permisos por perfil
 
-Todos inician sesión en `/login`. El menú cambia según la cuenta. Si usas una pantalla pequeña, abre **Menú** para ver las opciones. Una marca indica dónde estás. Al final del menú encontrarás **Tema** y **Cerrar sesión**. Para volver sin cambiar de sección, usa la **X** o la tecla **Esc**.
+Todos inician sesión en `/login`. El menú cambia según la cuenta. Si usas una pantalla pequeña, abre **Menú** para ver las opciones. Una marca indica dónde estás. Abre tu cuenta en la esquina superior derecha para encontrar **Tema** y **Cerrar sesión**. Para volver sin cambiar de sección, usa la **X** o la tecla **Esc**.
 
 | Acción | Administrador | Empleado | Proveedor |
 |---|:---:|:---:|:---:|
-| Consultar el inventario general y los informes, incluidos costos y Excel | Sí | Sí | No |
-| Registrar movimientos y descargar su historial CSV | Sí | Sí | No |
-| Registrar y consultar conteos | Sí | Sí | No |
+| Consultar el catálogo y descargar el historial de movimientos en CSV | Sí | Sí | No |
+| Registrar movimientos | Sí | Con permiso | No |
+| Registrar y consultar conteos | Sí | Con permiso | No |
+| Consultar informes y descargar el inventario en Excel | Sí | Con permiso | No |
 | Aprobar, rechazar y exportar conteos | Sí | No | No |
 | Gestionar productos, categorías, proveedores y empleados | Sí | No | No |
 | Consultar y exportar el historial de cambios de las fichas | Sí | No | No |
@@ -103,6 +122,8 @@ La cuenta administrativa se configura en el [archivo de configuración local](..
 - **Eliminación.** El sistema conserva los productos con movimientos, órdenes de compra, entregas asociadas o conteos pendientes. Llegar a cero unidades conserva el historial del producto.
 
 ## Informes y descargas
+
+Los botones **Compras**, **Categorías**, **Reposición** y **Menor salida** te llevan a cada parte del informe. **Entregas** aparece para quienes pueden revisar las entregas de proveedores. Para ver la diferencia frente al mes anterior, pulsa **Comparar movimientos por mes**.
 
 En **Informes**, el intervalo inicial incluye hoy y los 29 días anteriores. Al cambiar las fechas, se recalculan los movimientos, la rotación y las recepciones del período. Las existencias, alertas y compras pendientes reflejan la situación actual.
 

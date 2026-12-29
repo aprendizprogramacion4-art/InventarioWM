@@ -34,7 +34,11 @@ git diff
 
 ## 3. Copias manuales de SQLite
 
-Ejecuta el comando desde la raíz de la instalación que vas a respaldar.
+Como administrador, abre **Administración → Configuración → Administrar copias de seguridad**. Pulsa **Crear y verificar copia** y confirma. Comprueba el archivo y la fecha de la nueva copia en el listado. Esta pantalla se omite en el entorno temporal `inventory:test`.
+
+La copia de SQLite incluye las fotos de los productos. Conserva por separado los archivos de perfil y la configuración privada de la instalación.
+
+Para crear la copia desde la terminal, ejecuta el comando desde la raíz de la instalación que vas a respaldar.
 
 ```bash
 php artisan inventory:backup

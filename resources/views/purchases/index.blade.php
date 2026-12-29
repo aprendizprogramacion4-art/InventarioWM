@@ -2,11 +2,10 @@
 @section('title', 'Compras | Inventario WM')
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-    <div><p class="eyebrow">Abastecimiento / Proveedores</p><h1>Órdenes de compra</h1><p class="muted text-wm-muted">Consulta los pedidos y registra los artículos a medida que los recibas.</p></div>
+    <div><h1>Órdenes de compra</h1><p class="muted text-wm-muted">Consulta los pedidos y registra los artículos a medida que los recibas.</p></div>
     <a class="button button-orange wm-action" href="{{ route('purchases.create') }}"><x-wm.icon name="plus" /> Nueva compra</a>
 </section>
-<section class="panel filter-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
-    <div class="panel-heading mb-5 flex items-center gap-3"><h2>Filtrar órdenes</h2></div>
+<x-wm.disclosure label="Filtrar órdenes" :fields="['supplier_id', 'status', 'reference', 'product', 'from', 'to']">
     <form method="GET" action="{{ route('purchases.index') }}" class="purchase-order-filters grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-7">
         <label for="purchase-filter-supplier">Proveedor
             <select class="wm-control" id="purchase-filter-supplier" name="supplier_id">
@@ -41,11 +40,11 @@
             <a class="button quiet wm-action" href="{{ route('purchases.index') }}">Limpiar</a>
         </div>
     </form>
-</section>
+</x-wm.disclosure>
 
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-        <div><p class="eyebrow">Seguimiento</p><h2>Compras registradas</h2><p class="muted section-subtitle text-wm-muted">{{ $orders->total() }} órdenes encontradas</p></div>
+        <div><h2>Compras registradas</h2><p class="muted section-subtitle text-wm-muted">{{ $orders->total() }} órdenes encontradas</p></div>
         <a class="button button-orange wm-action" href="{{ route('purchases.export', request()->only(['supplier_id', 'status', 'reference', 'product', 'from', 'to'])) }}">Descargar compras CSV</a>
     </div>
     <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>

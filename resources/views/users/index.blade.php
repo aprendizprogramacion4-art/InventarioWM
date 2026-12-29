@@ -2,17 +2,16 @@
 @section('title', 'Usuarios | Inventario WM')
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-    <div><h1>Usuarios del sistema</h1><p class="muted text-wm-muted">Crea, edita, activa o desactiva las cuentas de los empleados.</p></div>
+    <div><h1>Usuarios del sistema</h1><p class="muted text-wm-muted">Administra las cuentas y el acceso de tu equipo.</p></div>
     <div class="inventory-intro-actions">
         <x-wm.button href="{{ route('users.activity') }}" variant="outline">Historial de actividad</x-wm.button>
         <x-wm.button href="{{ route('dashboard') }}" variant="quiet">Volver al inventario</x-wm.button>
     </div>
 </section>
 
-<div class="employee-workspace">
-    <x-wm.panel class="panel-form">
-        <div class="panel-heading mb-5 flex items-center gap-3"><h2>Crear empleado</h2></div>
-        <p class="panel-description">Los empleados pueden consultar el inventario y registrar movimientos, pero no administrar productos ni usuarios.</p>
+<div class="directory">
+    <x-wm.disclosure label="Crear empleado" :open="$users->isEmpty() && $search === '' && $state === ''">
+        <p class="panel-description">Elige qué tareas podrá realizar el empleado. Puedes cambiar sus permisos en Editar.</p>
         <form method="POST" action="{{ route('users.store') }}" class="form-stack grid gap-4">
             @csrf
             <x-wm.field label="Nombre completo" for="new-user-name" :required="true" :error="$errors->first('name')">
@@ -30,7 +29,7 @@
             @include('users.modules', ['employee' => null])
             <x-wm.button type="submit" variant="dark">Crear usuario</x-wm.button>
         </form>
-    </x-wm.panel>
+    </x-wm.disclosure>
 
     <x-wm.panel class="panel-table employee-directory">
         <div class="employee-heading">

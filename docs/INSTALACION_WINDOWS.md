@@ -190,6 +190,7 @@ git status
 | Composer detecta una versión de PHP incompatible | Revisa `Get-Command php` y `php -v`. Tras cambiar el PATH abre una terminal nueva. |
 | Aparece `could not find driver` | Localiza con `php --ini` el archivo que usa la terminal. Habilita `pdo_sqlite` y `sqlite3`, verifica con `php -m` y reinicia el servidor. |
 | Falta la base SQLite | Comprueba `DB_DATABASE` en `.env`. Si esperabas datos, localiza la base o el [respaldo](SEGURIDAD_Y_RESPALDOS.md#5-recuperar-un-respaldo) antes de crear otro archivo. |
+| Sigues viendo el acceso anterior o un enlace subrayado en el inventario | Comprueba `git log -1 --oneline` y que Laravel se haya iniciado desde la carpeta actualizada. Ejecuta `npm.cmd ci`, `npm.cmd run build` y `php artisan view:clear`. Reinicia el servidor y pulsa `Ctrl+F5`. [Comprueba el resultado](REVISION_INTERFAZ.md). |
 | Faltan estilos o el manifiesto de Vite | Ejecuta `npm ci` y `npm run build` desde la raíz. Si trabajas en modo desarrollo, comprueba que Vite siga en ejecución. |
 | Cambiaste las credenciales y no puedes entrar | Comprueba el nombre exacto y el hash en `.env`. Ejecuta `php artisan config:clear` en desarrollo y vuelve a iniciar Laravel. |
 

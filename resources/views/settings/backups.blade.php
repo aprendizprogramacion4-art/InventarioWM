@@ -2,7 +2,7 @@
 @section('title', 'Copias de seguridad | Inventario WM')
 @section('content')
 <section class="inventory-intro">
-    <div><p class="eyebrow">Administración / Configuración</p><h1>Copias de seguridad</h1></div>
+    <div><h1>Copias de seguridad</h1></div>
     <a class="button button-outline" href="{{ route('settings.edit') }}">Volver a configuración</a>
 </section>
 <section class="panel wm-sheet">

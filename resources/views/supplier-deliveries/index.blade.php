@@ -3,14 +3,13 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
-        <p class="eyebrow">Administración / Abastecimiento</p>
         <h1>Entregas de proveedores</h1>
         <p class="muted text-wm-muted">Revisa las entregas recibidas, aprueba cantidades y gestiona propuestas de productos.</p>
     </div>
     <a class="button button-outline wm-action" href="{{ route('dashboard') }}">Volver al inventario</a>
 </section>
 
-<section class="panel panel-form mb-5 rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
+<x-wm.disclosure label="Filtrar entregas" :fields="['search', 'supplier_id', 'status', 'from', 'to']">
     <form method="GET" action="{{ route('supplier-deliveries.index') }}" class="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 xl:grid-cols-6">
         <x-wm.field label="Buscar" for="delivery-filter-search">
             <input class="wm-control" id="delivery-filter-search" name="search" type="search" maxlength="100" value="{{ $filters['search'] ?? '' }}" placeholder="Referencia, SKU o producto">
@@ -42,12 +41,11 @@
             <a class="button quiet wm-action" href="{{ route('supplier-deliveries.index') }}">Limpiar</a>
         </div>
     </form>
-</section>
+</x-wm.disclosure>
 
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel p-5 shadow-lg shadow-black/10 sm:p-6">
     <div class="section-heading mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <p class="eyebrow">Bandeja de revisión</p>
             <h2>Entregas enviadas</h2>
         </div>
         <a class="button button-outline wm-action" href="{{ route('supplier-deliveries.export', $filters) }}">Exportar historial CSV</a>

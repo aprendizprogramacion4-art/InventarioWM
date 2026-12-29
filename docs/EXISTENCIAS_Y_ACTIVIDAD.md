@@ -1,12 +1,12 @@
 # Existencias y actividad de empleados
 
-## Instalación
+## Actualización desde una versión sin historial de empleados
 
 Antes de actualizar, respalda la base de datos. Con el código nuevo y las dependencias instaladas, ejecuta `php artisan migrate` y `php artisan optimize:clear` antes de habilitar la gestión de usuarios. La migración crea `employee_events`. Revertirla elimina el historial de cambios. Conserva una copia si necesitas regresar a la versión anterior.
 
 ## Inventario
 
-Pulsa un estado del resumen para abrir el catálogo filtrado. El resumen siempre representa todo el inventario. Cada producto pertenece a un solo grupo.
+En **Operación → Inventario**, pulsa un estado del resumen para abrir el catálogo filtrado. El resumen siempre representa todo el inventario. Cada producto pertenece a un solo grupo.
 
 | Estado | Cantidad |
 | --- | --- |
@@ -15,6 +15,8 @@ Pulsa un estado del resumen para abrir el catálogo filtrado. El resumen siempre
 | Disponible | Superior al mínimo |
 
 **Por reponer** reúne agotados y productos con stock bajo. Un producto en el mínimo aparece en esa lista aunque no falten unidades para alcanzarlo. La vista previa del formulario muestra el estado antes de guardar. La búsqueda incluye ubicación y trata los caracteres %, _ y ! literalmente. Sin texto de búsqueda, la paginación reutiliza los totales del resumen.
+
+En **Valor al costo (COP)**, el administrador puede desplegar **Margen bruto potencial**. Es la diferencia entre la venta estimada y el costo de todas las unidades. Los productos con precios en cero también se incluyen. Si buscas la evolución de entradas y salidas, abre [Actividad del inventario](ACTIVIDAD_Y_PERMISOS.md#operación).
 
 ## Usuarios
 

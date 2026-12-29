@@ -147,16 +147,6 @@ body.app-shell {
 
 body .workspace-brand strong { color: var(--wm-mark); font-weight: 800; }
 
-.workspace-logo {
-    width: 32px;
-    height: 28px;
-    background: linear-gradient(to right,
-        currentColor 3px, transparent 3px 6px, currentColor 6px 8px, transparent 8px 11px,
-        currentColor 11px 16px, transparent 16px 19px, currentColor 19px 21px,
-        transparent 21px 24px, currentColor 24px 28px, transparent 28px 30px, currentColor 30px);
-    color: var(--wm-mark);
-}
-
 .workspace-sidebar-head {
     display: flex;
     align-items: center;
@@ -302,37 +292,6 @@ body .test-instance strong { color: inherit; }
 
 .public-main { width: 100%; background: var(--ui-surface); }
 .public-main > :is(.test-instance,.notice) { margin: 0; border-radius: 0; padding: .8rem 3vw; }
-.public-layout {
-    display: grid;
-    grid-template-columns: minmax(31rem, 46%) 1fr;
-    min-height: 100svh;
-}
-
-.public-access { display: flex; flex-direction: column; gap: 2.5rem; padding: clamp(1.25rem, 3.5vw, 4rem); }
-.public-access-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
-.public-brand { --wm-mark: var(--ui-accent); color: var(--ui-text); }
-.public-form { width: min(100%, 24rem); margin: auto; padding-block: 1rem 4rem; }
-.public-form h1 { margin: 0; font-size: clamp(1.95rem, 3vw, 2.35rem); font-weight: 710; line-height: 1.15; letter-spacing: -.045em; }
-.public-form > p { margin: .7rem 0 2rem; color: var(--ui-muted); font-size: .94rem; }
-.public-form .form-stack { display: grid; gap: 1.25rem; }
-.public-form .form-stack .button { min-height: 3rem; margin-top: .25rem; font-size: 1rem; }
-.public-form .public-help { margin: 1.75rem 0 0; font-size: .86rem; }
-.public-feature { position: relative; background: var(--wm-sidebar); }
-.public-feature img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 57% center; opacity: .85; }
-:root[data-theme="dark"] .public-feature img { opacity: .62; }
-
-@media (max-width: 760px) {
-    .public-layout { grid-template-columns: minmax(0, 1fr); }
-    .public-feature { display: none; }
-    .public-access { gap: 2rem; }
-    .public-form { padding-bottom: 2rem; }
-}
-
-@media (max-width: 420px) {
-    .public-access-head .workspace-theme label { position: absolute; clip-path: inset(50%); }
-    .public-access-head .workspace-brand { gap: .55rem; font-size: .98rem; }
-}
-
 .workspace-main a:not(.button) { color: var(--ui-accent); }
 
 body .button {

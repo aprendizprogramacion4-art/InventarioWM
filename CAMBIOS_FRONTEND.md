@@ -2,7 +2,13 @@
 
 ## Interfaz actual
 
-La aplicación usa fondos neutros, navegación azul acero y acciones azules. En modo claro el área de trabajo usa gris claro y blanco. En modo oscuro usa gris pizarra. La proporción 60-30-10 orienta el peso visual de las superficies, la estructura y los indicadores.
+El [acceso](docs/imagenes/acceso.png) muestra una ilustración de cajas en escritorio y prioriza el formulario en el celular. El botón con el ojo permite comprobar la contraseña. El menú separa las tareas de **Operación**, **Abastecimiento** y **Administración**. El portal se limita a **Mis entregas**.
+
+En [Inventario](docs/imagenes/inventario.png) los totales se leen en una sola franja. El buscador y las acciones acompañan al catálogo. **Nuevo producto** y **Registrar movimiento** muestran el formulario elegido. **Volver al catálogo** vuelve a la lista conservando los valores escritos mientras se permanezca en esa página.
+
+Los filtros de movimientos, compras, entregas y bitácora se despliegan al seleccionar criterios o corregir errores. El alta de categorías, proveedores y empleados se abre con el directorio vacío. [Informes](docs/imagenes/informes.png) agrupa las descargas y permite saltar directamente al apartado deseado.
+
+Se conserva la navegación azul acero, con superficies claras o de color pizarra según el tema.
 
 El verde indica disponibilidad o una operación completada. El ámbar señala existencias bajas y tareas pendientes. El rojo marca agotados, faltantes, errores y acciones destructivas. El azul identifica información y salidas ordinarias. Las etiquetas incluyen texto y las filas conservan fondos neutros. Para el texto de las etiquetas se usan tonos más oscuros en modo claro y más claros en modo oscuro que para los puntos de color.
 
@@ -10,15 +16,22 @@ El selector **Tema** permite elegir **Sistema**, **Claro** u **Oscuro**. La opci
 
 | Para modificar | Archivo de referencia |
 |---|---|
+| Acceso y contraseña | [Vista](resources/views/auth/login.blade.php), [ilustración](public/images/pallet.svg) y [comportamiento](public/js/form-feedback.js) |
+| Presentación común y adaptación a pantallas pequeñas | [Interfaz](public/css/interface.css) y [navegación](public/css/navigation.css) |
+| Filtros y formularios desplegables | [Componente de Blade](resources/views/components/wm/disclosure.blade.php) |
 | Navegación, menú por perfil y cabecera | [Plantilla principal](resources/views/layouts/app.blade.php) |
 | Colores, superficies y estilos adaptables | [Estilos del área de trabajo](public/css/workspace.css) |
 | Catálogo, filtros y acciones por producto | [Vista del catálogo](resources/views/products/catalog.blade.php), [estilos](public/css/inventory.css) y [comportamiento](public/js/inventory.js) |
 | Entrada de Tailwind y archivos CSS importados | [Hoja principal](resources/css/app.css) |
 | Selector de tema y persistencia | [Componente Blade](resources/views/components/wm/theme-picker.blade.php) y [script del navegador](public/js/workspace-theme.js) |
 
-Los iconos de navegación y acciones provienen de [Lucide 1.96.0](public/images/Lucide-LICENSE.txt). El [componente de icono](resources/views/components/wm/icon.blade.php) busca el nombre en [icons.svg](public/images/icons.svg). La tipografía [Inter](public/fonts/Inter-LICENSE.txt) se sirve en formato WOFF2 desde el proyecto. Los dos recursos funcionan sin conexión a servidores de terceros.
+El conjunto de iconos incluye recursos de [Lucide 1.96.0](public/images/Lucide-LICENSE.txt). El [componente de icono](resources/views/components/wm/icon.blade.php) busca el nombre en [icons.svg](public/images/icons.svg). La interfaz utiliza la fuente del sistema para evitar cambios de tamaño durante la carga. El acceso y la navegación usan recursos locales.
 
 Después de cambiar los estilos ejecuta `npm run build`. Para comprobar la navegación y los formularios, consulta las [pruebas del proyecto](docs/PRUEBAS_Y_CALIDAD.md) y la [guía de uso](docs/GUIA_DE_USO.md).
+
+## Comprobación
+
+El [recorrido de revisión](docs/REVISION_INTERFAZ.md) cubre acceso, búsqueda, formularios, roles y pantallas estrechas. Si la instalación sigue mostrando la versión anterior, revisa la [actualización del proyecto](README.md#actualizar-la-interfaz-de-una-instalación-existente).
 
 ## Historial de rediseños
 

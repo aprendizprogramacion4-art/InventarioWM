@@ -26,6 +26,15 @@ flowchart LR
 3. El alias [`admin`](../app/Http/Middleware/EnsureAdminAuthenticated.php) comprueba la sesión de los tres perfiles y restringe al proveedor a `supplier.*`. Las acciones reservadas al administrador añaden [`inventory.role:admin`](../app/Http/Middleware/EnsureInventoryRole.php). El portal requiere `inventory.role:supplier`. El menú en [`layouts/app.blade.php`](../resources/views/layouts/app.blade.php) refleja estos permisos.
 4. Los [controladores](../app/Http/Controllers) validan los datos, coordinan las transacciones o delegan operaciones en [servicios](../app/Services). Las [vistas](../resources/views) y los componentes Blade muestran el resultado. [Vite](../vite.config.js) compila [`resources/css/app.css`](../resources/css/app.css) con Tailwind CSS 4.
 
+## Interfaz y navegación
+
+[La plantilla principal](../resources/views/layouts/app.blade.php) agrupa las rutas visibles para la sesión y marca la opción actual. Las comprobaciones de acceso de Laravel siguen aplicándose cuando se abre una dirección directamente.
+
+- [Acceso](../resources/views/auth/login.blade.php) y [perfil](../resources/views/layouts/profile.blade.php) comparten el selector de tema. El cambio de visibilidad de la contraseña solo afecta al campo local.
+- [Inventario](../resources/views/dashboard.blade.php) incluye el [catálogo](../resources/views/products/catalog.blade.php). [inventory.js](../public/js/inventory.js) usa los destinos `#productos`, `#nuevo-producto` y `#registrar-movimiento` para abrir el formulario y mover el foco. Si el navegador no ejecuta JavaScript, los formularios disponibles permanecen en la página.
+- [El componente desplegable](../resources/views/components/wm/disclosure.blade.php) recibe los nombres de los campos del filtro. Cuenta los que tienen valor y mantiene el panel abierto cuando se debe corregir una validación. Los formularios de creación pueden abrirse al mostrar un directorio vacío.
+- [La hoja de interfaz](../public/css/interface.css) se carga junto con navegación y operaciones con una versión calculada a partir de su contenido. Vite compila la [entrada de estilos](../resources/css/app.css) y los recursos del informe. Consulta la [guía del frontend](../CAMBIOS_FRONTEND.md) para ubicar cada archivo.
+
 ## Mapa del código
 
 Usa `php artisan route:list -v` para consultar las rutas y sus protecciones. La tabla recoge las entradas más útiles para seguir un caso desde la interfaz hasta su prueba.

@@ -8,15 +8,21 @@
 |---|---|---|
 | El negocio pide mercancía y necesita controlar lo que falta por recibir | El administrador crea una orden | Al confirmar cada recepción en **Órdenes de compra** |
 | El proveedor informa una entrega para que el negocio la revise | El proveedor envía una entrega | Al aprobar unidades en **Revisar entregas** |
-| Llegan unidades sin orden ni entrega en el portal | El administrador o empleado registra una entrada | Al guardar el movimiento en **Inventario** |
+| Llegan unidades sin orden ni entrega en el portal | El administrador o un empleado autorizado registra una entrada | Al guardar el movimiento en **Inventario** |
 
 En las dos primeras opciones, cada recepción o aprobación actualiza el costo de la ficha con el costo unitario de la línea. Si cambia, queda registrado en **Historial de cambios**. El valor al costo del inventario se calcula con ese costo vigente para todas las unidades del producto.
+
+## Encontrar un pedido o una entrega
+
+En **Abastecimiento**, el administrador dispone de tres opciones. **Proveedores** reúne las fichas y el acceso al portal. En **Órdenes de compra → Filtrar órdenes**, busca por proveedor, referencia, producto, estado o fechas. En **Revisar entregas → Filtrar entregas**, localiza los envíos de los proveedores. Al volver a abrir los resultados, el formulario indica cuántos filtros siguen activos.
+
+El proveedor ve **Mis entregas**, con el nombre de su empresa, el total de envíos y el historial de revisión. Solo puede consultar los envíos asociados a su cuenta.
 
 ## Recibir una orden de compra
 
 El siguiente ejemplo continúa el [primer recorrido](GUIA_DE_USO.md#primer-recorrido) con 9 unidades de `CAJA-01`.
 
-1. Como administrador, registra **Empaques Norte** en **Proveedores**. Puedes crear una orden aunque el proveedor carezca de acceso al portal.
+1. Como administrador, registra **Empaques Norte** en **Proveedores → Registrar proveedor**. Puedes crear una orden aunque el proveedor carezca de acceso al portal.
 2. Abre **Órdenes de compra → Nueva compra**, elige el proveedor y escribe la referencia `OC-01`. Selecciona `CAJA-01`, solicita **10** unidades a **1100** COP por unidad y pulsa **Crear orden de compra**. La orden admite de uno a cinco productos distintos.
 3. Cuando llegue la primera parte, abre la orden, escribe **6** y pulsa **Confirmar recepción**. Al recibir el resto, escribe solo las **4** unidades de la segunda recepción.
 

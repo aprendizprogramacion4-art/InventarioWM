@@ -3,7 +3,6 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div>
-        <p class="eyebrow">Administración / Revisión de entrega</p>
         <h1>{{ $delivery->reference ?: 'Entrega #'.$delivery->id }}</h1>
         <p class="muted text-wm-muted">{{ $delivery->supplier->name }} · enviada por {{ $delivery->submittedBy->name }} el {{ $delivery->submitted_at->format('d/m/Y H:i') }}</p>
     </div>

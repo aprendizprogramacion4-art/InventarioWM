@@ -1,6 +1,21 @@
 (() => {
     'use strict';
 
+    const toggle = document.querySelector('[data-password-toggle]');
+    if (toggle) {
+        const password = document.getElementById(toggle.getAttribute('aria-controls'));
+        toggle.hidden = false;
+        toggle.addEventListener('click', () => {
+            const show = password.type === 'password';
+            password.type = show ? 'text' : 'password';
+            toggle.setAttribute('aria-pressed', String(show));
+        });
+        window.addEventListener('pagehide', () => {
+            password.type = 'password';
+            toggle.setAttribute('aria-pressed', 'false');
+        });
+    }
+
     const summary = document.querySelector('[data-error-summary]');
     if (summary) {
         const invalid = [...document.querySelectorAll('main [aria-invalid="true"][id]')];

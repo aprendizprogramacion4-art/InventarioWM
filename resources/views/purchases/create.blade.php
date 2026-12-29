@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Nueva compra | Inventario WM')
 @section('content')
-<section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><p class="eyebrow font-mono tracking-[0.12em]">Abastecimiento / Nueva orden</p><h1>Registrar compra</h1><p class="muted text-wm-muted">Define el proveedor y los productos solicitados. Las existencias no cambian hasta registrar la recepción.</p></div><a class="button button-outline wm-action" href="{{ route('purchases.index') }}">Volver a compras</a></section>
+<section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><h1>Registrar compra</h1><p class="muted text-wm-muted">Define el proveedor y los productos solicitados. Las existencias no cambian hasta registrar la recepción.</p></div><a class="button button-outline wm-action" href="{{ route('purchases.index') }}">Volver a compras</a></section>
 <section class="panel panel-form rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <form method="POST" action="{{ route('purchases.store') }}" class="form-stack grid gap-4">
         @csrf

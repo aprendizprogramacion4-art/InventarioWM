@@ -16,16 +16,16 @@
 .inventory-metrics {
     display: grid;
     grid-template-columns: 1fr 1fr 1.3fr minmax(24rem, 1.9fr);
-    align-items: baseline;
-    margin: 0 0 1.5rem;
-    padding-block: 1.25rem;
+    align-items: stretch;
+    margin: 0 0 .85rem;
+    padding-block: 1rem;
     border-radius: .7rem;
     border: 1px solid var(--ui-border);
     background: var(--ui-surface);
     box-shadow: var(--wm-shadow);
 }
 
-.inventory-metrics > div { min-width: 0; padding-inline: clamp(.9rem, 1.7vw, 1.65rem); }
+.inventory-metrics > div { min-width: 0; padding-inline: clamp(.85rem, 1.25vw, 1.4rem); }
 .inventory-metrics > div + div { border-left: 1px solid var(--ui-border); }
 .inventory-metrics dt { font-size: .85rem; font-weight: 530; color: var(--ui-muted); }
 .inventory-metric dd {
@@ -249,7 +249,7 @@ body.app-shell .catalog-table tbody .catalog-details { background: var(--ui-surf
 }
 
 @media (max-width: 27rem) {
-    /* Mantener las dos etiquetas alineadas al pasar de la fuente del sistema a Inter. */
+    /* Alinear los dos primeros totales en pantallas estrechas. */
     .inventory-metrics > .inventory-metric:nth-child(-n+2) dt {
         max-inline-size: 8em;
         min-block-size: 2lh;

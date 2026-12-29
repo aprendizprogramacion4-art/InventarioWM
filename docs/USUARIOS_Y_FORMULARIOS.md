@@ -1,5 +1,13 @@
 # Usuarios y formularios de Inventario WM
 
+## Crear un empleado
+
+1. En **Administración → Usuarios**, despliega **Crear empleado**. Si todavía no hay cuentas de empleados, el formulario ya estará abierto.
+2. Escribe el nombre, el usuario y la contraseña. Confirma la contraseña y elige los [permisos](ACTIVIDAD_Y_PERMISOS.md#administración) para movimientos, conteos e informes.
+3. Pulsa **Crear usuario**. Si hay un error, el formulario se mantiene abierto para corregirlo. Para modificar permisos después, pulsa **Editar** junto al empleado.
+
+Para dar acceso a un proveedor, usa [Abastecimiento → Proveedores → Editar](ABASTECIMIENTO.md#acceso-al-portal).
+
 ## Guía de uso
 
 En **Administración → Usuarios**, escribe parte del nombre o del usuario y elige Todos, Activos o Inactivos. Pulsa **Buscar**. La búsqueda reconoce el guion bajo de un usuario como `ana_01`. Usa **Anterior** y **Siguiente** para recorrer los resultados sin perder los filtros. **Limpiar filtros** vuelve al listado inicial.

@@ -90,6 +90,10 @@ Si ya tienes Chrome o Chromium en el `PATH`, puedes omitir la instalación. La p
 
 Si el navegador del sistema se queda esperando, prueba con la instalación local y comprueba que `CHROME_BIN` no esté forzando otra ruta. Si Chrome indica `No usable sandbox`, conserva el aislamiento de Chrome siempre que sea posible. Solo en un contenedor desechable y aislado, con código de confianza, puedes ejecutar `WM_CHROME_NO_SANDBOX=1 php artisan test --fail-on-skipped`. Esa opción desactiva la protección de Chrome para esa ejecución. Evita guardarla como ajuste permanente.
 
+### Qué comprueba la navegación
+
+[WorkspaceNavigationTest](../tests/Feature/WorkspaceNavigationTest.php) revisa la contraseña inicialmente oculta, los filtros persistentes y los destinos de los botones. Con Chrome comprueba el menú, la posición del contenido al iniciar, el foco al abrir un formulario, la selección de producto desde una fila y la presentación de los informes. La [revisión visual](REVISION_INTERFAZ.md) añade pasos para probar los temas y la presentación en el celular.
+
 ## 3. Compilación frontend
 
 ```bash
