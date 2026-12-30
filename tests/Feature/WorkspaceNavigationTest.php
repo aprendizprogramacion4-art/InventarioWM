@@ -216,6 +216,14 @@ class WorkspaceNavigationTest extends TestCase
             if (!left.width || !right.width || left.top !== right.top || right.right > innerWidth) return;
             body.dataset.navigation = 'separación de botones';
             if (Math.abs(right.left - left.right - 8) > 0.5) return;
+            body.dataset.navigation = 'PDF y comparación mensual';
+            const pdf = document.querySelector('[data-pdf]');
+            pdf.hidden = false;
+            const download = pdf.getBoundingClientRect();
+            const compare = document.querySelector('.report-extras a').getBoundingClientRect();
+            if (!download.width || !compare.width || compare.right > innerWidth ||
+                Math.max(compare.left - download.right, compare.top - download.bottom) < 15.5) return;
+            if (innerWidth <= 520 && compare.top < download.bottom) return;
             body.dataset.navigation = 'imprimir informe';
             print.click();
             if (prints !== 1) return;

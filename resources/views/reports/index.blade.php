@@ -17,25 +17,26 @@
         <button hidden type="button" class="button button-outline wm-action" data-print><x-wm.icon name="printer" /> Imprimir / Guardar PDF</button>
         <a class="button button-orange wm-action" href="{{ route('reports.excel') }}"><x-wm.icon name="download" /> Descargar inventario Excel</a>
     </div>
-    <div class="report-extras">
+    <div class="report-extras" role="group" aria-label="PDF corporativo y comparación mensual">
         <button hidden type="button" class="button button-outline wm-pdf" data-pdf="{{ json_encode([
             'from' => $fromDate, 'to' => $toDate, 'products' => $totalProducts, 'units' => $totalUnits,
             'cost' => $inventoryCost, 'sales' => $potentialSalesValue, 'low' => $lowStockCount,
             'entries' => $totalEntries, 'exits' => $totalExits, 'needed' => $replenishmentUnits,
             'investment' => $replenishmentCost, 'received' => $purchaseReceivedUnits, 'paid' => $purchaseReceivedValue,
             'date' => now()->format('d/m/Y H:i'),
-        ]) }}">Descargar PDF corporativo</button>
+        ]) }}"><x-wm.icon name="download" /> Descargar PDF corporativo</button>
         @if (is_file(public_path('build/manifest.json')) || is_file(public_path('hot')))
             @push('scripts')
                 @vite('resources/js/report-pdf.js')
             @endpush
         @endif
-        <x-wm.button :href="route('reports.monthly')" variant="outline">Comparar movimientos por mes</x-wm.button>
+        <x-wm.button :href="route('reports.monthly')" variant="outline"><x-wm.icon name="chart-column" /> Comparar movimientos por mes</x-wm.button>
         <span class="wm-pdf-message" role="status"></span>
     </div>
 </section>
 
 <nav class="report-sections" aria-label="Secciones del informe">
+    <strong>Ir a la sección</strong>
     <x-wm.button href="#compras" variant="outline" size="sm">Compras</x-wm.button>
     @if ($canReviewSupplierDeliveries)
         <x-wm.button href="#entregas" variant="outline" size="sm">Entregas</x-wm.button>
