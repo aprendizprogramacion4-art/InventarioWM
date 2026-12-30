@@ -12,6 +12,7 @@ class CatalogReviewController extends Controller
     {
         $filters = $request->validate([
             'days' => ['sometimes', 'integer', 'in:30,60,90'],
+            'stocked' => ['sometimes', 'boolean'],
             'mode' => ['sometimes', 'string', 'in:idle,duplicates'],
         ]);
         $days = (int) ($filters['days'] ?? 30);
@@ -20,7 +21,8 @@ class CatalogReviewController extends Controller
         $query = Product::query()->select(['products.id', 'products.name', 'sku', 'stock', 'category', 'products.created_at']);
 
         if ($mode === 'idle') {
-            $query->where('products.created_at', '<', $start)
+            $query->when($filters['stocked'] ?? false, fn ($q) => $q->where('stock', '>', 0))
+                ->where('products.created_at', '<', $start)
                 ->whereDoesntHave('movements', fn ($q) => $q->where('created_at', '>=', $start))
                 ->withMax('movements', 'created_at')
                 ->orderBy('movements_max_created_at');

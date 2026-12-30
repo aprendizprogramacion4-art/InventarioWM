@@ -7,7 +7,7 @@
         return {
             quantity, cost,
             product: row.querySelector('input[type="search"]'),
-            id: row.querySelector('input[type="hidden"]'),
+            id: row.querySelector('input[type="hidden"]:not([data-expected])'),
             output: row.querySelector('output'),
         };
     });

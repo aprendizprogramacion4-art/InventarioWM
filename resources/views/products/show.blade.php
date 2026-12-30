@@ -57,6 +57,7 @@
     @endforelse
     <x-wm.button :href="route('movements.index', ['product_id' => $product->id])" variant="outline">Ver historial completo</x-wm.button>
     @if ($orders !== null)
+        <x-wm.button :href="route('purchases.costs', $product)" variant="outline">Historial y comparación de costos</x-wm.button>
         <h2>Últimas órdenes de compra</h2>
         @forelse ($orders as $line)
             <x-wm.button class="wm-rank" variant="outline" size="sm" :href="route('purchases.show', $line->purchase_order_id)">

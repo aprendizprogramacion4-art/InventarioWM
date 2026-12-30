@@ -584,3 +584,22 @@ body.app-shell main[data-reading=large] :is(table th, table td, form label, .wm-
     .wm-restock dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .wm-line-cost { text-align: start; }
 }
+
+.wm-analysis { padding: clamp(1rem, 3vw, 2rem); min-width: 0; }
+.wm-analysis :is(h2, p, form, .table-scroll), #wm-tour :is(h3, p, section) { margin-block: .9rem; }
+.wm-analysis .table-scroll { overflow-x: auto; }
+.wm-analysis label { display: inline-flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
+.wm-analysis input[type=checkbox] { width: 1.3rem; height: 1.3rem; accent-color: var(--ui-accent); }
+.wm-analysis a:focus-visible, #wm-tour :focus-visible { outline: 3px solid var(--ui-accent); outline-offset: 3px; }
+.wm-cost-row { display: grid; grid-template-columns: minmax(0, 1fr) 35% auto; align-items: center; gap: .8rem; padding-block: .65rem; border-bottom: 1px solid var(--ui-border); overflow-wrap: anywhere; }
+.wm-cost-row meter { width: 100%; height: 1.5rem; }
+.wm-cost-row meter::-webkit-meter-optimum-value { background: var(--ui-accent); }
+.wm-cost-row meter::-moz-meter-bar { background: var(--ui-accent); }
+#wm-tour [hidden], [data-start-tour][hidden] { display: none; }
+#wm-tour { max-height: 85dvh; overflow-y: auto; }
+@media (max-width: 640px) {
+    .wm-cost-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .wm-cost-row a { grid-column: 1/-1; }
+}
+.wm-analysis [data-plan] output { display: block; margin-block: 1rem; }
+.wm-analysis [data-plan] button:disabled { opacity: .65; cursor: not-allowed; }

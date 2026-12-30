@@ -2,6 +2,30 @@
 @section('title', 'Orden #'.$order->id.' | Inventario WM')
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><p class="eyebrow">Orden #{{ $order->id }}</p><h1>{{ $order->supplier->name }}</h1><p class="muted text-wm-muted">Creada por {{ $order->created_by }} · {{ $order->created_at?->format('d/m/Y H:i') }} · Referencia: {{ $order->reference ?: '—' }}</p></div><a class="button button-outline wm-action" href="{{ route('purchases.index') }}">Volver a compras</a></section>
+<div class="wm-doctor-actions">
+    @php
+        $document = [
+            'order' => $order->id,
+            'company' => $company ?: 'Inventario WM',
+            'supplier' => $order->supplier->name,
+            'reference' => $order->reference ?: 'Sin referencia',
+            'date' => $order->created_at?->format('d/m/Y'),
+            'lines' => $order->items->map(fn ($line) => [
+                'sku' => $line->product->sku,
+                'name' => $line->product->name,
+                'quantity' => $line->quantity,
+                'cost' => $line->unit_cost,
+            ]),
+        ];
+    @endphp
+    <button type="button" class="button button-dark" data-pdf="{{ json_encode($document) }}" hidden>Descargar orden en PDF</button>
+    <span class="wm-pdf-message" role="status">La descarga requiere JavaScript y los recursos compilados.</span>
+    @if (is_file(public_path('build/manifest.json')) || is_file(public_path('hot')))
+        @push('scripts')
+            @vite('resources/js/report-pdf.js')
+        @endpush
+    @endif
+</div>
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><p class="eyebrow">Detalle de mercancía</p><h2>Productos solicitados</h2><p class="muted section-subtitle text-wm-muted">Estado: <x-wm.purchase-status :status="$order->status" /></p></div></div>
     <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>

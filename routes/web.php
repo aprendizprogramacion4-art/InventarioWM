@@ -9,6 +9,7 @@ use App\Http\Controllers\InventoryCountController;
 use App\Http\Controllers\InventoryMovementController;
 use App\Http\Controllers\ProductAuditController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PurchaseAnalysisController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SupplierController;
@@ -56,6 +57,12 @@ Route::middleware('admin')->group(function () {
         Route::get('/stock-count/export.csv', [InventoryCountController::class, 'export'])
             ->middleware('throttle:5,1,exports')
             ->name('stock-count.export');
+        Route::get('/purchases/plan', [PurchaseAnalysisController::class, 'plan'])->name('purchases.plan');
+        Route::get('/purchases/performance', [PurchaseAnalysisController::class, 'performance'])->name('purchases.performance');
+        Route::get('/purchases/costs/{product}', [PurchaseAnalysisController::class, 'costs'])->name('purchases.costs');
+        Route::get('/inventory/abc', [PurchaseAnalysisController::class, 'abc'])->name('inventory.abc');
+        Route::post('/settings/access/{access}/revoke', [WorkspaceSettingsController::class, 'revoke'])
+            ->whereNumber('access')->middleware('throttle:15,1,revoke')->name('settings.revoke');
         Route::get('/purchases/export.csv', [PurchaseOrderController::class, 'export'])->middleware('throttle:5,1,exports')->name('purchases.export');
         Route::get('/purchases', [PurchaseOrderController::class, 'index'])->name('purchases.index');
         Route::get('/purchases/create', [PurchaseOrderController::class, 'create'])->name('purchases.create');

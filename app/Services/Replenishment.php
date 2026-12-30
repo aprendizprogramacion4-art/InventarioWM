@@ -21,9 +21,9 @@ class Replenishment
             ->where('created_at', '<', $end)->groupBy('product_id');
     }
 
-    public function calculate(Collection $products, bool $includePurchases): void
+    public function calculate(Collection $products, bool $includePurchases, ?Collection $incoming = null): void
     {
-        $incoming = $includePurchases && $products->isNotEmpty()
+        $incoming ??= $includePurchases && $products->isNotEmpty()
             ? PurchaseOrderItem::query()
                 ->whereIn('product_id', $products->pluck('id')->all())
                 ->whereColumn('quantity_received', '<', 'quantity')
@@ -39,6 +39,16 @@ class Replenishment
                 $product->units_to_order = max(0, $product->suggested_units - $product->incoming_units);
             }
         }
+    }
+
+    public function selected(array $ids): Collection
+    {
+        $products = Product::query()->whereIn('products.id', $ids)
+            ->leftJoinSub($this->demand()->whereIn('product_id', $ids), 'demand', 'demand.product_id', '=', 'products.id')
+            ->select(['products.*', 'demand.units'])->orderBy('products.id')->get();
+        $this->calculate($products, true);
+
+        return $products;
     }
 
     public function forProduct(int $id): Product

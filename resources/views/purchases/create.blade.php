@@ -28,16 +28,22 @@
     @endif
     <form data-purchase-draft data-confirm="Verifica los datos de la compra. Las existencias cambiarán cuando recibas la mercancía." data-action="Crear orden" method="POST" action="{{ route('purchases.store') }}" class="form-stack grid gap-4">
         @csrf
+        @if ($group)
+            <input type="hidden" name="group" value="{{ $group }}">
+            <input type="hidden" name="supplier_id" value="{{ $group }}">
+            <p>Pedido agrupado · Ajusta las cantidades y los costos. El máximo por línea es de 1.000.000 de unidades.</p>
+            <x-wm.button :href="route('purchases.plan', ['supplier' => $group])" variant="outline">Cambiar selección</x-wm.button>
+        @endif
         @if ($restock)
             <input type="hidden" name="restock" value="{{ $restock->id }}">
             <input type="hidden" name="expected_units" value="{{ $restock->units_to_order }}">
         @endif
         <div class="form-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <x-wm.field label="Proveedor" for="purchase-supplier" :required="true" hint="Selecciona la empresa o persona a la que realizarás el pedido." :error="$errors->first('supplier_id')">
-                <select class="wm-control" id="purchase-supplier" name="supplier_id" required @if ($errors->has('supplier_id')) aria-invalid="true" aria-describedby="purchase-supplier-hint purchase-supplier-error" @else aria-describedby="purchase-supplier-hint" @endif>
+            <x-wm.field label="Proveedor" for="purchase-supplier" :required="true" :hint="$group ? 'Proveedor de los productos elegidos.' : 'Selecciona la empresa o persona a la que realizarás el pedido.'" :error="$errors->first('supplier_id')">
+                <select class="wm-control" id="purchase-supplier" @if (! $group) name="supplier_id" @endif @disabled($group) required @if ($errors->has('supplier_id')) aria-invalid="true" aria-describedby="purchase-supplier-hint purchase-supplier-error" @else aria-describedby="purchase-supplier-hint" @endif>
                     <option value="">Selecciona un proveedor</option>
                     @foreach ($suppliers as $supplier)
-                        <option value="{{ $supplier->id }}" @selected(old('supplier_id', $restock?->supplier_id) == $supplier->id)>{{ $supplier->name }}</option>
+                        <option value="{{ $supplier->id }}" @selected(($group ?: old('supplier_id', $restock?->supplier_id)) == $supplier->id)>{{ $supplier->name }}</option>
                     @endforeach
                 </select>
             </x-wm.field>
@@ -46,21 +52,24 @@
             </x-wm.field>
         </div>
         <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><p class="eyebrow font-mono tracking-[0.12em]">Detalle del pedido</p><h2>Productos y cantidades</h2></div></div>
-        <p class="muted text-wm-muted">Agrega hasta cinco líneas por orden. Usa una línea por producto e indica el costo acordado por unidad.</p>
+        <p class="muted text-wm-muted">{{ $group ? 'Revisa cada línea seleccionada.' : 'Agrega hasta cinco líneas por orden.' }} Usa una línea por producto e indica el costo acordado por unidad.</p>
         @if ($errors->has('items'))
             <p class="field-error text-sm" role="alert">{{ $errors->first('items') }}</p>
         @endif
-        @for ($i = 0; $i < 5; $i++)
+        @for ($i = 0; $i < ($group ? $lines->count() : 5); $i++)
             <div data-purchase-line class="form-grid grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 @php
                     $line = $lines->get($i, []);
                     $selectedProduct = $selectedProducts->get($line['product_id'] ?? null);
                 @endphp
+                @if ($group)
+                    <input type="hidden" name="items[{{ $i }}][expected]" value="{{ $line['expected'] }}" data-expected>
+                @endif
                 <x-wm.field
                     :label="'Producto '.($i + 1)"
                     :for="'purchase-item-'.$i.'-product-search'"
                     :required="$i === 0"
-                    :hint="$restock && $i === 0 ? 'Producto de la alerta seleccionada.' : 'Escribe al menos 2 caracteres del nombre o del SKU y selecciona una sugerencia.'"
+                    :hint="$group ? 'Faltante actual · '.$line['expected'].' uds.' : ($restock && $i === 0 ? 'Producto de la alerta seleccionada.' : 'Escribe al menos 2 caracteres del nombre o del SKU y selecciona una sugerencia.')"
                     :error="$errors->first('items.'.$i.'.product_id')"
                 >
                     <input
@@ -68,7 +77,7 @@
                         id="purchase-item-{{ $i }}-product-search"
                         type="search"
                         list="purchase-item-{{ $i }}-product-options"
-                        @if ($restock && $i === 0) readonly @else data-product-autocomplete @endif
+                        @if ($group || ($restock && $i === 0)) readonly @else data-product-autocomplete @endif
                         data-endpoint="{{ route('products.lookup') }}"
                         data-target="#purchase-item-{{ $i }}-product-id"
                         data-list="#purchase-item-{{ $i }}-product-options"
@@ -101,7 +110,7 @@
             <textarea class="wm-control min-h-28" id="purchase-notes" name="notes" rows="3" maxlength="1000" @if ($errors->has('notes')) aria-invalid="true" aria-describedby="purchase-notes-hint purchase-notes-error" @else aria-describedby="purchase-notes-hint" @endif>{{ is_string(old('notes')) ? old('notes') : '' }}</textarea>
         </x-wm.field>
         <output class="wm-purchase-total" aria-live="polite" hidden></output>
-        <div class="form-actions flex flex-wrap items-center gap-3 pt-2"><button class="button button-dark wm-action" type="submit">Crear orden de compra</button><a class="button quiet wm-action" href="{{ $restock ? route('workspace.notifications') : route('purchases.index') }}">Cancelar</a></div>
+        <div class="form-actions flex flex-wrap items-center gap-3 pt-2"><button class="button button-dark wm-action" type="submit">Crear orden de compra</button><a class="button quiet wm-action" href="{{ $group ? route('purchases.plan', ['supplier' => $group]) : ($restock ? route('workspace.notifications') : route('purchases.index')) }}">Cancelar</a></div>
     </form>
 </section>
 @push('scripts')

@@ -117,7 +117,7 @@
                 if (form.elements.expires_on?.value) messages.push('Vence ' + form.elements.expires_on.value);
             }
             if (form.matches('[data-purchase-draft]')) {
-                messages.push('Proveedor: ' + form.elements.supplier_id.selectedOptions[0].textContent.trim());
+                messages.push('Proveedor: ' + form.querySelector('#purchase-supplier').selectedOptions[0].textContent.trim());
                 for (const row of form.querySelectorAll('[data-purchase-line]')) {
                     const cost = row.querySelector('.wm-line-cost');
                     if (!cost.hidden) messages.push(row.querySelector('input[type="search"]').value + ' · ' + cost.textContent);
@@ -497,4 +497,44 @@ document.getElementById('sheet')?.addEventListener('input', () => {
     expiry.addEventListener('change', requireLot);
     requireLot();
     details.addEventListener('invalid', () => { details.open = true; }, true);
+})();
+
+(() => {
+    const tour = document.getElementById('wm-tour');
+    const start = document.querySelector('[data-start-tour]');
+    if (!start || !tour?.showModal) return;
+    const steps = [...tour.querySelectorAll('section')];
+    const prev = tour.querySelector('[data-prev]');
+    const next = tour.querySelector('[data-next]');
+    let index = 0;
+    function render(n) {
+        index = n;
+        steps.forEach((step, i) => { step.hidden = i !== n; });
+        tour.querySelector('[data-tour-counter]').textContent = 'Paso ' + (n + 1) + ' de ' + steps.length;
+        prev.disabled = n === 0;
+        next.textContent = n === steps.length - 1 ? 'Finalizar' : 'Siguiente';
+    }
+    start.hidden = false;
+    start.addEventListener('click', () => { render(0); tour.showModal(); });
+    prev.addEventListener('click', () => { render(index - 1); if (!index) next.focus(); });
+    next.addEventListener('click', () => index === steps.length - 1 ? tour.close() : render(index + 1));
+    tour.querySelector('[data-tour-close]').addEventListener('click', () => tour.close());
+    tour.querySelectorAll('a').forEach(link => link.addEventListener('click', () => tour.close()));
+})();
+
+(() => {
+    const form = document.querySelector('[data-plan]');
+    const output = form?.querySelector('output');
+    if (!output) return;
+    const fields = [...form.querySelectorAll('input[type="checkbox"]')];
+    const submit = form.querySelector('button');
+    function update() {
+        const count = fields.filter(field => field.checked).length;
+        for (const field of fields) field.disabled = !field.checked && count >= 5;
+        submit.disabled = count < 1 || count > 5;
+        output.textContent = count + ' de 5 seleccionados' + (count === 5 ? ' · Desmarca uno para cambiar la selección.' : '');
+    }
+    form.addEventListener('change', update);
+    window.addEventListener('pageshow', update);
+    update();
 })();
