@@ -88,7 +88,7 @@ class WorkspaceNavigationTest extends TestCase
 
         foreach ([
             [route('dashboard', $filters), [
-                'Riesgo de agotamiento a 7 días' => route('workspace.notifications'),
+                'Riesgo de agotamiento a 7 días' => route('workspace.notifications', ['priority' => 'risk']),
                 'Centro de notificaciones y reposición' => route('workspace.notifications'),
                 'Pegar varios productos desde Excel' => route('products.import'),
                 'Ver lista' => route('dashboard', ['availability' => 'low']).'#productos',

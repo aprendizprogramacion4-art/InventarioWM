@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\InventoryMovement;
 use App\Models\Product;
+use App\Models\PurchaseOrderItem;
 use App\Models\SupplierDelivery;
 use App\Services\WorkspaceAlerts;
 use Carbon\CarbonImmutable;
@@ -53,22 +54,57 @@ class WorkspaceInsightsController extends Controller
             'risk' => $items->whereColumn('stock', '>', 'minimum_stock'),
             default => null,
         };
-        $products = $items->orderByRaw('CASE WHEN stock = 0 THEN 0 WHEN stock <= minimum_stock THEN 1 ELSE 2 END')
-            ->orderByDesc('demand.units')->orderBy('products.id')->simplePaginate(15)->appends(['priority' => $priority]);
+        $items->orderByRaw('CASE WHEN stock = 0 THEN 0 WHEN stock <= minimum_stock THEN 1 ELSE 2 END')
+            ->orderByRaw('CASE WHEN stock > minimum_stock THEN 1.0 * stock / NULLIF(demand.units, 0) END');
+        $products = $items->orderByDesc('demand.units')->orderBy('products.id')
+            ->simplePaginate(15)->appends(['priority' => $priority]);
 
-        return response()->view('products.notifications', compact('products', 'priority'))->header('Cache-Control', 'private, no-store');
+        // Only load incoming quantities for the visible products and purchasing staff.
+        $admin = session('inventory_role') === 'admin' || session('admin_authenticated');
+        $incoming = $admin && $products->isNotEmpty()
+            ? PurchaseOrderItem::query()
+                ->whereIn('product_id', $products->getCollection()->pluck('id')->all())
+                ->whereColumn('quantity_received', '<', 'quantity')
+                ->selectRaw('product_id, SUM(quantity - quantity_received) AS pending_units')
+                ->groupBy('product_id')->pluck('pending_units', 'product_id')
+            : collect();
+        foreach ($products as $product) {
+            $target = max($product->minimum_stock, (int) ceil((int) $product->units * 7 / 30));
+            $product->suggested_units = max(0, $target - $product->stock);
+            if ($admin) {
+                $product->incoming_units = (int) $incoming->get($product->id, 0);
+                $product->units_to_order = max(0, $product->suggested_units - $product->incoming_units);
+            }
+        }
+
+        return response()->view('products.notifications', compact('products', 'priority', 'admin'))->header('Cache-Control', 'private, no-store');
     }
 
     public function monthly(Request $request): Response
     {
-        $month = $request->validate(['month' => ['sometimes', 'date_format:Y-m', 'before_or_equal:'.today()->format('Y-m')]])['month'] ?? today()->format('Y-m');
+        $today = today()->toImmutable();
+        $filters = $request->validate([
+            'month' => ['sometimes', 'date_format:Y-m', 'before_or_equal:'.$today->format('Y-m')],
+            'comparison' => ['sometimes', 'string', 'in:full,equal'],
+        ], [
+            'month.*' => 'Selecciona el mes actual o uno anterior.',
+            'comparison.*' => 'Selecciona una comparación válida.',
+        ]);
+        $month = $filters['month'] ?? $today->format('Y-m');
+        $equalDays = ($filters['comparison'] ?? 'full') === 'equal';
         $start = CarbonImmutable::parse($month.'-01');
         $previous = $start->subMonth();
-        $end = $start->addMonth()->min(today()->addDay());
+        $end = $start->addMonth()->min($today->addDay());
+        $previousEnd = $start;
+        if ($equalDays) {
+            $days = min($end->subDay()->day, $previous->daysInMonth);
+            $end = $start->addDays($days);
+            $previousEnd = $previous->addDays($days);
+        }
         $rows = InventoryMovement::query()
             ->where('created_at', '>=', $previous)->where('created_at', '<', $end)
             ->selectRaw('type, SUM(CASE WHEN created_at < ? THEN quantity ELSE 0 END) AS prior,
-                SUM(CASE WHEN created_at >= ? THEN quantity ELSE 0 END) AS current_units', [$start, $start])
+                SUM(CASE WHEN created_at >= ? THEN quantity ELSE 0 END) AS current_units', [$previousEnd, $start])
             ->groupBy('type')->get()->keyBy('type');
 
         $metrics = [];
@@ -80,7 +116,7 @@ class WorkspaceInsightsController extends Controller
             $metrics['Entradas'][1] - $metrics['Salidas'][1],
         ];
 
-        return response()->view('reports.monthly', compact('metrics', 'month', 'previous', 'start', 'end'))->header('Cache-Control', 'private, no-store');
+        return response()->view('reports.monthly', compact('metrics', 'month', 'previous', 'previousEnd', 'start', 'end', 'equalDays'))->header('Cache-Control', 'private, no-store');
     }
 
     public function activity(Request $request): Response

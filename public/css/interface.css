@@ -394,3 +394,24 @@ body.app-shell .report-stats .stat { margin-bottom: 0; }
 @media print {
     .report-extras, .report-sections { display: none; }
 }
+
+/* Reposición y periodos de comparación */
+.wm-insights .wm-risk-note, .wm-order-balance, .wm-date-ranges > div {
+    padding: .75rem 1rem;
+    border-radius: .6rem;
+    background: var(--ui-accent-soft);
+    color: var(--ui-text-soft);
+}
+.wm-order-balance { display: grid; gap: .25rem; margin-top: .6rem; font-size: .9rem; }
+.wm-order-balance strong, .wm-date-ranges strong { color: var(--ui-accent); }
+.wm-monthly { grid-template-columns: minmax(0, 1fr); }
+.wm-monthly form > label { min-width: 0; max-width: 100%; }
+.wm-monthly .wm-control { width: 100%; min-width: 0; }
+.wm-date-ranges {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: .75rem;
+}
+.wm-date-ranges > div:first-child { background: var(--ui-surface-soft); }
+.wm-date-ranges strong { display: block; font-variant-numeric: tabular-nums; }
+.wm-date-ranges > div:first-child strong { color: var(--ui-text); }

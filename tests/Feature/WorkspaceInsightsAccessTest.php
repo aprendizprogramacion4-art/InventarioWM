@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\InventoryMovement;
 use App\Models\Product;
+use App\Models\PurchaseOrder;
+use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +32,9 @@ class WorkspaceInsightsAccessTest extends TestCase
         $this->post(route('logout'));
         $this->post(route('login.store'), $account)->assertSessionHas('inventory_role', 'employee');
         $this->product('Papel', 8);
+        $this->product('Cartón', 0);
+        $this->get(route('workspace.notifications'))->assertOk()
+            ->assertSee('Cartón')->assertDontSee('Por recibir ·')->assertDontSee('Falta por pedir ·');
         $this->get(route('dashboard'))->assertOk()->assertDontSee('id="registrar-movimiento"', false)
             ->assertDontSee(route('reports.index'))->assertSee(route('stock-count.index'));
         $this->get(route('stock-count.index'))->assertOk();
@@ -107,6 +112,61 @@ class WorkspaceInsightsAccessTest extends TestCase
             ->assertViewHas('metrics', ['Entradas' => [10, 20], 'Salidas' => [0, 5], 'Cambio neto' => [10, 15]])
             ->assertSee('Sin base porcentual');
         $this->getJson(route('reports.monthly', ['month' => '2026-03']))->assertUnprocessable();
+    }
+
+    public function test_risk_is_sorted_by_coverage_and_empty_pages_keep_the_filter(): void
+    {
+        $this->withSession(['admin_authenticated' => true]);
+        $this->movement($this->product('Seis días', 12), 'exit', 60, today());
+        $this->movement($this->product('Tres días', 3), 'exit', 30, today());
+        $this->get(route('workspace.notifications', ['priority' => 'risk']))->assertOk()
+            ->assertSeeInOrder(['Tres días', 'Seis días'])->assertDontSee('Páginas de notificaciones');
+        $this->get(route('workspace.notifications', ['priority' => 'risk', 'page' => 8]))->assertOk()
+            ->assertSee('Ir a la primera página')->assertSee('priority=risk');
+    }
+
+    public function test_replenishment_counts_only_outstanding_units_after_partial_receipts(): void
+    {
+        $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin']);
+        $product = $this->product('Bobina', 0);
+        $product->update(['minimum_stock' => 10]);
+        $supplier = Supplier::create(['name' => 'Proveedor de prueba']);
+        $order = PurchaseOrder::create([
+            'supplier_id' => $supplier->id, 'status' => 'pending', 'created_by' => 'admin',
+        ]);
+        $item = $order->items()->create([
+            'product_id' => $product->id, 'quantity' => 7, 'quantity_received' => 0, 'unit_cost' => 100,
+        ]);
+        $this->post(route('purchases.receive', $order), [
+            'received_before' => 0, 'received' => [$item->id => 2],
+        ])->assertSessionHasNoErrors();
+        $this->product('Otro artículo', 0);
+        DB::enableQueryLog();
+        $this->get(route('workspace.notifications'))->assertOk()
+            ->assertSee('Reposición sugerida · 8')->assertSee('Por recibir · 5')->assertSee('Falta por pedir · 3');
+        $this->assertCount(1, collect(DB::getQueryLog())->filter(fn ($query) => str_contains($query['query'], 'purchase_order_items')));
+        DB::disableQueryLog();
+        $product->update(['minimum_stock' => 3]);
+        $this->get(route('workspace.notifications'))->assertOk()->assertSee('Falta por pedir · 0');
+    }
+
+    public function test_equal_periods_exclude_later_days_and_handle_leap_years(): void
+    {
+        $this->travelTo(now()->setDate(2024, 4, 10));
+        $this->withSession(['admin_authenticated' => true]);
+        $product = $this->product('Bolsa', 4);
+        $this->movement($product, 'entry', 7, '2024-02-29 23:59:59');
+        $this->movement($product, 'entry', 3, '2024-03-10 23:59:59');
+        $this->movement($product, 'exit', 2, '2024-03-29 23:59:59');
+        $this->movement($product, 'exit', 1, '2024-03-30 00:00:00');
+        $this->movement($product, 'exit', 4, '2024-04-10 00:00:00');
+        $this->get(route('reports.monthly', ['month' => '2024-03', 'comparison' => 'equal']))->assertOk()
+            ->assertSee('29/02/2024')->assertSee('29/03/2024')
+            ->assertViewHas('metrics', ['Entradas' => [7, 3], 'Salidas' => [0, 2], 'Cambio neto' => [7, 1]]);
+        $this->get(route('reports.monthly', ['comparison' => 'equal']))->assertOk()
+            ->assertSee('10/03/2024')->assertSee('10/04/2024')
+            ->assertViewHas('metrics', ['Entradas' => [3, 0], 'Salidas' => [0, 4], 'Cambio neto' => [3, -4]]);
+        $this->getJson(route('reports.monthly', ['comparison' => 'unknown']))->assertUnprocessable();
     }
 
     private function product(string $name, int $stock): Product
