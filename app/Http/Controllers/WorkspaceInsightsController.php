@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\InventoryMovement;
 use App\Models\Product;
-use App\Models\PurchaseOrderItem;
 use App\Models\SupplierDelivery;
+use App\Services\Replenishment;
 use App\Services\WorkspaceAlerts;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -28,20 +28,15 @@ class WorkspaceInsightsController extends Controller
         return response()->json(['alerts' => $alerts])->header('Cache-Control', 'private, no-store');
     }
 
-    public function notifications(Request $request): Response
+    public function notifications(Request $request, Replenishment $replenishment): Response
     {
         $filters = $request->validate([
             'priority' => ['nullable', 'string', 'in:empty,low,risk'],
             'page' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
         ]);
         $priority = $filters['priority'] ?? '';
-        $end = today()->addDay();
-        $exits = InventoryMovement::query()
-            ->selectRaw('product_id, SUM(quantity) AS units')
-            ->where('type', 'exit')->where('created_at', '>=', $end->copy()->subDays(30))
-            ->where('created_at', '<', $end)->groupBy('product_id');
         $items = Product::query()
-            ->leftJoinSub($exits, 'demand', 'demand.product_id', '=', 'products.id')
+            ->leftJoinSub($replenishment->demand(), 'demand', 'demand.product_id', '=', 'products.id')
             ->select(['products.id', 'sku', 'name', 'stock', 'minimum_stock', 'unit_label', 'demand.units'])
             ->selectRaw("CASE WHEN stock = 0 THEN 'empty' WHEN stock <= minimum_stock THEN 'low' ELSE 'risk' END AS priority")
             ->where(function ($query) {
@@ -61,21 +56,7 @@ class WorkspaceInsightsController extends Controller
 
         // Only load incoming quantities for the visible products and purchasing staff.
         $admin = session('inventory_role') === 'admin' || session('admin_authenticated');
-        $incoming = $admin && $products->isNotEmpty()
-            ? PurchaseOrderItem::query()
-                ->whereIn('product_id', $products->getCollection()->pluck('id')->all())
-                ->whereColumn('quantity_received', '<', 'quantity')
-                ->selectRaw('product_id, SUM(quantity - quantity_received) AS pending_units')
-                ->groupBy('product_id')->pluck('pending_units', 'product_id')
-            : collect();
-        foreach ($products as $product) {
-            $target = max($product->minimum_stock, (int) ceil((int) $product->units * 7 / 30));
-            $product->suggested_units = max(0, $target - $product->stock);
-            if ($admin) {
-                $product->incoming_units = (int) $incoming->get($product->id, 0);
-                $product->units_to_order = max(0, $product->suggested_units - $product->incoming_units);
-            }
-        }
+        $replenishment->calculate($products->getCollection(), $admin);
 
         return response()->view('products.notifications', compact('products', 'priority', 'admin'))->header('Cache-Control', 'private, no-store');
     }

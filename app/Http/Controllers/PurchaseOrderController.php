@@ -8,6 +8,7 @@ use App\Models\ProductAudit;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderReceipt;
 use App\Models\Supplier;
+use App\Services\Replenishment;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -212,11 +213,37 @@ class PurchaseOrderController extends Controller
         return $value;
     }
 
-    public function create(Request $request): View
+    public function create(Request $request, Replenishment $replenishment): View|RedirectResponse
     {
-        // Restore only products explicitly selected before a validation error.
-        // The purchase form now searches the catalog on demand instead of loading it all.
-        $selectedProductIds = collect($request->session()->getOldInput('items', []))
+        $id = $request->validate(['restock' => ['sometimes', 'integer', 'min:1']])['restock'] ?? null;
+        $restock = $id ? $replenishment->forProduct((int) $id) : null;
+        $lines = collect($request->session()->getOldInput('items', []))->take(5)
+            ->map(fn ($line) => array_filter((array) $line, is_scalar(...)));
+        if ($restock && $restock->units_to_order === 0) {
+            $message = 'La reposición de '.$restock->name.' ya está cubierta. No se creó ninguna orden.';
+            if ($lines->count() > 1 && (int) $request->old('restock') === $restock->id) {
+                return redirect()->route('purchases.create')
+                    ->withInput([
+                        'items' => $lines->slice(1)->values()->all(),
+                        'supplier_id' => $request->old('supplier_id'),
+                        'reference' => $request->old('reference'),
+                        'notes' => $request->old('notes'),
+                    ])
+                    ->withErrors(['items' => $message.' Revisa los demás productos antes de continuar.']);
+            }
+
+            return redirect()->route('workspace.notifications')->with('status', $message);
+        }
+        if ($restock) {
+            $previous = (array) $lines->get(0, []);
+            $lines->put(0, [
+                'product_id' => $restock->id,
+                'quantity' => $request->session()->getOldInput('expected_units') == $restock->units_to_order
+                    ? ($previous['quantity'] ?? $restock->units_to_order) : min(1000000, $restock->units_to_order),
+                'unit_cost' => $previous['unit_cost'] ?? $restock->buy_price,
+            ]);
+        }
+        $selectedProductIds = $lines
             ->filter(fn ($item): bool => is_array($item))
             ->pluck('product_id')
             ->filter(fn ($id): bool => is_scalar($id) && preg_match('/^\\d+$/', (string) $id) === 1)
@@ -233,35 +260,60 @@ class PurchaseOrderController extends Controller
         return view('purchases.create', [
             'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name']),
             'selectedProducts' => $selectedProducts,
+            'restock' => $restock,
+            'pendingOrders' => $restock && $restock->incoming_units > 0
+                ? PurchaseOrder::query()->whereHas('items', fn ($items) => $items
+                    ->where('product_id', $restock->id)->whereColumn('quantity_received', '<', 'quantity'))
+                    ->with('supplier:id,name')->oldest('id')->limit(5)->get(['id', 'supplier_id'])
+                : collect(),
+            'lines' => $lines,
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, Replenishment $replenishment): RedirectResponse
     {
-        $request->merge([
-            'items' => collect($request->input('items', []))
-                ->filter(fn ($item) => is_array($item) && filled($item['product_id'] ?? null))
-                ->values()
-                ->all(),
-        ]);
-
-        $request->merge([
-            'reference' => trim((string) $request->input('reference', '')) ?: null,
-            'notes' => trim((string) $request->input('notes', '')) ?: null,
-        ]);
+        // Ignore only rows left completely blank. Never discard a quantity or price.
+        if (is_array($request->input('items'))) {
+            $request->merge([
+                'items' => collect($request->input('items'))
+                    ->filter(fn ($item) => ! is_array($item) || filled($item['product_id'] ?? null)
+                        || filled($item['quantity'] ?? null) || filled($item['unit_cost'] ?? null))
+                    ->values()->all(),
+            ]);
+        }
 
         $data = $request->validate([
+            'restock' => ['sometimes', 'required', 'integer', 'min:1'],
+            'expected_units' => ['required_with:restock', 'integer', 'min:1'],
             'supplier_id' => ['required', 'integer', 'exists:suppliers,id'],
             'reference' => ['nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1', 'max:5'],
+            'items.*' => ['array'],
             'items.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             // Keep the order snapshot within the precision of products.buy_price.
-            'items.*.unit_cost' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'items.*.unit_cost' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
+        ], [
+            'supplier_id.*' => 'Selecciona un proveedor válido.',
+            'items.required' => 'Agrega al menos un producto a la compra.',
+            'items.*.product_id.distinct' => 'Este producto está repetido. Reúne las unidades en una sola línea.',
+            'items.*.product_id.required' => 'Selecciona el producto de esta línea o borra su cantidad y costo.',
+            'items.*.quantity.*' => 'Indica una cantidad entera de 1 a 1.000.000.',
+            'items.*.unit_cost.*' => 'Indica un costo entre 0 y 99.999.999,99 con hasta dos decimales.',
         ]);
 
-        $order = DB::transaction(function () use ($data): PurchaseOrder {
+        $order = DB::transaction(function () use ($data, $replenishment): PurchaseOrder {
+            if (isset($data['restock'])) {
+                $current = $replenishment->forProduct((int) $data['restock']);
+                if ((int) $data['items'][0]['product_id'] !== $current->id
+                    || (int) $data['expected_units'] !== $current->units_to_order) {
+                    throw ValidationException::withMessages([
+                        'items' => 'La reposición cambió. Revisa la sugerencia actualizada antes de confirmar.',
+                    ]);
+                }
+            }
+
             $order = PurchaseOrder::create([
                 'supplier_id' => $data['supplier_id'],
                 'status' => 'pending',
@@ -280,7 +332,7 @@ class PurchaseOrderController extends Controller
             }
 
             return $order;
-        });
+        }, attempts: 3);
 
         return redirect()->route('purchases.show', $order)->with('status', 'Orden de compra creada. Recibe la mercancía cuando llegue.');
     }

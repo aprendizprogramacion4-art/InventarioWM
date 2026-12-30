@@ -116,6 +116,14 @@
                 if (form.elements.lot?.value) messages.push('Lote ' + form.elements.lot.value);
                 if (form.elements.expires_on?.value) messages.push('Vence ' + form.elements.expires_on.value);
             }
+            if (form.matches('[data-purchase-draft]')) {
+                messages.push('Proveedor: ' + form.elements.supplier_id.selectedOptions[0].textContent.trim());
+                for (const row of form.querySelectorAll('[data-purchase-line]')) {
+                    const cost = row.querySelector('.wm-line-cost');
+                    if (!cost.hidden) messages.push(row.querySelector('input[type="search"]').value + ' · ' + cost.textContent);
+                }
+                messages.push(form.querySelector('.wm-purchase-total').textContent);
+            }
             if (form === receipt) {
                 for (const line of receipt.querySelectorAll('input[data-line]')) {
                     if (line.valueAsNumber > 0) messages.push(line.dataset.line + ' × ' + line.value);

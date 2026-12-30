@@ -37,6 +37,15 @@
                     <div class="wm-order-balance">
                         <span>Por recibir · {{ $item->incoming_units }}</span>
                         <strong>Falta por pedir · {{ $item->units_to_order }}</strong>
+                        @if ($item->units_to_order > 0)
+                            <x-wm.button :href="route('purchases.create', ['restock' => $item->id])" size="sm">
+                                <x-wm.icon name="clipboard-list" /> Preparar compra
+                            </x-wm.button>
+                        @elseif ($item->incoming_units > 0)
+                            <span>Las compras pendientes cubren la sugerencia.</span>
+                        @else
+                            <span>Sin unidades adicionales sugeridas.</span>
+                        @endif
                     </div>
                 @endif
             </div>

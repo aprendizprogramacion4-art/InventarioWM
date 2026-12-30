@@ -485,6 +485,73 @@ class PurchaseOrderTest extends TestCase
         $this->assertDatabaseHas('purchase_orders', ['id' => $order->id]);
     }
 
+    public function test_restock_prefills_only_uncovered_units_and_does_not_change_stock(): void
+    {
+        $order = $this->order(4, 2);
+        $item = $order->items()->firstOrFail();
+        $product = $item->product;
+        $product->update(['minimum_stock' => 12, 'supplier_id' => $order->supplier_id]);
+        $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin']);
+        $this->post(route('purchases.receive', $order), [
+            'received_before' => 0, 'received' => [$item->id => 1],
+        ])->assertSessionHasNoErrors();
+
+        $url = route('purchases.create', ['restock' => $product->id]);
+        $this->get(route('workspace.notifications'))->assertOk()->assertSee($url);
+        $this->get($url)->assertOk()->assertSee(route('purchases.show', $order))
+            ->assertSee('name="expected_units" value="6"', false)
+            ->assertSee('value="'.$order->supplier_id.'" selected', false)
+            ->assertViewHas('lines', fn ($lines) => $lines[0]['quantity'] === 6 && $lines[0]['unit_cost'] === $product->fresh()->buy_price);
+        $this->assertDatabaseCount('purchase_orders', 1);
+
+        $payload = [
+            'restock' => $product->id, 'expected_units' => 6, 'supplier_id' => $order->supplier_id,
+            'items' => [['product_id' => $product->id, 'quantity' => 6, 'unit_cost' => '1999.99']],
+        ];
+        $this->from($url)->post(route('purchases.store'), $payload)->assertSessionHasNoErrors();
+        $this->post(route('purchases.store'), $payload)->assertSessionHasErrors('items');
+        $this->assertDatabaseCount('purchase_orders', 2);
+        $this->assertSame(3, $product->fresh()->stock);
+        $this->get($url)->assertRedirect(route('workspace.notifications'));
+    }
+
+    public function test_restock_rechecks_demand_and_preserves_other_lines_when_covered(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor de prueba']);
+        $product = $this->product(stock: 0);
+        $second = $this->product();
+        $url = route('purchases.create', ['restock' => $product->id]);
+        $this->withSession(['admin_authenticated' => true])->get($url)->assertOk();
+        $product->update(['stock' => 2]);
+        $this->from($url)->post(route('purchases.store'), [
+            'restock' => $product->id, 'expected_units' => 2, 'supplier_id' => $supplier->id,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 2, 'unit_cost' => 20],
+                ['product_id' => $second->id, 'quantity' => 4, 'unit_cost' => 10],
+            ],
+        ])->assertSessionHasErrors('items');
+        $this->get($url)->assertRedirect(route('purchases.create'))
+            ->assertSessionHasInput('items.0.product_id', $second->id);
+        $this->assertDatabaseCount('purchase_orders', 0);
+    }
+
+    public function test_incomplete_duplicate_and_imprecise_lines_do_not_create_orders(): void
+    {
+        $supplier = Supplier::create(['name' => 'Proveedor de prueba']);
+        $product = $this->product();
+        $line = ['product_id' => $product->id, 'quantity' => 2, 'unit_cost' => 10];
+        $this->withSession(['admin_authenticated' => true]);
+        foreach ([
+            [[$line, ['unit_cost' => 0]], 'items.1.product_id'],
+            [[$line, $line], 'items.1.product_id'],
+            [[array_replace($line, ['unit_cost' => '10.001'])], 'items.0.unit_cost'],
+        ] as [$items, $field]) {
+            $this->post(route('purchases.store'), ['supplier_id' => $supplier->id, 'items' => $items])
+                ->assertSessionHasErrors($field);
+        }
+        $this->assertDatabaseCount('purchase_orders', 0);
+    }
+
     public function test_purchase_form_searches_products_without_loading_the_entire_catalog(): void
     {
         for ($index = 0; $index < 25; $index++) {
