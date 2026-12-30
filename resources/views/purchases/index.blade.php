@@ -8,6 +8,14 @@
         <x-wm.button :href="route('purchases.plan')" variant="outline">Agrupar por proveedor</x-wm.button>
     <a class="button button-orange wm-action" href="{{ route('purchases.create') }}"><x-wm.icon name="plus" /> Nueva compra</a></div>
 </section>
+@if ($filters['late'] ?? false)
+    <div class="wm-doctor-actions">Solo entregas vencidas <x-wm.button :href="route('purchases.index')" variant="outline">Ver todas</x-wm.button></div>
+@endif
+@if ($late)
+    <div class="wm-aging"><strong>Entregas fuera de la fecha pactada · {{ $late }}</strong>
+        <x-wm.button :href="route('purchases.index', ['late' => 1])" variant="outline" size="sm">Revisar vencidas</x-wm.button>
+    </div>
+@endif
 @if ($agingCount)
     <div class="wm-aging">
         <strong>Órdenes aún por recibir con 7 días o más · {{ $agingCount }}</strong>
@@ -24,9 +32,13 @@
                 @endforeach
             </select>
         </label>
+        @if ($filters['late'] ?? false)
+            <input type="hidden" name="late" value="1">
+        @endif
         <label for="purchase-filter-status">Estado
             <select class="wm-control" id="purchase-filter-status" name="status">
                 <option value="">Todos los estados</option>
+                <option value="cancelled" @selected(($filters['status'] ?? '') === 'cancelled')>Cancelada</option>
                 <option value="pending" @selected(($filters['status'] ?? '') === 'pending')>Pendiente</option>
                 <option value="partially_received" @selected(($filters['status'] ?? '') === 'partially_received')>Parcialmente recibida</option>
                 <option value="received" @selected(($filters['status'] ?? '') === 'received')>Recibida</option>
@@ -62,7 +74,7 @@
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div><h2>Compras registradas</h2><p class="muted section-subtitle text-wm-muted">{{ $orders->total() }} órdenes encontradas</p></div>
-        <a class="button button-orange wm-action" href="{{ route('purchases.export', request()->only(['age', 'supplier_id', 'status', 'reference', 'product', 'from', 'to'])) }}">Descargar compras CSV</a>
+        <a class="button button-orange wm-action" href="{{ route('purchases.export', request()->only(['late', 'age', 'supplier_id', 'status', 'reference', 'product', 'from', 'to'])) }}">Descargar compras CSV</a>
     </div>
     <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
         <thead><tr><th>Orden</th><th>Proveedor</th><th>Referencia</th><th>Productos</th><th>Estado</th><th>Fecha</th><th>Acción</th></tr></thead>
@@ -73,9 +85,12 @@
                 <td>{{ $order->supplier->name }}</td>
                 <td>{{ $order->reference ?: '—' }}</td>
                 <td>{{ $order->items_count }}</td>
-                <td><x-wm.purchase-status :status="$order->status" /></td>
+                <td><x-wm.purchase-status :status="$order->cancelled_at ? 'cancelled' : $order->status" />
+                    @if ($order->promised_on && ! $order->cancelled_at)
+                        <small class="movement-sku">{{ $order->status !== 'received' && $order->promised_on < today()->toDateString() ? 'Vencida' : 'Pactada' }} · {{ $order->promised_on }}</small>
+                    @endif</td>
                 <td>{{ $order->created_at?->format('d/m/Y') }}
-                    @if ($order->status !== 'received' && $order->created_at)
+                    @if (! $order->cancelled_at && $order->status !== 'received' && $order->created_at)
                         @php($ageDays = (int) $order->created_at->startOfDay()->diffInDays(today()))
                         <small class="movement-sku">{{ $ageDays === 0 ? 'Creada hoy' : ($ageDays === 1 ? 'Hace 1 día' : 'Hace '.$ageDays.' días') }}</small>
                     @endif

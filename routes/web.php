@@ -7,6 +7,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\InventoryColumnsController;
 use App\Http\Controllers\InventoryCountController;
 use App\Http\Controllers\InventoryMovementController;
+use App\Http\Controllers\OperationsController;
 use App\Http\Controllers\ProductAuditController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseAnalysisController;
@@ -57,6 +58,9 @@ Route::middleware('admin')->group(function () {
         Route::get('/stock-count/export.csv', [InventoryCountController::class, 'export'])
             ->middleware('throttle:5,1,exports')
             ->name('stock-count.export');
+        Route::get('/operations', [OperationsController::class, 'index'])->name('operations');
+        Route::post('/purchases/{purchase}/cancel', [OperationsController::class, 'cancel'])->name('purchases.cancel');
+        Route::post('/purchases/{purchase}/return/{line}', [OperationsController::class, 'returnGoods'])->name('purchases.return');
         Route::get('/purchases/plan', [PurchaseAnalysisController::class, 'plan'])->name('purchases.plan');
         Route::get('/purchases/performance', [PurchaseAnalysisController::class, 'performance'])->name('purchases.performance');
         Route::get('/purchases/costs/{product}', [PurchaseAnalysisController::class, 'costs'])->name('purchases.costs');

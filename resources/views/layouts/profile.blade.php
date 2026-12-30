@@ -52,6 +52,12 @@
         <label for="profile-area">Área de trabajo (opcional)</label>
         <input id="profile-area" name="area" type="text" maxlength="48" placeholder="Ej. Bodega principal" value="{{ $profile['area'] }}">
         @unless ($supplier)
+            <label for="profile-indicators">Indicadores del inventario</label>
+            <select class="wm-control" id="profile-indicators" name="indicators">
+                @foreach (['all' => 'Todos', 'units' => 'Solo cantidades y alertas, sin valores monetarios', 'summary' => 'Resumen sin movimientos recientes'] as $key => $text)
+                    <option value="{{ $key }}" @selected($profile['indicators'] === $key)>{{ $text }}</option>
+                @endforeach
+            </select>
             <label for="profile-days">Período inicial del gráfico de actividad</label>
             <select class="wm-control" id="profile-days" name="days">
                 @foreach ([7, 30, 90] as $days)

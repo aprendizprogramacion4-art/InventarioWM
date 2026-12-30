@@ -12,12 +12,14 @@ class InventoryDiagnostics
         'product_audits', 'inventory_counts', 'purchase_orders', 'purchase_order_items',
         'purchase_order_receipts', 'purchase_order_receipt_items', 'supplier_deliveries',
         'supplier_delivery_items', 'supplier_delivery_events', 'product_photos',
-        'workspace_settings', 'workspace_accesses', 'employee_events', 'failed_accesses',
+        'otp_uses', 'workspace_settings', 'workspace_accesses', 'employee_events', 'failed_accesses',
     ];
 
     private const COLUMNS = [
         'products' => ['sku', 'name', 'stock', 'minimum_stock', 'buy_price', 'sale_price'],
-        'inventory_movements' => ['product_id', 'quantity', 'type', 'stock_before', 'stock_after', 'request_id'],
+        'inventory_movements' => ['product_id', 'quantity', 'type', 'stock_before', 'stock_after', 'request_id', 'receipt_line_id'],
+        'otp_uses' => ['token', 'expires'],
+        'purchase_orders' => ['promised_on', 'cancelled_at', 'cancelled_by', 'cancel_reason'],
         'users' => ['username', 'password', 'role', 'is_active', 'auth_version', 'can_move', 'can_count', 'can_report'],
         'failed_accesses' => ['username', 'reason', 'created_at'],
         'workspace_settings' => ['id', 'company', 'nit', 'address', 'phone', 'logo'],

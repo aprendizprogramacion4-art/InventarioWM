@@ -25,6 +25,7 @@
 /storage/app/private/backups/*.sqlite
 /storage/app/private/backups/*.sqlite-*
 /storage/app/private/test-runs/
+/storage/app/private/restored/
 
 # Tests
 /.phpunit.cache/

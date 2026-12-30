@@ -15,7 +15,7 @@
         <tbody>
         @forelse ($products as $row)
             <tr><td><strong>{{ $row->grade }}</strong></td>
-                <td><a href="{{ route('products.show', $row->id) }}">{{ $row->name }} · {{ $row->sku }}</a></td>
+                <td><a class="button button-outline wm-action" href="{{ route('products.show', $row->id) }}">{{ $row->name }} · {{ $row->sku }}</a></td>
                 <td>{{ $row->stock }}</td><td>$ {{ number_format($row->cents / 100, 2, ',', '.') }}</td>
                 @foreach ([$row->cents, $row->running] as $amount)
                     <td>{{ $row->total ? number_format($amount * 100 / $row->total, 2, ',', '.').' %' : 'Sin valor' }}</td>

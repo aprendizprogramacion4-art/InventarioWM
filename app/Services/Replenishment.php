@@ -25,6 +25,7 @@ class Replenishment
     {
         $incoming ??= $includePurchases && $products->isNotEmpty()
             ? PurchaseOrderItem::query()
+                ->whereHas('order', fn ($order) => $order->whereNull('cancelled_at'))
                 ->whereIn('product_id', $products->pluck('id')->all())
                 ->whereColumn('quantity_received', '<', 'quantity')
                 ->selectRaw('product_id, SUM(quantity - quantity_received) AS pending_units')

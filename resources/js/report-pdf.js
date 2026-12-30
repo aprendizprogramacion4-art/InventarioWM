@@ -49,7 +49,9 @@ async function create(d) {
         text(d.date, 553, 791, 12, regular, white, 120, true);
         let y = wrap(d.company, 724, 13, bold, 510);
         y = wrap('Proveedor · ' + d.supplier, y - 24, 11, regular, 510);
-        y = wrap('Referencia · ' + d.reference, y - 20, 10, regular, 510) - 40;
+        y = wrap('Referencia · ' + d.reference, y - 20, 10, regular, 510);
+        if (d.promised) y = wrap('Entrega pactada · ' + d.promised, y - 20, 10, regular, 510);
+        y -= 40;
         rect(34, y - 10, 527, 29, blue);
         text('SKU / Producto', 42, y, 10, bold, white);
         for (const [label, x] of [['Unidades', 283], ['Costo unitario', 404], ['Subtotal', 551]]) {

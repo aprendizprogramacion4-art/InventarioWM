@@ -35,6 +35,11 @@
                         </button>
                     </div>
                 </x-wm.field>
+                @if (App\Services\AdminOtp::enabled())
+                    <x-wm.field label="Código del autenticador" for="login-otp" hint="Solo para la cuenta de administración.">
+                        <input class="wm-control" id="login-otp" name="otp" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6">
+                    </x-wm.field>
+                @endif
                 <button class="button button-orange" type="submit">Entrar <x-wm.icon name="arrow-right" /></button>
             </form>
             <p class="public-help"><strong>¿Olvidaste tu contraseña?</strong> Pide al administrador que la restablezca.</p>

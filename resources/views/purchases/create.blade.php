@@ -106,6 +106,9 @@
                 <output class="wm-line-cost" hidden></output>
             </div>
         @endfor
+        <label>Entrega pactada (opcional)
+            <input class="wm-control" type="date" name="promised_on" min="{{ today()->toDateString() }}" value="{{ is_string(old('promised_on')) ? old('promised_on') : '' }}">
+        </label>
         <x-wm.field label="Observaciones (opcional)" for="purchase-notes" hint="Añade fechas acordadas, condiciones de entrega u otros detalles del pedido." :error="$errors->first('notes')">
             <textarea class="wm-control min-h-28" id="purchase-notes" name="notes" rows="3" maxlength="1000" @if ($errors->has('notes')) aria-invalid="true" aria-describedby="purchase-notes-hint purchase-notes-error" @else aria-describedby="purchase-notes-hint" @endif>{{ is_string(old('notes')) ? old('notes') : '' }}</textarea>
         </x-wm.field>

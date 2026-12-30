@@ -141,7 +141,7 @@
         </div>
     @endif
 
-    <main id="main-content" tabindex="-1" @if ($signedIn) data-reading="{{ $profile['reading'] ?? 'standard' }}" @endif class="{{ $signedIn ? 'workspace-main' : 'public-main' }}">
+    <main id="main-content" tabindex="-1" @if ($signedIn) data-indicators="{{ $profile['indicators'] ?? 'all' }}" data-reading="{{ $profile['reading'] ?? 'standard' }}" @endif class="{{ $signedIn ? 'workspace-main' : 'public-main' }}">
         @env('inventory-test')
             <p class="test-instance"><strong>Entorno de pruebas</strong> · Los cambios se guardan en una base de datos independiente.</p>
         @endenv

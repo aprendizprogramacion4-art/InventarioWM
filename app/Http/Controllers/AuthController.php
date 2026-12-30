@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\AccessHistory;
+use App\Services\AdminOtp;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -30,6 +31,8 @@ class AuthController extends Controller
 
     public function store(Request $request, RateLimiter $limiter): RedirectResponse
     {
+        $otp = $request->request->all()['otp'] ?? null;
+        $request->request->remove('otp');
         // Ignore accidental leading/trailing spaces in usernames while keeping
         // the configured username's case and the password exactly as entered.
         if (is_string($request->input('username'))) {
@@ -82,6 +85,17 @@ class AuthController extends Controller
             return back()
                 ->withErrors(['username' => 'Usuario deshabilitado.'])
                 ->onlyInput('username');
+        }
+
+        if ($configuredAdmin && AdminOtp::enabled()) {
+            if (! AdminOtp::consume($otp)) {
+                $limiter->hit($throttleKey, self::LOGIN_DECAY_SECONDS);
+                $this->failedAccess($credentials['username'], 'invalid');
+
+                return back()->withErrors(['username' => 'Revisa las credenciales y usa un código nuevo de tu autenticador.'])
+                    ->onlyInput('username');
+            }
+            $request->session()->put('admin_otp_version', AdminOtp::version());
         }
 
         $username = $configuredAdmin ? (string) config('inventory.admin_username') : $user->username;

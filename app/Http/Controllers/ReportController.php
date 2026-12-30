@@ -172,6 +172,7 @@ class ReportController extends Controller
         $pendingByOrder = DB::table('purchase_orders as orders')
             ->join('purchase_order_items as order_items', 'order_items.purchase_order_id', '=', 'orders.id')
             ->join('suppliers', 'suppliers.id', '=', 'orders.supplier_id')
+            ->whereNull('orders.cancelled_at')
             ->whereColumn('order_items.quantity_received', '<', 'order_items.quantity')
             ->select([
                 'orders.id',

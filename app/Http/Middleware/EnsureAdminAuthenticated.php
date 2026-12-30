@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Services\AccessHistory;
+use App\Services\AdminOtp;
 use App\Services\EmployeeModules;
 use Closure;
 use Illuminate\Http\Request;
@@ -15,6 +16,15 @@ class EnsureAdminAuthenticated
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->session()->get('inventory_authenticated') && ! $request->session()->get('admin_authenticated')) {
+            return redirect()->route('login');
+        }
+
+        if (($request->session()->get('admin_authenticated') || $request->session()->get('inventory_role') === 'admin')
+            && AdminOtp::enabled() && ! hash_equals(AdminOtp::version(), (string) $request->session()->get('admin_otp_version'))) {
+            AccessHistory::finish($request, 'revoked');
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
             return redirect()->route('login');
         }
 

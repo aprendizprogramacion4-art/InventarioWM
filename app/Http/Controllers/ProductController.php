@@ -176,7 +176,7 @@ class ProductController extends Controller
         $sku = $request->input('sku');
         $name = $request->input('name');
         $request->merge([
-            'sku' => is_string($sku) ? Str::upper(trim($sku)) : null,
+            'sku' => is_string($sku) ? Str::upper(trim($sku)) : $sku,
             'name' => is_string($name) ? trim($name) : null,
         ]);
 
@@ -186,7 +186,7 @@ class ProductController extends Controller
         }
 
         $rules = [
-            'sku' => ['required', 'string', 'alpha_dash', 'max:64', $unique],
+            'sku' => [$product === null && $sku === null ? 'nullable' : 'required', 'string', 'alpha_dash', 'max:64', $unique],
             'name' => ['required', 'string', 'max:150'],
             'category_id' => ['required', 'integer', 'min:1'],
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
@@ -213,6 +213,12 @@ class ProductController extends Controller
             throw ValidationException::withMessages(['category_id' => 'La categoría ya no está disponible. Selecciona otra.']);
         }
         $data['category'] = $category;
+        if ($product === null && blank($data['sku'] ?? null)) {
+            $prefix = substr(strtoupper(Str::slug($category, '')), 0, 5) ?: 'CAT';
+            do {
+                $data['sku'] = $prefix.'-'.$data['category_id'].'-'.strtoupper(bin2hex(random_bytes(4)));
+            } while (Product::where('sku', $data['sku'])->exists());
+        }
 
         return $data;
     }
