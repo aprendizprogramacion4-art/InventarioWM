@@ -57,7 +57,7 @@ class ProductController extends Controller
             ->orderBy('name')
             ->orderBy('id')
             ->limit(20)
-            ->get(['id', 'name', 'sku', 'stock']);
+            ->get(['id', 'name', 'sku', 'stock', 'minimum_stock']);
 
         return response()->json(['data' => $products]);
     }
@@ -100,7 +100,7 @@ class ProductController extends Controller
         $selectedMovementProduct = is_scalar($selectedProductId)
             && is_numeric($selectedProductId)
             && (int) $selectedProductId > 0
-                ? Product::query()->select(['id', 'name', 'sku', 'stock'])->find((int) $selectedProductId)
+                ? Product::query()->select(['id', 'name', 'sku', 'stock', 'minimum_stock'])->find((int) $selectedProductId)
                 : null;
 
         $admin = session('inventory_role') === 'admin' || session('admin_authenticated');

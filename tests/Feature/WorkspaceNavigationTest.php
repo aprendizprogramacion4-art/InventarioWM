@@ -390,6 +390,14 @@ class WorkspaceNavigationTest extends TestCase
             const type = get('#movement-type');
             change(reason, 'loss');
             if (type.value !== 'exit' || !get('#movement-preview').textContent.includes('Saldo previsto: 2')) return;
+            progress('saldo previsto y límite de salida');
+            const units = get('#movement-quantity');
+            if (get('#movement-expected-stock').value !== '3' || !get('#movement-preview').textContent.includes('Stock bajo')) return;
+            change(units, '4');
+            if (units.validity.valid) return;
+            change(units, '3');
+            if (!units.validity.valid || !get('#movement-preview').textContent.includes('agotado')) return;
+            change(units, '1');
             change(type, 'entry');
             if (reason.validity.valid) return;
             progress('volver a movimiento general');
@@ -404,7 +412,7 @@ class WorkspaceNavigationTest extends TestCase
             get('#movement-notes').form.requestSubmit();
             const description = get('#operation-description').textContent;
             if (!get('#operation-confirm').open || !description.includes('Papel tamaño carta') ||
-                !description.includes('Lote ABC-1') || !description.includes('Vence 2028-01-01')) return;
+                !description.includes('Revisión interna') || !description.includes('Lote ABC-1') || !description.includes('Vence 2028-01-01')) return;
             get('#operation-confirm [data-cancel]').click();
             progress('confirmación y envío único');
             const form = document.createElement('form');

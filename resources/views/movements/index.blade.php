@@ -14,6 +14,7 @@
                 type="search"
                 list="movement-filter-options"
                 data-product-autocomplete
+                data-require-selection="true"
                 data-endpoint="{{ route('products.lookup') }}"
                 data-target="#movement-filter-product-id"
                 data-list="#movement-filter-options"
@@ -24,7 +25,7 @@
             >
             <input type="hidden" id="movement-filter-product-id" name="product_id" value="{{ $selectedProduct?->id }}">
             <datalist id="movement-filter-options"></datalist>
-            <small class="muted text-wm-muted" id="movement-filter-hint" aria-live="polite">Busca por nombre o SKU para filtrar un producto.</small>
+            <small class="muted text-wm-muted" id="movement-filter-hint" aria-live="polite">Busca y selecciona un producto o deja el campo vacío para verlos todos.</small>
         </label>
         <x-wm.field label="Tipo de movimiento" for="movement-filter-type" hint="Elige qué movimientos quieres consultar.">
             <select class="wm-control" id="movement-filter-type" name="type" aria-describedby="movement-filter-type-hint">
@@ -54,16 +55,38 @@
     </form>
 </x-wm.disclosure>
 
+@php
+    $net = $incoming - $outgoing;
+    $today = today()->toImmutable();
+    $scope = array_filter($filters, fn ($value) => $value !== null && $value !== '');
+@endphp
+<nav class="movement-period" aria-label="Periodos rápidos del historial">
+    <strong>Consultar</strong>
+    @foreach ([1 => 'Hoy', 7 => 'Últimos 7 días', 30 => 'Últimos 30 días'] as $days => $caption)
+        @php($since = $today->subDays($days - 1)->toDateString())
+        @php($active = ($scope['from'] ?? null) === $since && ($scope['to'] ?? null) === $today->toDateString())
+        <x-wm.button :href="route('movements.index', ['from' => $since, 'to' => $today->toDateString()] + $scope)"
+            :variant="$active ? 'dark' : 'outline'" :aria-current="$active ? 'page' : null" size="sm">{{ $caption }}</x-wm.button>
+    @endforeach
+    @if (isset($scope['from']) || isset($scope['to']))
+        <x-wm.button :href="route('movements.index', array_diff_key($scope, ['from' => true, 'to' => true]))" variant="outline" size="sm">Quitar fechas</x-wm.button>
+    @endif
+</nav>
+<dl class="movement-totals" aria-label="Unidades de todas las páginas del historial filtrado">
+    <div><dt>Unidades recibidas</dt><dd>{{ number_format($incoming, 0, ',', '.') }}</dd></div>
+    <div><dt>Unidades retiradas</dt><dd>{{ number_format($outgoing, 0, ',', '.') }}</dd></div>
+    <div><dt>Cambio neto</dt><dd>{{ $net > 0 ? '+' : '' }}{{ number_format($net, 0, ',', '.') }}</dd></div>
+</dl>
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-        <div><h2>Movimientos registrados</h2><p class="muted result-count text-wm-muted">{{ $movements->total() }} registros encontrados</p></div>
+        <div><h2>Movimientos registrados</h2><p class="muted result-count text-wm-muted">{{ $movements->total() }} {{ $movements->total() === 1 ? 'registro encontrado' : 'registros encontrados' }} · Los totales incluyen todas las páginas.</p></div>
         <a class="button button-orange wm-action" href="{{ route('movements.export', request()->only(['product_id', 'type', 'from', 'to', 'reason', 'lot'])) }}"><x-wm.icon name="download" /> Descargar CSV para Excel</a>
     </div>
     <div class="table-scroll movement-history max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
         <thead><tr><th scope="col">Fecha y hora</th><th scope="col">Producto</th><th scope="col">Tipo</th><th scope="col">Cantidad</th><th scope="col">Saldo anterior</th><th scope="col">Saldo posterior</th><th scope="col">Motivo / observación</th><th scope="col">Responsable</th></tr></thead>
         <tbody>
             @forelse ($movements as $movement)
-                <tr><td>{{ $movement->created_at->format('d/m/Y H:i') }}</td><td><strong>{{ $movement->product?->name ?? 'Producto no disponible' }}</strong></td><td><span class="movement-type {{ $movement->type === 'entry' ? 'entry' : 'exit' }}">{{ $movement->type === 'entry' ? 'Entrada' : 'Salida' }}</span></td><td><strong>{{ $movement->quantity }}</strong></td><td>{{ $movement->stock_before ?? 'No disponible' }}</td><td>{{ $movement->stock_after ?? 'No disponible' }}</td><td>{{ App\Models\InventoryMovement::description($movement) ?: '—' }}</td><td>{{ $movement->created_by ?: 'Histórico anterior' }}</td></tr>
+                <tr><td>{{ $movement->created_at->format('d/m/Y H:i') }}</td><td><strong>{{ $movement->product?->name ?? 'Producto no disponible' }}</strong>@if ($movement->product?->sku)<small class="movement-sku">{{ $movement->product->sku }}</small>@endif</td><td><span class="movement-type {{ $movement->type === 'entry' ? 'entry' : 'exit' }}">{{ $movement->type === 'entry' ? 'Entrada' : 'Salida' }}</span></td><td><strong>{{ $movement->quantity }}</strong></td><td>{{ $movement->stock_before ?? 'No disponible' }}</td><td>{{ $movement->stock_after ?? 'No disponible' }}</td><td>{{ App\Models\InventoryMovement::description($movement) ?: '—' }}</td><td>{{ $movement->created_by ?: 'Histórico anterior' }}</td></tr>
             @empty
                 <tr><td colspan="8" class="empty"><strong>No hay movimientos que coincidan.</strong><span>Modifica los filtros para consultar otros registros.</span></td></tr>
             @endforelse

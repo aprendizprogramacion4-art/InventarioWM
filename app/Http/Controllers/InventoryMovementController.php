@@ -20,10 +20,19 @@ class InventoryMovementController extends Controller
     {
         $filters = $this->validatedFilters($request);
 
-        $movements = $this->historyQuery($filters)
-            ->with('product:id,name')
-            ->paginate(15)
-            ->withQueryString();
+        $query = $this->historyQuery($filters);
+        // Reuse the filtered count for pagination and totals across all pages.
+        $summary = (clone $query)->reorder()->toBase()
+            ->selectRaw("COUNT(*) AS total,
+                COALESCE(SUM(CASE WHEN type = 'entry' THEN quantity ELSE 0 END), 0) AS incoming,
+                COALESCE(SUM(CASE WHEN type = 'exit' THEN quantity ELSE 0 END), 0) AS outgoing")
+            ->first();
+        $total = (int) $summary->total;
+        $page = min((int) ($filters['page'] ?? 1), max(1, (int) ceil($total / 15)));
+        unset($filters['page']);
+        $movements = $query->with('product:id,name,sku')
+            ->paginate(15, page: $page, total: $total)
+            ->appends($filters);
 
         $selectedProduct = isset($filters['product_id'])
             ? Product::query()->select(['id', 'name', 'sku', 'stock'])->find($filters['product_id'])
@@ -31,6 +40,8 @@ class InventoryMovementController extends Controller
 
         return view('movements.index', [
             'movements' => $movements,
+            'incoming' => (int) $summary->incoming,
+            'outgoing' => (int) $summary->outgoing,
             'selectedProduct' => $selectedProduct,
             'filters' => $filters,
         ]);
@@ -110,8 +121,15 @@ class InventoryMovementController extends Controller
             'type' => ['nullable', 'in:entry,exit'],
             'reason' => ['nullable', Rule::in(array_keys(InventoryMovement::REASONS))],
             'lot' => ['nullable', 'string', 'max:64'],
-            'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('from'), 'after_or_equal:from')],
+            'page' => ['sometimes', 'integer', 'min:1', 'max:100000000'],
+        ], [
+            'product_id.*' => 'Selecciona un producto del catálogo.',
+            'from.*' => 'Selecciona una fecha inicial válida.',
+            'to.date_format' => 'Selecciona una fecha final válida.',
+            'to.after_or_equal' => 'La fecha final debe ser igual o posterior a la inicial.',
+            'page.*' => 'Selecciona una página válida.',
         ]);
     }
 
@@ -130,8 +148,8 @@ class InventoryMovementController extends Controller
             ))
             ->when($filters['to'] ?? null, fn ($query, $date) => $query->where(
                 'inventory_movements.created_at',
-                '<=',
-                Carbon::parse($date)->endOfDay()
+                '<',
+                Carbon::parse($date)->startOfDay()->addDay()
             ))
             ->orderByDesc('inventory_movements.created_at')
             ->orderByDesc('inventory_movements.id');
@@ -153,6 +171,7 @@ class InventoryMovementController extends Controller
     {
         $data = $request->validate([
             'request_id' => ['sometimes', 'uuid'],
+            'expected_stock' => ['sometimes', 'required', 'integer', 'min:0', 'max:1000000'],
             'reason' => ['nullable', Rule::in(array_keys(InventoryMovement::REASONS))],
             'lot' => ['nullable', 'required_with:expires_on', 'string', 'max:64'],
             'expires_on' => ['nullable', 'date_format:Y-m-d'],
@@ -160,6 +179,13 @@ class InventoryMovementController extends Controller
             'type' => ['required', 'in:entry,exit'],
             'quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'notes' => ['required', 'string', 'max:500'],
+        ], [
+            'expected_stock.*' => 'Vuelve a seleccionar el producto para actualizar el saldo.',
+            'product_id.*' => 'Selecciona un producto de la lista.',
+            'quantity.*' => 'Escribe una cantidad entera entre 1 y 1.000.000.',
+            'notes.required' => 'Indica el motivo del movimiento.',
+            'lot.required_with' => 'Escribe el lote al que corresponde la fecha de vencimiento.',
+            'expires_on.date_format' => 'Selecciona una fecha de vencimiento válida.',
         ]);
         if (isset($data['reason']) && (($data['reason'] === 'customer_return') !== ($data['type'] === 'entry'))) {
             return back()->withErrors(['reason' => 'La devolución recibida suma unidades. Las demás causas restan unidades. Revisa el tipo de movimiento.'])->withInput();
@@ -168,13 +194,18 @@ class InventoryMovementController extends Controller
         $data['created_by'] = (string) session('inventory_username', config('inventory.admin_username', 'admin'));
 
         $requestId = $data['request_id'] ?? null;
-        unset($data['request_id']);
+        $expectedStock = $data['expected_stock'] ?? null;
+        unset($data['request_id'], $data['expected_stock']);
 
-        $error = DB::transaction(function () use ($data, $requestId) {
+        $error = DB::transaction(function () use ($data, $requestId, $expectedStock) {
             $product = Product::query()->whereKey($data['product_id'])->lockForUpdate()->firstOrFail();
 
             if ($requestId !== null && InventoryMovement::where('request_id', $requestId)->exists()) {
                 return 'Este formulario ya se procesó. Revisa el historial antes de registrar otro movimiento.';
+            }
+
+            if ($expectedStock !== null && (int) $expectedStock !== $product->stock) {
+                return "Las existencias cambiaron de {$expectedStock} a {$product->stock}. Revisa el nuevo saldo y confirma otra vez.";
             }
 
             if ($data['type'] === 'exit' && $product->stock < $data['quantity']) {

@@ -132,7 +132,7 @@
                                 </dl>
                                 <div class="catalog-actions">
                                     @if ($canMove)
-                                        <x-wm.button size="sm" hidden data-movement-product="{{ $product->id }}" data-stock="{{ $product->stock }}"
+                                        <x-wm.button size="sm" hidden data-movement-product="{{ $product->id }}" data-stock="{{ $product->stock }}" data-minimum="{{ $product->minimum_stock }}"
                                             data-label="{{ $product->name }} · {{ $product->sku ?: 'Sin código' }} · {{ $product->stock }} disponibles">Registrar movimiento</x-wm.button>
                                     @endif
                                     <x-wm.button :href="route('movements.index', ['product_id' => $product->id])" variant="outline" size="sm">Ver historial</x-wm.button>
