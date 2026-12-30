@@ -123,6 +123,11 @@
                     if (!cost.hidden) messages.push(row.querySelector('input[type="search"]').value + ' · ' + cost.textContent);
                 }
                 messages.push(form.querySelector('.wm-purchase-total').textContent);
+                if (form.elements.promised_on?.value) messages.push('Entrega pactada · ' + form.elements.promised_on.value);
+            }
+            if (form.elements.namedItem('justification') && form.elements.namedItem('returned_before')) {
+                messages.push('Unidades a devolver · ' + form.elements.units.value);
+                messages.push('Motivo · ' + form.elements.justification.value.trim());
             }
             if (form === receipt) {
                 for (const line of receipt.querySelectorAll('input[data-line]')) {

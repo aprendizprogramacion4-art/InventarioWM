@@ -64,6 +64,7 @@ class StartInventoryTest extends Command
             'SESSION_DOMAIN' => '',
             'CACHE_STORE' => 'file',
             'HASH_DRIVER' => 'bcrypt',
+            'INVENTORY_ADMIN_TOTP' => '',
             'INVENTORY_ADMIN_USERNAME' => $username,
             'INVENTORY_ADMIN_PASSWORD_HASH' => password_hash($password, PASSWORD_BCRYPT),
         ];

@@ -56,7 +56,7 @@
         <dt><x-wm.icon name="layers" /> Unidades disponibles</dt>
         <dd>{{ number_format($totalUnits, 0, ',', '.') }}</dd>
     </div>
-    <div class="inventory-metric">
+    <div class="inventory-metric" data-value-metric>
         <dt><x-wm.icon name="wallet" /> Valor al costo (COP)</dt>
         <dd>
             $ {{ number_format($inventoryValue, 2, ',', '.') }}
@@ -116,6 +116,9 @@
 @endif
 
 <div class="inventory-tools" role="group" aria-label="Herramientas de inventario">
+    @if ($canManageCatalog)
+        <x-wm.button :href="route('operations')" variant="outline" size="sm">Lotes, bajas y auditoría</x-wm.button>
+    @endif
     <details class="wm-activity wm-scan-tools" name="inventory-tools" @if ($errors->has('code')) open @endif>
         <summary><x-wm.icon name="scan" /> Escanear producto</summary>
         <section class="wm-tools">
@@ -182,8 +185,8 @@
                 @csrf
 
                 <h3 class="wm-product-section">Identificación</h3>
-                <x-wm.field class="product-form-field" label="Código del producto (SKU)" for="product-sku" :required="true" hint="Usa letras, números, guiones o guiones bajos." :error="$errors->first('sku')">
-                    <input class="wm-control" id="product-sku" name="sku" value="{{ old('sku') }}" required maxlength="64" placeholder="Ej. MAT-001" @if ($errors->has('sku')) aria-invalid="true" aria-describedby="product-sku-hint product-sku-error" @else aria-describedby="product-sku-hint" @endif>
+                <x-wm.field class="product-form-field" label="Código del producto (SKU)" for="product-sku" hint="Déjalo vacío para generar un código según la categoría o escribe uno propio." :error="$errors->first('sku')">
+                    <input class="wm-control" id="product-sku" name="sku" value="{{ is_string(old('sku')) ? old('sku') : '' }}" maxlength="64" placeholder="Ej. MAT-001" @if ($errors->has('sku')) aria-invalid="true" aria-describedby="product-sku-hint product-sku-error" @else aria-describedby="product-sku-hint" @endif>
                 </x-wm.field>
 
                 <x-wm.field class="product-form-field" label="Nombre del producto" for="product-name" :required="true" :error="$errors->first('name')">
@@ -285,15 +288,16 @@
                 <select class="wm-control" name="reason" id="movement-reason">
                     <option value="">Movimiento general</option>
                     @foreach (App\Models\InventoryMovement::REASONS as $code => $label)
+                        @continue($code === 'supplier_return')
                         <option value="{{ $code }}" @selected(old('reason') === $code)>{{ $label }}</option>
                     @endforeach
                 </select>
-                <small>Una devolución recibida suma unidades. Una baja o devolución al proveedor resta unidades. Las órdenes de compra no se modifican.</small>
+                <small>Una devolución recibida suma unidades. Una baja resta unidades. Registra las devoluciones al proveedor desde la recepción en Compras.</small>
                 <label for="movement-lot">Lote</label>
                 <input class="wm-control" name="lot" id="movement-lot" maxlength="64" value="{{ old('lot') }}">
                 <label for="movement-expiry">Vencimiento de este lote</label>
                 <input class="wm-control" type="date" name="expires_on" id="movement-expiry" value="{{ old('expires_on') }}">
-                <small>Estos datos sirven para consultar el historial. El saldo se controla por producto.</small>
+                <small>Usa el mismo lote en cada entrada y salida. Verifica su saldo en Control operativo.</small>
             </details>
             <x-wm.field label="Motivo del movimiento" for="movement-notes" :required="true" hint="Ej. recepción, consumo interno, venta o traslado." :error="$errors->first('notes')">
                 <input class="wm-control" id="movement-notes" name="notes" value="{{ old('notes') }}" maxlength="500"  required @if ($errors->has('notes')) aria-invalid="true" aria-describedby="movement-notes-hint movement-notes-error" @else aria-describedby="movement-notes-hint" @endif>

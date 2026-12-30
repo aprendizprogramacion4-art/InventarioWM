@@ -7,7 +7,7 @@
     <p>Últimas doce recepciones de órdenes de compra, de la más antigua a la más reciente.</p>
     @foreach ($history as $point)
         <div class="wm-cost-row">
-            <a href="{{ route('purchases.show', $point->id) }}">#{{ $point->id }} · {{ substr($point->received_at, 0, 10) }} · {{ $point->name }}</a>
+            <a class="button button-outline wm-action" href="{{ route('purchases.show', $point->id) }}">#{{ $point->id }} · {{ substr($point->received_at, 0, 10) }} · {{ $point->name }}</a>
             <meter aria-label="Costo en pesos, orden {{ $point->id }}" min="0" max="{{ max(1, $history->max('unit_cost')) }}" value="{{ $point->unit_cost }}"></meter>
             <strong>$ {{ number_format($point->unit_cost, 2, ',', '.') }}</strong>
         </div>

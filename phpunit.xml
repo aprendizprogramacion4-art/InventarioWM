@@ -18,6 +18,8 @@
 
     <php>
         <env name="APP_ENV" value="testing" force="true"/>
+        <server name="INVENTORY_ADMIN_TOTP" value="" force="true"/>
+        <env name="INVENTORY_ADMIN_TOTP" value="" force="true"/>
         <env name="APP_RUNNING_IN_CONSOLE" value="true" force="true"/>
         <env name="APP_KEY" value="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="/>
         <env name="APP_DEBUG" value="true"/>

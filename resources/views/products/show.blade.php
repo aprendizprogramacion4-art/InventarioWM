@@ -62,7 +62,7 @@
         @forelse ($orders as $line)
             <x-wm.button class="wm-rank" variant="outline" size="sm" :href="route('purchases.show', $line->purchase_order_id)">
                 <span>{{ $line->order->reference ?: 'Orden #'.$line->purchase_order_id }}</span>
-                <span>{{ $line->quantity_received }} de {{ $line->quantity }} recibidas</span>
+                <span>{{ $line->order->cancelled_at ? 'Cancelada' : $line->quantity_received.' de '.$line->quantity.' recibidas' }}</span>
             </x-wm.button>
         @empty
             <p>Sin órdenes de compra.</p>

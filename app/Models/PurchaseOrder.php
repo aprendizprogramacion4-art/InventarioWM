@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PurchaseOrder extends Model
 {
-    protected $fillable = ['supplier_id', 'status', 'reference', 'notes', 'created_by'];
+    protected $fillable = ['supplier_id', 'status', 'reference', 'notes', 'created_by', 'promised_on'];
 
     public function supplier(): BelongsTo
     {

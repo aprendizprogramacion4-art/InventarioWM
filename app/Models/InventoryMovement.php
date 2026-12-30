@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Validation\ValidationException;
 
 class InventoryMovement extends Model
 {
@@ -15,6 +16,21 @@ class InventoryMovement extends Model
         'expired' => 'Vencimiento',
         'consumption' => 'Consumo interno',
     ];
+
+    public static function checkLot(int $product, string $lot, ?string $expiry, int $out = 0): ?string
+    {
+        $row = self::where('product_id', $product)->where('lot', $lot)
+            ->selectRaw("MIN(expires_on) AS expiry, SUM(CASE WHEN type='entry' THEN quantity ELSE -quantity END) AS balance,
+                COUNT(CASE WHEN type='entry' THEN 1 END) AS entries")->first();
+        if ($expiry && $row->expiry && $expiry !== $row->expiry) {
+            throw ValidationException::withMessages(['lot' => 'El vencimiento no coincide con el registrado para ese lote.']);
+        }
+        if ($out && $row->entries && $out > $row->balance) {
+            throw ValidationException::withMessages(['lot' => 'La salida supera el saldo registrado para este lote.']);
+        }
+
+        return $row->expiry ?? $expiry;
+    }
 
     public static function description(object $movement): string
     {

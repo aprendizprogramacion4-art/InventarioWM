@@ -47,6 +47,7 @@ class WorkspaceProfile
             'photo' => $settings['photo'] ?? null,
             'area' => $settings['area'] ?? '',
             'reading' => $settings['reading'] ?? 'standard',
+            'indicators' => $settings['indicators'] ?? 'all',
             'days' => $settings['days'] ?? 7,
         ];
     }
@@ -65,12 +66,13 @@ class WorkspaceProfile
             'photo' => $thumbnail,
             'area' => array_key_exists('area', $preferences) ? (string) $preferences['area'] : $current['area'],
             'reading' => $preferences['reading'] ?? $current['reading'],
+            'indicators' => $preferences['indicators'] ?? $current['indicators'],
             'days' => (int) ($preferences['days'] ?? $current['days']),
         ];
 
         $disk = Storage::disk('local');
 
-        return $settings['name'] === null && $settings['photo'] === null && $settings['area'] === '' && $settings['days'] === 7 && $settings['reading'] === 'standard'
+        return $settings['indicators'] === 'all' && $settings['name'] === null && $settings['photo'] === null && $settings['area'] === '' && $settings['days'] === 7 && $settings['reading'] === 'standard'
             ? $disk->delete($this->path)
             : $disk->put($this->path, json_encode($settings, JSON_THROW_ON_ERROR), 'private');
     }

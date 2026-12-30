@@ -191,6 +191,9 @@ class InventoryMovementController extends Controller
             return back()->withErrors(['reason' => 'La devolución recibida suma unidades. Las demás causas restan unidades. Revisa el tipo de movimiento.'])->withInput();
         }
 
+        if (($data['reason'] ?? null) === 'supplier_return') {
+            return back()->withErrors(['reason' => 'Registra la devolución desde el detalle de la compra para identificar la recepción.']);
+        }
         $data['created_by'] = (string) session('inventory_username', config('inventory.admin_username', 'admin'));
 
         $requestId = $data['request_id'] ?? null;
@@ -212,6 +215,10 @@ class InventoryMovementController extends Controller
                 return 'Stock insuficiente para '.$product->name.'.';
             }
 
+            if (isset($data['lot'])) {
+                $data['expires_on'] = InventoryMovement::checkLot($product->id, $data['lot'], $data['expires_on'] ?? null,
+                    $data['type'] === 'exit' ? (int) $data['quantity'] : 0);
+            }
             $stockBefore = (int) $product->stock;
             $stockAfter = $data['type'] === 'entry'
                 ? $stockBefore + $data['quantity']

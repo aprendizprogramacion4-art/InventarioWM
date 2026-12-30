@@ -54,6 +54,7 @@
     trigger.addEventListener('click', () => {
         form.elements.reading.value = document.querySelector('main').dataset.reading || 'standard';
         form.elements.area.value = form.elements.area.defaultValue;
+        if (form.elements.indicators) form.elements.indicators.value = document.querySelector('main').dataset.indicators || 'all';
         if (form.elements.days) form.elements.days.value = form.elements.days.dataset.saved || form.elements.days.querySelector('[selected]').value;
         name.value = headerName.textContent;
         setPhoto(headerPhoto.getAttribute('src'));
@@ -146,6 +147,7 @@
             headerName.textContent = result.name;
             form.elements.area.defaultValue = result.area;
             summary.querySelector('[data-profile-area]').textContent = result.area ? ' · ' + result.area : '';
+            document.querySelector('main').dataset.indicators = result.indicators;
             if (form.elements.days) form.elements.days.dataset.saved = result.days;
             renderAvatar(summary, result.photo ? 'data:image/jpeg;base64,' + result.photo : null, result.initials);
             editor.close();

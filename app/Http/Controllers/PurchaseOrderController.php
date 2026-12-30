@@ -33,7 +33,9 @@ class PurchaseOrderController extends Controller
 
         return view('purchases.index', [
             'orders' => $orders,
-            'agingCount' => PurchaseOrder::whereIn('status', ['pending', 'partially_received'])
+            'late' => PurchaseOrder::whereNull('cancelled_at')->where('status', '!=', 'received')
+                ->where('promised_on', '<', today()->toDateString())->count(),
+            'agingCount' => PurchaseOrder::whereNull('cancelled_at')->whereIn('status', ['pending', 'partially_received'])
                 ->where('created_at', '<', today()->subDays(6))->count(),
             'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name']),
             'filters' => $filters,
@@ -65,6 +67,7 @@ class PurchaseOrderController extends Controller
                 'suppliers.name as supplier_name',
                 'purchase_orders.created_at',
                 'purchase_orders.status',
+                'purchase_orders.cancelled_at',
                 'purchase_orders.created_by',
                 'purchase_orders.notes',
                 'products.sku',
@@ -116,14 +119,14 @@ class PurchaseOrderController extends Controller
                     $this->safeCsvText($line->reference),
                     $this->safeCsvText($line->supplier_name),
                     Carbon::parse($line->created_at)->format('d/m/Y H:i'),
-                    $this->statusLabel($line->status),
+                    $line->cancelled_at ? 'Cancelada' : $this->statusLabel($line->status),
                     $this->safeCsvText($line->created_by),
                     $this->safeCsvText($line->sku),
                     $this->safeCsvText($line->product_name),
                     $this->safeCsvText($line->category),
                     $quantity,
                     $received,
-                    $quantity - $received,
+                    $line->cancelled_at ? 0 : $quantity - $received,
                     number_format($unitCost, 2, '.', ''),
                     number_format($quantity * $unitCost, 2, '.', ''),
                     $this->safeCsvText($line->notes),
@@ -143,7 +146,8 @@ class PurchaseOrderController extends Controller
         $filters = $request->validate([
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
             'age' => ['nullable', 'integer', 'in:7,15,30'],
-            'status' => ['nullable', 'in:pending,partially_received,received'],
+            'status' => ['nullable', 'in:pending,partially_received,received,cancelled'],
+            'late' => ['sometimes', 'in:1'],
             'reference' => ['nullable', 'string', 'max:80'],
             'product' => ['nullable', 'string', 'max:100'],
             'from' => ['nullable', 'date'],
@@ -159,11 +163,16 @@ class PurchaseOrderController extends Controller
     private function applyOrderFilters($query, array $filters)
     {
         return $query
+            ->when($filters['late'] ?? null, fn ($q) => $q->whereNull('purchase_orders.cancelled_at')
+                ->where('purchase_orders.status', '!=', 'received')->where('purchase_orders.promised_on', '<', today()->toDateString()))
             ->when($filters['age'] ?? null, fn ($builder, $age) => $builder
+                ->whereNull('purchase_orders.cancelled_at')
                 ->whereIn('purchase_orders.status', ['pending', 'partially_received'])
                 ->where('purchase_orders.created_at', '<', today()->subDays((int) $age - 1)))
             ->when($filters['supplier_id'] ?? null, fn ($builder, $supplierId) => $builder->where('purchase_orders.supplier_id', $supplierId))
-            ->when($filters['status'] ?? null, fn ($builder, $status) => $builder->where('purchase_orders.status', $status))
+            ->when($filters['status'] ?? null, fn ($builder, $status) => $status === 'cancelled'
+                ? $builder->whereNotNull('purchase_orders.cancelled_at')
+                : $builder->whereNull('purchase_orders.cancelled_at')->where('purchase_orders.status', $status))
             ->when(($filters['reference'] ?? '') !== '', fn ($builder) => $builder->where('purchase_orders.reference', 'like', '%'.$filters['reference'].'%'))
             ->when(($filters['product'] ?? '') !== '', function ($builder) use ($filters): void {
                 $search = '%'.$filters['product'].'%';
@@ -232,6 +241,7 @@ class PurchaseOrderController extends Controller
                 return redirect()->route('purchases.create')
                     ->withInput([
                         'items' => $lines->slice(1)->values()->all(),
+                        'promised_on' => $request->old('promised_on'),
                         'supplier_id' => $request->old('supplier_id'),
                         'reference' => $request->old('reference'),
                         'notes' => $request->old('notes'),
@@ -291,7 +301,7 @@ class PurchaseOrderController extends Controller
             'group' => $group,
             'restock' => $restock,
             'pendingOrders' => $restock && $restock->incoming_units > 0
-                ? PurchaseOrder::query()->whereHas('items', fn ($items) => $items
+                ? PurchaseOrder::query()->whereNull('cancelled_at')->whereHas('items', fn ($items) => $items
                     ->where('product_id', $restock->id)->whereColumn('quantity_received', '<', 'quantity'))
                     ->with('supplier:id,name')->oldest('id')->limit(5)->get(['id', 'supplier_id'])
                 : collect(),
@@ -315,6 +325,7 @@ class PurchaseOrderController extends Controller
             'restock' => ['sometimes', 'required', 'integer', 'min:1', 'prohibits:group'],
             'group' => ['sometimes', 'required', 'integer', 'same:supplier_id'],
             'items.*.expected' => ['required_with:group', 'integer', 'min:1'],
+            'promised_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
             'expected_units' => ['required_with:restock', 'integer', 'min:1'],
             'supplier_id' => ['required', 'integer', 'exists:suppliers,id'],
             'reference' => ['nullable', 'string', 'max:80'],
@@ -326,6 +337,7 @@ class PurchaseOrderController extends Controller
             // Keep the order snapshot within the precision of products.buy_price.
             'items.*.unit_cost' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
         ], [
+            'promised_on.*' => 'La entrega pactada debe ser hoy o una fecha posterior.',
             'supplier_id.*' => 'Selecciona un proveedor válido.',
             'items.required' => 'Agrega al menos un producto a la compra.',
             'items.*.product_id.distinct' => 'Este producto está repetido. Reúne las unidades en una sola línea.',
@@ -361,6 +373,7 @@ class PurchaseOrderController extends Controller
             $order = PurchaseOrder::create([
                 'supplier_id' => $data['supplier_id'],
                 'status' => 'pending',
+                'promised_on' => $data['promised_on'] ?? null,
                 'reference' => $data['reference'] ?? null,
                 'notes' => $data['notes'] ?? null,
                 'created_by' => (string) session('inventory_username', config('inventory.admin_username', 'admin')),
@@ -387,6 +400,11 @@ class PurchaseOrderController extends Controller
 
         return view('purchases.show', [
             'order' => $purchase,
+            'returned' => DB::table('inventory_movements')->where('type', 'exit')
+                ->whereIn('receipt_line_id', DB::table('purchase_order_receipt_items as lines')
+                    ->join('purchase_order_receipts as receipts', 'receipts.id', '=', 'lines.purchase_order_receipt_id')
+                    ->where('receipts.purchase_order_id', $purchase->id)->select('lines.id'))
+                ->selectRaw('receipt_line_id, SUM(quantity) AS units')->groupBy('receipt_line_id')->pluck('units', 'receipt_line_id'),
             'company' => DB::table('workspace_settings')->where('id', 1)->value('company'),
         ]);
     }
@@ -394,6 +412,10 @@ class PurchaseOrderController extends Controller
     public function receive(Request $request, PurchaseOrder $purchase): RedirectResponse
     {
         $data = $request->validate([
+            'lots' => ['sometimes', 'array'],
+            'lots.*' => ['nullable', 'string', 'max:64'],
+            'expiry' => ['sometimes', 'array'],
+            'expiry.*' => ['nullable', 'date_format:Y-m-d'],
             'received_before' => ['required', 'integer', 'min:0'],
             'received' => ['required', 'array'],
             'received.*' => ['nullable', 'integer', 'min:0', 'max:1000000'],
@@ -407,6 +429,10 @@ class PurchaseOrderController extends Controller
                 ->whereKey($purchase->id)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($order->cancelled_at) {
+                throw ValidationException::withMessages(['received' => 'No se puede recibir una orden cancelada.']);
+            }
 
             if ($order->status === 'received') {
                 throw ValidationException::withMessages([
@@ -509,7 +535,23 @@ class PurchaseOrderController extends Controller
                 }
 
                 $after = $before + $quantity;
+                $lot = $data['lots'][$item->id] ?? null;
+                $expiry = $data['expiry'][$item->id] ?? null;
+                if ($expiry && blank($lot)) {
+                    throw ValidationException::withMessages(['received' => 'Indica el lote cuando registres un vencimiento.']);
+                }
+                if (filled($lot)) {
+                    $expiry = InventoryMovement::checkLot($product->id, $lot, $expiry);
+                }
+                $line = $receipt->items()->create([
+                    'purchase_order_item_id' => $item->id,
+                    'quantity' => $quantity,
+                    'unit_cost' => $item->unit_cost,
+                ]);
+
                 $movement = new InventoryMovement([
+                    'lot' => $lot,
+                    'expires_on' => $expiry,
                     'product_id' => $product->id,
                     'type' => 'entry',
                     'quantity' => $quantity,
@@ -518,6 +560,7 @@ class PurchaseOrderController extends Controller
                     'notes' => 'Recepción de orden de compra #'.$order->id.($order->reference ? ' · '.$order->reference : ''),
                     'created_by' => $actor,
                 ]);
+                $movement->receipt_line_id = $line->id;
                 $movement->created_at = $receiptAt;
                 $movement->updated_at = $receiptAt;
 
@@ -542,12 +585,6 @@ class PurchaseOrderController extends Controller
                         'changed_by' => $actor,
                     ]);
                 }
-
-                $receipt->items()->create([
-                    'purchase_order_item_id' => $item->id,
-                    'quantity' => $quantity,
-                    'unit_cost' => $item->unit_cost,
-                ]);
 
                 $receivedSomething = true;
             }

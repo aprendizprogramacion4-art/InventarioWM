@@ -17,7 +17,8 @@ class PurchaseAnalysisController extends Controller
         $suppliers = Supplier::orderBy('name')->get(['id', 'name']);
         $products = null;
         if ($supplier) {
-            $pending = DB::table('purchase_order_items')->whereColumn('quantity', '>', 'quantity_received')
+            $pending = DB::table('purchase_order_items')->whereIn('purchase_order_id', DB::table('purchase_orders')->select('id')->whereNull('cancelled_at'))
+                ->whereColumn('quantity', '>', 'quantity_received')
                 ->selectRaw('product_id, SUM(quantity - quantity_received) AS incoming')->groupBy('product_id');
             $products = Product::query()->where('supplier_id', $supplier)
                 ->leftJoinSub($pending, 'orders', 'orders.product_id', '=', 'products.id')
@@ -38,12 +39,16 @@ class PurchaseAnalysisController extends Controller
         $last = DB::table('purchase_order_receipts')->selectRaw('purchase_order_id, MAX(received_at) AS finished')
             ->groupBy('purchase_order_id');
         $orders = DB::table('purchase_orders as o')
+            ->whereNull('o.cancelled_at')
             ->leftJoinSub($last, 'r', 'r.purchase_order_id', '=', 'o.id')
-            ->selectRaw("o.supplier_id, CASE WHEN o.status = 'received' THEN julianday(r.finished) - julianday(o.created_at) END AS duration,
+            ->selectRaw("o.supplier_id,
+                CASE WHEN o.promised_on IS NOT NULL AND o.status = 'received' AND r.finished IS NOT NULL THEN 1 ELSE 0 END AS dated,
+                CASE WHEN o.status = 'received' AND date(r.finished) <= o.promised_on THEN 1 ELSE 0 END AS met,
+                CASE WHEN o.status = 'received' THEN julianday(r.finished) - julianday(o.created_at) END AS duration,
                 CASE WHEN o.status <> 'received' THEN 1 ELSE 0 END AS pending,
                 CASE WHEN o.status <> 'received' AND o.created_at < ? THEN 1 ELSE 0 END AS overdue", [now()->subDays($days)]);
         $suppliers = DB::query()->fromSub($orders, 'stats')->join('suppliers as s', 's.id', '=', 'stats.supplier_id')
-            ->selectRaw('s.id, s.name, COUNT(*) AS orders_count, COUNT(duration) AS completed, AVG(duration) AS average_days,
+            ->selectRaw('s.id, s.name, SUM(dated) AS dated_count, SUM(met) AS met_count, COUNT(*) AS orders_count, COUNT(duration) AS completed, AVG(duration) AS average_days,
                 SUM(pending) AS open_count, SUM(overdue) AS late_count, SUM(CASE WHEN duration <= ? THEN 1 ELSE 0 END) AS timely', [$days])
             ->groupBy('s.id', 's.name')->orderByDesc('late_count')->orderBy('s.name')->orderBy('s.id')
             ->simplePaginate(20)->appends(['days' => $days]);

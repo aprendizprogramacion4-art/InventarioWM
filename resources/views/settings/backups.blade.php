@@ -16,6 +16,10 @@
     @if ($unavailable)
         <p role="alert">No se pudo leer todo el directorio de respaldo.</p>
     @endif
+    <details class="wm-control-box">
+        <summary>Restaurar una copia en un archivo independiente</summary>
+        <p>En una terminal privada, sustituye NOMBRE por el nombre indicado al ejecutar <code>php artisan inventory:backup</code> o consultado en la carpeta privada de copias y ejecuta <code>php artisan inventory:restore NOMBRE</code>. Tras verificarlo, añade <code>--prepare</code> para crear la base separada. La base en uso no se reemplaza.</p>
+    </details>
     <h2>Copias locales · {{ count($copies) }}</h2>
     <div class="table-scroll">
         <table>

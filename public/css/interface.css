@@ -603,3 +603,33 @@ body.app-shell main[data-reading=large] :is(table th, table td, form label, .wm-
 }
 .wm-analysis [data-plan] output { display: block; margin-block: 1rem; }
 .wm-analysis [data-plan] button:disabled { opacity: .65; cursor: not-allowed; }
+
+.wm-event, .wm-control-box form {
+    display: grid;
+    align-items: center;
+    gap: .8rem;
+    padding-block: 1rem;
+    overflow-wrap: anywhere;
+}
+.wm-event { grid-template-columns: minmax(0, 1fr) minmax(10rem, 30%) auto; border-bottom: 1px solid var(--ui-border); }
+.wm-control-box { padding: 1rem; white-space: normal; }
+.wm-control-box summary { color: var(--ui-accent); cursor: pointer; font-weight: 650; }
+.wm-control-box summary:focus-visible { outline: 3px solid var(--ui-accent); outline-offset: 4px; }
+.wm-control-box form { max-width: 34rem; min-width: min(15rem, 65vw); }
+.wm-control-box textarea { min-height: 5rem; resize: vertical; }
+.wm-control-box label, form[data-receipt] .wm-doctor-actions label { display: grid; gap: .35rem; min-width: 0; }
+form[data-receipt] .wm-doctor-actions label { flex: 1 1 14rem; }
+form[data-receipt] .wm-doctor-actions input { max-width: 100%; min-width: 0; }
+main[data-indicators=units] [data-value-metric],
+main[data-indicators=units] [aria-label="Capital inmovilizado"] > div:first-child,
+main[data-indicators=summary] .recent-panel { display: none !important; }
+@media (max-width: 960px) {
+    .wm-event { grid-template-columns: 1fr auto; }
+    .wm-event > :first-child { grid-column: 1/-1; }
+}
+@media (max-width: 600px) {
+    .wm-event { grid-template-columns: minmax(0, 1fr); }
+    .wm-event .button, .wm-control-box .button { width: 100%; white-space: normal; }
+    .wm-control-box { padding: .7rem; }
+    .inventory-tools > a[href*="/operations"] { grid-column: 1/-1; }
+}
