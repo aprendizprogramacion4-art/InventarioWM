@@ -209,9 +209,12 @@
                     const series = JSON.parse(picker.dataset.daysSeries);
                     const marker = fragment.querySelector('[data-day-marker]');
                     const chart = marker.ownerSVGElement;
+                    const dot = fragment.querySelector('[data-stock-marker]');
                     const show = () => {
                         const day = series[picker.value];
-                        const text = day.date + ' · Entradas ' + day.in + ' · Salidas ' + day.out + ' · Neto acumulado ' + day.net;
+                        const text = day.date + ' · Entradas ' + day.in + ' · Salidas ' + day.out + ' · Neto acumulado ' + day.net + ' · Saldo estimado ' + day.stock;
+                        dot.setAttribute('cx', (picker.valueAsNumber + 1) * 630 / series.length);
+                        dot.setAttribute('cy', 94 - 88 * (day.net - Number(dot.dataset.min)) / Number(dot.dataset.range));
                         picker.nextElementSibling.textContent = text;
                         picker.setAttribute('aria-valuetext', text);
                         marker.setAttribute('x', picker.valueAsNumber * 630 / series.length);
@@ -220,6 +223,12 @@
                     chart.addEventListener('click', event => {
                         const box = chart.getBoundingClientRect();
                         picker.value = Math.floor((event.clientX - box.left) * series.length / box.width);
+                        show();
+                    });
+                    const line = dot.ownerSVGElement;
+                    line.addEventListener('click', event => {
+                        const box = line.getBoundingClientRect();
+                        picker.value = Math.round((event.clientX - box.left) * series.length / box.width) - 1;
                         show();
                     });
                     show();

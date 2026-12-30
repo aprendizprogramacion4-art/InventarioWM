@@ -146,6 +146,12 @@ class WorkspaceInsightsController extends Controller
             $series[] = ['date' => $date->format('d/m'), 'in' => $in, 'out' => $out, 'net' => $incoming - $outgoing];
         }
 
+        $closing = (int) Product::sum('stock');
+        $opening = $closing - $incoming + $outgoing;
+        foreach ($series as $index => $point) {
+            $series[$index]['stock'] = $opening + $point['net'];
+        }
+
         $top = InventoryMovement::query()->where('type', 'exit')
             ->where('created_at', '>=', $start)->where('created_at', '<', $end)
             ->selectRaw('product_id, SUM(quantity) AS units')->groupBy('product_id')
@@ -155,7 +161,7 @@ class WorkspaceInsightsController extends Controller
             ->count();
 
         return response()->view('products.activity', compact(
-            'days', 'series', 'incoming', 'outgoing', 'previousIn', 'previousOut', 'top', 'idle', 'start', 'today'
+            'days', 'series', 'incoming', 'outgoing', 'previousIn', 'previousOut', 'top', 'idle', 'start', 'today', 'opening', 'closing'
         ))->header('Cache-Control', 'private, no-store');
     }
 }

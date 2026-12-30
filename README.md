@@ -119,6 +119,17 @@ php artisan serve
 
 Abre [http://127.0.0.1:8000](http://127.0.0.1:8000). Para trabajar en Codespaces usa `php artisan serve --host=0.0.0.0` y abre el puerto privado **8000**.
 
+### Revisión del inventario y accesos
+
+- **Inventario → Revisar catálogo** permite consultar productos sin movimiento durante 30, 60 o 90 días naturales, incluido hoy. Excluye productos dados de alta durante el periodo. Los posibles duplicados comparten nombre tras normalizar mayúsculas y espacios, aunque tengan códigos distintos. La revisión no combina registros.
+- **Actividad del inventario** reconstruye el saldo diario a partir del saldo actual y las entradas y salidas. Usa el selector o pulsa las gráficas para consultar una fecha. La estimación depende del historial disponible.
+- **Órdenes de compra** avisa al cumplirse 7 días naturales desde el registro de una orden abierta. Los filtros de 7, 15 y 30 días incluyen las recepciones parciales y se aplican al CSV.
+- **Informes → Elegir columnas para CSV** descarga las columnas seleccionadas de todo el catálogo. El Excel completo sigue disponible.
+- **Buscar** o **Ctrl + K** abre módulos autorizados y busca por el comienzo del nombre o SKU. El portal de proveedores mantiene su navegación independiente. En **Editar mi perfil** se puede ampliar el texto de tablas y formularios.
+- **Configuración** muestra los últimos 20 inicios, el dispositivo aproximado y el cierre si se observó. Cerrar el navegador no comunica necesariamente el final de la sesión. Los accesos anteriores a la migración conservan su fecha y usuario.
+
+Para actualizar una instalación existente, verifica primero el respaldo con `php artisan inventory:backup`. Después ejecuta `php artisan migrate` y `php artisan inventory:doctor`. La migración agrega tres columnas opcionales al historial e indexa los movimientos por producto y fecha. Para repetir la prueba con 2.000 productos y 5.000 movimientos en SQLite de pruebas, usa `php artisan test --filter=SmartInventoryTest`.
+
 ### Diagnóstico de una instalación existente
 
 Al iniciar `php artisan serve` se revisan la conexión SQLite, las migraciones, las tablas, las columnas esenciales y la activación de claves foráneas. Si aparece un aviso, el servidor puede arrancar para consultar **Configuración → Diagnóstico** como administrador. Si falla el acceso, usa la terminal del mismo proyecto y entorno.

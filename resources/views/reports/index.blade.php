@@ -35,6 +35,19 @@
     </div>
 </section>
 
+<details class="panel wm-disclosure wm-columns">
+    <summary><x-wm.icon name="download" /> Elegir columnas para CSV <x-wm.icon name="chevron-down" /></summary>
+    <form class="disclosure-content" action="{{ route('reports.columns') }}" method="GET">
+        <p>Incluye todo el catálogo actual. Marca las columnas que necesitas.</p>
+        <fieldset>
+            <legend>Columnas del inventario</legend>
+            @foreach (\App\Http\Controllers\InventoryColumnsController::FIELDS as $key => $label)
+                <label><input type="checkbox" name="columns[]" value="{{ $key }}" @checked(in_array($key, ['sku', 'name', 'stock'], true))> {{ $label }}</label>
+            @endforeach
+        </fieldset>
+        <button type="submit" class="button button-dark">Descargar CSV personalizado</button>
+    </form>
+</details>
 <nav class="report-sections" aria-label="Secciones del informe">
     <strong>Ir a la sección</strong>
     <x-wm.button href="#compras" variant="outline" size="sm">Compras</x-wm.button>

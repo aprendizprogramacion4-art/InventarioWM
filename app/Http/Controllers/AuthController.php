@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AccessHistory;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -83,18 +84,17 @@ class AuthController extends Controller
                 ->onlyInput('username');
         }
 
-        DB::table('workspace_accesses')->insert([
-            'username' => $configuredAdmin ? config('inventory.admin_username') : $user->username,
-            'role' => $configuredAdmin ? 'admin' : $user->role,
-            'created_at' => now(),
-        ]);
+        $username = $configuredAdmin ? (string) config('inventory.admin_username') : $user->username;
+        $role = $configuredAdmin ? 'admin' : $user->role;
+        $accessId = AccessHistory::start($request, $username, $role);
         $limiter->clear($throttleKey);
         $request->session()->regenerate();
         $request->session()->put([
             'inventory_authenticated' => true,
             'inventory_last_activity' => now()->timestamp,
-            'inventory_role' => $configuredAdmin ? 'admin' : $user->role,
-            'inventory_username' => $configuredAdmin ? (string) config('inventory.admin_username') : $user->username,
+            'workspace_access_id' => $accessId,
+            'inventory_role' => $role,
+            'inventory_username' => $username,
             'inventory_user_id' => $configuredAdmin ? null : $user->id,
             'inventory_auth_version' => $configuredAdmin ? null : $user->auth_version,
             'inventory_supplier_id' => ! $configuredAdmin && $user->role === 'supplier' ? $user->supplier_id : null,
@@ -127,6 +127,7 @@ class AuthController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        AccessHistory::finish($request, 'manual');
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

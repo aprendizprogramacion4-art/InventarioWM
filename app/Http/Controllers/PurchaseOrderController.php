@@ -32,6 +32,8 @@ class PurchaseOrderController extends Controller
 
         return view('purchases.index', [
             'orders' => $orders,
+            'agingCount' => PurchaseOrder::whereIn('status', ['pending', 'partially_received'])
+                ->where('created_at', '<', today()->subDays(6))->count(),
             'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name']),
             'filters' => $filters,
         ]);
@@ -139,11 +141,12 @@ class PurchaseOrderController extends Controller
     {
         $filters = $request->validate([
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
+            'age' => ['nullable', 'integer', 'in:7,15,30'],
             'status' => ['nullable', 'in:pending,partially_received,received'],
             'reference' => ['nullable', 'string', 'max:80'],
             'product' => ['nullable', 'string', 'max:100'],
             'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'to' => ['nullable', 'date', ...($request->filled('from') ? ['after_or_equal:from'] : [])],
         ]);
 
         $filters['reference'] = trim((string) ($filters['reference'] ?? ''));
@@ -155,6 +158,9 @@ class PurchaseOrderController extends Controller
     private function applyOrderFilters($query, array $filters)
     {
         return $query
+            ->when($filters['age'] ?? null, fn ($builder, $age) => $builder
+                ->whereIn('purchase_orders.status', ['pending', 'partially_received'])
+                ->where('purchase_orders.created_at', '<', today()->subDays((int) $age - 1)))
             ->when($filters['supplier_id'] ?? null, fn ($builder, $supplierId) => $builder->where('purchase_orders.supplier_id', $supplierId))
             ->when($filters['status'] ?? null, fn ($builder, $status) => $builder->where('purchase_orders.status', $status))
             ->when(($filters['reference'] ?? '') !== '', fn ($builder) => $builder->where('purchase_orders.reference', 'like', '%'.$filters['reference'].'%'))

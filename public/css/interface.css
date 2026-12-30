@@ -497,3 +497,61 @@ body.app-shell .workspace-main .wm-health[data-ok="1"] { background: var(--ui-su
     }
     .movement-totals div:last-child dd { margin: 0; }
 }
+
+.wm-aging, .wm-find-button:not([hidden]), .wm-columns label {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+.wm-aging {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    padding: .85rem 1rem;
+    border-radius: .7rem;
+    color: var(--ui-warning);
+    background: var(--ui-warning-bg);
+}
+.wm-find-button {
+    flex: none;
+    justify-content: center;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    background: var(--ui-surface);
+    color: var(--ui-accent);
+    border: 1px solid var(--ui-border);
+    border-radius: .6rem;
+    padding: .5rem .75rem;
+    cursor: pointer;
+}
+.wm-find-button:hover { border-color: currentColor; }
+#wm-find input { width: 100%; margin: 1rem 0; }
+#wm-find [data-modules], #wm-find [data-products] { display: flex; gap: .45rem; flex-wrap: wrap; }
+#wm-find [data-products] a { width: 100%; justify-content: start; text-align: start; }
+#wm-find p { margin-block: .85rem; font-size: .9rem; }
+.wm-columns fieldset { display: flex; flex-wrap: wrap; gap: .7rem 1.25rem; border: 0; margin: 1rem 0; padding: 0; }
+.wm-columns legend { font-weight: 650; margin-bottom: .6rem; }
+.wm-columns input { width: 1.15rem; height: 1.15rem; accent-color: var(--wm-primary); }
+body.app-shell main[data-reading=large] :is(table th, table td, form label, .wm-control) { font-size: 1.08rem; line-height: 1.5; }
+.wm-plot svg { cursor: pointer; }
+.wm-plot [data-stock-marker] { stroke: var(--ui-surface); stroke-width: 1.5px; }
+.wm-columns label { cursor: pointer; }
+#wm-find .wm-dialog-head h2 { overflow-wrap: anywhere; }
+.wm-find-button:focus-visible { outline: 3px solid var(--wm-focus); outline-offset: 2px; }
+.wm-columns fieldset { min-width: 0; }
+.wm-review { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1120px) {
+    .wm-find-button span { display: none; }
+    .wm-find-button { padding: .35rem; }
+}
+@media (max-width: 640px) {
+    .inventory-tools .review-action { align-self: stretch; }
+    .wm-columns label { flex: 1 1 8rem; }
+}
+@media (max-width: 440px) {
+    .workspace-sidebar .workspace-brand .workspace-logo { display: none; }
+    .wm-find-button { background: transparent; border-color: transparent; color: var(--wm-sidebar-text); }
+}
+@media print {
+    .wm-columns, .wm-find-button { display: none !important; }
+}

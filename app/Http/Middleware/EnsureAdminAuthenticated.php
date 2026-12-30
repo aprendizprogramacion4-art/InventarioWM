@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Services\AccessHistory;
 use App\Services\EmployeeModules;
 use Closure;
 use Illuminate\Http\Request;
@@ -41,6 +42,7 @@ class EnsureAdminAuthenticated
             }
 
             if (! $sessionIsCurrent) {
+                AccessHistory::finish($request, 'revoked');
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
@@ -65,6 +67,7 @@ class EnsureAdminAuthenticated
         $hasLegacyAdminSession = (bool) $request->session()->get('admin_authenticated');
 
         if (! $hasLegacyAdminSession && ! in_array($role, ['admin', 'employee', 'supplier'], true)) {
+            AccessHistory::finish($request, 'revoked');
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
@@ -75,6 +78,7 @@ class EnsureAdminAuthenticated
         $last = (int) $request->session()->get('inventory_last_activity', $now);
         $timeout = max(1, (int) config('inventory.idle_minutes', 30)) * 60;
         if ($now - $last >= $timeout) {
+            AccessHistory::finish($request, 'idle');
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
