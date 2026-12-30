@@ -142,7 +142,7 @@
             @endif
         </div>
     </details>
-    <x-wm.button :href="route('workspace.notifications')" variant="outline" class="risk-action">
+    <x-wm.button :href="route('workspace.notifications', ['priority' => 'risk'])" variant="outline" class="risk-action">
         <x-wm.icon name="chart-column" /> Riesgo de agotamiento a 7 días <x-wm.icon name="chevron-right" />
     </x-wm.button>
 </div>
