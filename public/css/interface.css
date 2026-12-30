@@ -555,3 +555,32 @@ body.app-shell main[data-reading=large] :is(table th, table td, form label, .wm-
 @media print {
     .wm-columns, .wm-find-button { display: none !important; }
 }
+
+/* Preparación y revisión de órdenes */
+.wm-restock, .wm-purchase-total {
+    padding: 1rem;
+    border-radius: .75rem;
+    background: var(--ui-accent-soft);
+    color: var(--ui-text);
+    overflow-wrap: anywhere;
+}
+.wm-restock { margin-bottom: 1.25rem; }
+.wm-restock dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .75rem;
+    margin: 1rem 0;
+}
+.wm-restock dt, .wm-restock p { color: var(--ui-text-soft); font-size: .92rem; }
+.wm-restock p { margin: .6rem 0; }
+.wm-restock dd { margin: .2rem 0 0; font-size: 1.35rem; font-weight: 700; }
+.wm-restock dl div:last-child dd, .wm-purchase-total { color: var(--ui-accent); }
+.wm-purchase-total, .wm-line-cost { font-weight: 650; font-variant-numeric: tabular-nums; }
+.wm-line-cost { grid-column: 1/-1; text-align: end; overflow-wrap: anywhere; color: var(--ui-text-soft); }
+[data-purchase-line] { padding-block: .9rem; border-top: 1px solid var(--ui-border); }
+[data-purchase-line] input[readonly] { background: var(--ui-surface-soft); }
+.wm-order-balance .button { margin-top: .3rem; }
+@media (max-width: 600px) {
+    .wm-restock dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wm-line-cost { text-align: start; }
+}
