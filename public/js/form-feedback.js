@@ -9,11 +9,32 @@
             const show = password.type === 'password';
             password.type = show ? 'text' : 'password';
             toggle.setAttribute('aria-pressed', String(show));
+            toggle.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
         });
         window.addEventListener('pagehide', () => {
             password.type = 'password';
             toggle.setAttribute('aria-pressed', 'false');
+            toggle.setAttribute('aria-label', 'Mostrar contraseña');
         });
+    }
+
+    const logo = document.querySelector('[data-logo-upload]');
+    if (logo) {
+        const remove = logo.form.elements.namedItem('remove_logo');
+        const checkLogo = () => {
+            const file = logo.files[0];
+            logo.setCustomValidity(!file ? ''
+                : remove?.checked ? 'Elige entre subir un logotipo o quitar el actual.'
+                : file.size > 256 * 1024 ? 'El logotipo no debe superar 256 KB.'
+                : file.type && !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)
+                    ? 'Usa una imagen PNG, JPG o WebP.' : '');
+        };
+        logo.addEventListener('change', checkLogo);
+        remove?.addEventListener('change', () => {
+            checkLogo();
+            review(logo, true);
+        });
+        logo.form.addEventListener('reset', () => setTimeout(checkLogo, 0));
     }
 
     const summary = document.querySelector('[data-error-summary]');

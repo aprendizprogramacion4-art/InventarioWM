@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+class InventoryDiagnostics
+{
+    private const TABLES = [
+        'products', 'inventory_movements', 'users', 'categories', 'suppliers',
+        'product_audits', 'inventory_counts', 'purchase_orders', 'purchase_order_items',
+        'purchase_order_receipts', 'purchase_order_receipt_items', 'supplier_deliveries',
+        'supplier_delivery_items', 'supplier_delivery_events', 'product_photos',
+        'workspace_settings', 'workspace_accesses', 'employee_events', 'failed_accesses',
+    ];
+
+    private const COLUMNS = [
+        'products' => ['sku', 'name', 'stock', 'minimum_stock', 'buy_price', 'sale_price'],
+        'inventory_movements' => ['product_id', 'quantity', 'type', 'stock_before', 'stock_after', 'request_id'],
+        'users' => ['username', 'password', 'role', 'is_active', 'auth_version', 'can_move', 'can_count', 'can_report'],
+        'failed_accesses' => ['username', 'reason', 'created_at'],
+        'workspace_settings' => ['id', 'company', 'nit', 'address', 'phone', 'logo'],
+        'workspace_accesses' => ['id', 'username', 'role', 'created_at'],
+    ];
+
+    public function inspect(bool $full = false): array
+    {
+        $checks = [];
+        $pending = [];
+        $missing = [];
+        $columns = [];
+        $settingsAvailable = false;
+        $stage = 'Conexión SQLite';
+
+        try {
+            $db = DB::connection();
+            $tables = $db->table('sqlite_master')->where('type', 'table')->pluck('name')->all();
+            $checks[$stage] = true;
+
+            $stage = 'Migraciones al día';
+            $migrations = config('database.migrations.table', 'migrations');
+            $installed = in_array($migrations, $tables, true);
+            $ran = $installed ? $db->table($migrations)->pluck('migration')->all() : [];
+            $files = app('migrator')->getMigrationFiles(database_path('migrations'));
+            $pending = array_values(array_diff(array_keys($files), $ran));
+            $checks[$stage] = $installed && $files !== [] && $pending === [];
+
+            $missing = array_values(array_diff(self::TABLES, $tables));
+            $checks['Tablas del inventario'] = $missing === [];
+            $stage = 'Columnas esenciales';
+            $fields = $db->table('sqlite_master as tables')
+                ->crossJoin(DB::raw('pragma_table_info(tables.name) as fields'))
+                ->where('tables.type', 'table')
+                ->whereIn('tables.name', array_keys(self::COLUMNS))
+                ->get(['tables.name as source', 'fields.name as field'])
+                ->groupBy('source');
+            foreach (self::COLUMNS as $table => $expected) {
+                $names = $fields->get($table, collect())->pluck('field')->all();
+                foreach (array_diff($expected, $names) as $field) {
+                    $columns[] = $table.'.'.$field;
+                }
+            }
+            $checks[$stage] = $columns === [];
+            $settingsAvailable = $fields->has('workspace_settings') && $fields->has('workspace_accesses')
+                && ! preg_grep('/^workspace_(settings|accesses)\./', $columns);
+
+            $stage = 'Claves foráneas activas';
+            $checks[$stage] = (int) $db->scalar('PRAGMA foreign_keys') === 1;
+            if ($full) {
+                $stage = 'Integridad del archivo SQLite';
+                $checks[$stage] = $db->scalar('PRAGMA integrity_check(1)') === 'ok';
+                $stage = 'Relaciones entre registros';
+                $checks[$stage] = $db->selectOne('SELECT 1 FROM pragma_foreign_key_check LIMIT 1') === null;
+            }
+        } catch (Throwable) {
+            // Do not disclose exception text, bindings or local paths.
+            $checks[$stage] = false;
+        }
+
+        $healthy = ! in_array(false, $checks, true);
+
+        return compact('healthy', 'settingsAvailable', 'checks', 'pending', 'missing', 'columns');
+    }
+}

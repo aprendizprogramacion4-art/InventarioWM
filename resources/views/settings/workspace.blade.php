@@ -6,9 +6,13 @@
         <h1>Configuración</h1>
         <p class="muted">Personaliza los informes y administra las copias del inventario.</p>
     </div>
-    @unless (app()->environment('inventory-test'))
-        <x-wm.button :href="route('backups.index')" variant="outline">Administrar copias de seguridad</x-wm.button>
-    @endunless
+    <div class="wm-doctor-actions">
+        <span class="wm-health" data-ok="{{ (int) $healthy }}">{{ $healthy ? 'Esquema al día' : 'Revisar base de datos' }}</span>
+        <x-wm.button :href="route('settings.diagnostics')">Diagnóstico</x-wm.button>
+        @unless (app()->environment('inventory-test'))
+            <x-wm.button :href="route('backups.index')" variant="outline">Administrar copias de seguridad</x-wm.button>
+        @endunless
+    </div>
 </section>
 <section class="panel wm-sheet">
     <h2>Datos de la empresa</h2>
@@ -17,16 +21,19 @@
         @csrf
         @method('PUT')
         @foreach (['company' => ['Nombre de la empresa', 100], 'nit' => ['NIT', 32], 'address' => ['Dirección', 150], 'phone' => ['Teléfono', 40]] as $field => [$label, $limit])
-            <label>{{ $label }} {{ $field === 'company' ? '*' : '' }}
-                <input class="wm-control" name="{{ $field }}" maxlength="{{ $limit }}" value="{{ old($field, $settings?->$field) }}" @required($field === 'company')>
-            </label>
+            <x-wm.field :label="$label" :for="'company-'.$field" :required="$field === 'company'" :error="$errors->first($field)">
+                <input class="wm-control" id="company-{{ $field }}" name="{{ $field }}" maxlength="{{ $limit }}"
+                    value="{{ is_string(old($field, $settings?->$field)) ? old($field, $settings?->$field) : '' }}"
+                    @required($field === 'company') @if ($field === 'phone') type="tel" @endif
+                    @error($field) aria-invalid="true" aria-describedby="company-{{ $field }}-error" @enderror>
+            </x-wm.field>
         @endforeach
-        <label>Logotipo
-            <input class="wm-control" type="file" name="logo" accept="image/png,image/jpeg,image/webp">
-            <small>PNG, JPG o WebP de hasta 256 KB y 1000 × 1000 píxeles.</small>
-        </label>
+        <x-wm.field label="Logotipo" for="company-logo" hint="PNG, JPG o WebP de hasta 256 KB y 1000 × 1000 píxeles." :error="$errors->first('logo')">
+            <input class="wm-control" id="company-logo" data-logo-upload type="file" name="logo" accept="image/png,image/jpeg,image/webp"
+                aria-describedby="company-logo-hint{{ $errors->has('logo') ? ' company-logo-error' : '' }}" @error('logo') aria-invalid="true" @enderror>
+        </x-wm.field>
         @if ($settings?->logo)
-            <div><img width="80" src="{{ $settings->logo }}" alt="Logotipo actual"><label><input type="checkbox" name="remove_logo" value="1"> Quitar logotipo</label></div>
+            <div><img width="80" src="{{ $settings->logo }}" alt="Logotipo actual"><label><input type="checkbox" name="remove_logo" value="1" @checked(old('remove_logo') === '1')> Quitar logotipo</label></div>
         @endif
         <div class="form-actions"><button class="button button-dark" type="submit">Guardar configuración</button></div>
     </form>
