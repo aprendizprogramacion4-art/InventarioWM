@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BackupController;
+use App\Http\Controllers\CatalogReviewController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\InventoryColumnsController;
 use App\Http\Controllers\InventoryCountController;
 use App\Http\Controllers\InventoryMovementController;
 use App\Http\Controllers\ProductAuditController;
@@ -29,6 +31,7 @@ Route::middleware('admin')->group(function () {
     Route::get('/reports/monthly', [WorkspaceInsightsController::class, 'monthly'])->name('reports.monthly');
     Route::get('/workspace/activity', [WorkspaceInsightsController::class, 'activity'])->name('workspace.activity');
     Route::get('/workspace/alerts', [WorkspaceInsightsController::class, 'alerts'])->name('workspace.alerts');
+    Route::get('/products/review', CatalogReviewController::class)->name('products.review');
     Route::get('/products/scan', [ProductController::class, 'scan'])->middleware('throttle:90,1,scans')->name('products.scan');
     Route::get('/products/lookup', [ProductController::class, 'lookup'])
         ->middleware('throttle:60,1,lookups')
@@ -41,6 +44,7 @@ Route::middleware('admin')->group(function () {
     Route::get('/stock-count', [InventoryCountController::class, 'index'])->name('stock-count.index');
     Route::post('/stock-count', [InventoryCountController::class, 'store'])->middleware('throttle:30,1,stock-count')->name('stock-count.store');
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/columns.csv', InventoryColumnsController::class)->middleware('throttle:5,1,exports')->name('reports.columns');
     Route::get('/reports/products.xlsx', [ReportController::class, 'excel'])->middleware('throttle:5,1,exports')->name('reports.excel');
 
     Route::middleware('inventory.role:admin')->group(function () {

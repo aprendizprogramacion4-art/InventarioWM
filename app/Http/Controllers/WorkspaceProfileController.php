@@ -12,6 +12,7 @@ class WorkspaceProfileController extends Controller
     {
         $data = $request->validate([
             'area' => ['sometimes', 'nullable', 'string', 'max:48'],
+            'reading' => ['sometimes', 'string', 'in:standard,large'],
             'days' => ['sometimes', 'integer', 'in:7,30,90'],
             'display_name' => ['present', 'nullable', 'string', 'max:120'],
             'photo' => ['sometimes', 'file', 'max:256', 'mimetypes:image/jpeg', 'dimensions:max_width=256,max_height=256'],

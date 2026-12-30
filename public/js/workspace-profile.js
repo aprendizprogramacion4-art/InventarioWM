@@ -52,6 +52,7 @@
 
     trigger.disabled = false;
     trigger.addEventListener('click', () => {
+        form.elements.reading.value = document.querySelector('main').dataset.reading || 'standard';
         form.elements.area.value = form.elements.area.defaultValue;
         if (form.elements.days) form.elements.days.value = form.elements.days.dataset.saved || form.elements.days.querySelector('[selected]').value;
         name.value = headerName.textContent;
@@ -141,6 +142,7 @@
                 showError(Object.values(result.errors ?? {}).flat()[0] || 'No se pudo guardar el perfil.');
                 return;
             }
+            document.querySelector('main').dataset.reading = result.reading;
             headerName.textContent = result.name;
             form.elements.area.defaultValue = result.area;
             summary.querySelector('[data-profile-area]').textContent = result.area ? ' · ' + result.area : '';

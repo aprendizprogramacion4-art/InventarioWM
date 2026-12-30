@@ -46,6 +46,7 @@ class WorkspaceProfile
             'initials' => mb_substr(Str::initials($words, true), 0, 2) ?: mb_substr($name, 0, 1),
             'photo' => $settings['photo'] ?? null,
             'area' => $settings['area'] ?? '',
+            'reading' => $settings['reading'] ?? 'standard',
             'days' => $settings['days'] ?? 7,
         ];
     }
@@ -63,12 +64,13 @@ class WorkspaceProfile
             'name' => $name === $this->defaultName ? null : $name,
             'photo' => $thumbnail,
             'area' => array_key_exists('area', $preferences) ? (string) $preferences['area'] : $current['area'],
+            'reading' => $preferences['reading'] ?? $current['reading'],
             'days' => (int) ($preferences['days'] ?? $current['days']),
         ];
 
         $disk = Storage::disk('local');
 
-        return $settings['name'] === null && $settings['photo'] === null && $settings['area'] === '' && $settings['days'] === 7
+        return $settings['name'] === null && $settings['photo'] === null && $settings['area'] === '' && $settings['days'] === 7 && $settings['reading'] === 'standard'
             ? $disk->delete($this->path)
             : $disk->put($this->path, json_encode($settings, JSON_THROW_ON_ERROR), 'private');
     }

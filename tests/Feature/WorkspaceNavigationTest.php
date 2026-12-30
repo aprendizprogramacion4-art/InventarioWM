@@ -267,7 +267,7 @@ class WorkspaceNavigationTest extends TestCase
         const initialTop = document.querySelector('.workspace-nav-link').getBoundingClientRect().top;
         </script>
         HTML;
-        foreach (['navigation', 'profile', 'operations'] as $name) {
+        foreach (['navigation', 'profile', 'operations', 'search'] as $name) {
             $scripts .= '<script src="file://'.public_path("js/workspace-{$name}.js").'"></script>';
         }
         foreach (['product-autocomplete', 'inventory', 'form-feedback'] as $name) {
@@ -300,6 +300,11 @@ class WorkspaceNavigationTest extends TestCase
             if (alertRequests !== 1) return;
             const inbox = get('.wm-inbox').getBoundingClientRect();
             if (!inbox.width || inbox.left < 0 || inbox.right > innerWidth || get('main').getBoundingClientRect().top !== top) return;
+            progress('buscador global');
+            get('.wm-find-button').click();
+            const finder = get('#wm-find');
+            if (!finder.open || !finder.querySelector('[data-modules] a') || finder.getBoundingClientRect().right > innerWidth) return;
+            finder.querySelector('.wm-close').click();
             get('.profile-summary').click();
             if (bell.open) return;
             const panel = get('.workspace-actions').getBoundingClientRect();
@@ -512,7 +517,7 @@ class WorkspaceNavigationTest extends TestCase
         $shell = $this->workspace();
         $pages = [];
         foreach ([
-            'dashboard', 'workspace.notifications', 'movements.index', 'stock-count.index',
+            'dashboard', 'products.review', 'workspace.notifications', 'movements.index', 'stock-count.index',
             'reports.index', 'reports.monthly', 'categories.index', 'suppliers.index',
             'purchases.index', 'purchases.create', 'supplier-deliveries.index',
             'product-audits.index', 'users.index', 'users.activity', 'settings.edit', 'settings.diagnostics', 'backups.index',

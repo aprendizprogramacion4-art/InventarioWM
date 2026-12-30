@@ -21,7 +21,7 @@ class InventoryDiagnostics
         'users' => ['username', 'password', 'role', 'is_active', 'auth_version', 'can_move', 'can_count', 'can_report'],
         'failed_accesses' => ['username', 'reason', 'created_at'],
         'workspace_settings' => ['id', 'company', 'nit', 'address', 'phone', 'logo'],
-        'workspace_accesses' => ['id', 'username', 'role', 'created_at'],
+        'workspace_accesses' => ['id', 'username', 'role', 'created_at', 'device', 'ended_at', 'end_reason'],
     ];
 
     public function inspect(bool $full = false): array
@@ -63,7 +63,7 @@ class InventoryDiagnostics
             }
             $checks[$stage] = $columns === [];
             $settingsAvailable = $fields->has('workspace_settings') && $fields->has('workspace_accesses')
-                && ! preg_grep('/^workspace_(settings|accesses)\./', $columns);
+                && ! preg_grep('/^workspace_settings\.|^workspace_accesses\.(id|username|role|created_at)$/', $columns);
 
             $stage = 'Claves foráneas activas';
             $checks[$stage] = (int) $db->scalar('PRAGMA foreign_keys') === 1;

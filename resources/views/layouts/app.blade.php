@@ -111,6 +111,9 @@
                 </div>
             @endif
             @unless ($supplier)
+                <button type="button" class="wm-find-button" aria-label="Buscar módulos y productos" aria-haspopup="dialog" aria-controls="wm-find" title="Buscar módulos y productos (Ctrl + K)" hidden>
+                    <x-wm.icon name="search" /><span>Buscar</span>
+                </button>
                 <details class="wm-alerts" data-alerts="{{ route('workspace.alerts') }}"
                     @isset($initialAlerts) data-initial-alerts="{{ json_encode($initialAlerts, JSON_THROW_ON_ERROR) }}" @endisset
                     data-owner="{{ hash('sha256', session('inventory_role').'|'.session('inventory_username', config('inventory.admin_username'))) }}" hidden>
@@ -132,11 +135,13 @@
                     </div>
                 </details>
             @endunless
+            @inject('workspaceProfile', 'App\Services\WorkspaceProfile')
+            @php($profile = $workspaceProfile->read())
             @include('layouts.profile')
         </div>
     @endif
 
-    <main id="main-content" tabindex="-1" class="{{ $signedIn ? 'workspace-main' : 'public-main' }}">
+    <main id="main-content" tabindex="-1" @if ($signedIn) data-reading="{{ $profile['reading'] ?? 'standard' }}" @endif class="{{ $signedIn ? 'workspace-main' : 'public-main' }}">
         @env('inventory-test')
             <p class="test-instance"><strong>Entorno de pruebas</strong> · Los cambios se guardan en una base de datos independiente.</p>
         @endenv
@@ -164,6 +169,19 @@
     </main>
 
     @if ($signedIn)
+        @unless ($supplier)
+            <dialog id="wm-find" class="wm-dialog" aria-labelledby="wm-find-title" data-lookup="{{ route('products.lookup') }}" data-product="{{ route('products.show', ['product' => 0]) }}">
+                <div class="wm-dialog-head">
+                    <h2 id="wm-find-title">Buscar módulos y productos</h2>
+                    <button type="button" class="wm-close" aria-label="Cerrar búsqueda"><x-wm.icon name="x" /></button>
+                </div>
+                <input type="search" class="wm-control" maxlength="100" aria-label="Nombre del módulo, producto o SKU" placeholder="Nombre del módulo, producto o SKU" autocomplete="off">
+                <div data-modules></div>
+                <p role="status"></p>
+                <div data-products></div>
+            </dialog>
+            <script src="{{ asset('js/workspace-search.js') }}?v={{ hash_file('crc32b', public_path('js/workspace-search.js')) }}" defer></script>
+        @endunless
         <script src="{{ asset('js/session-idle.js') }}?v={{ hash_file('crc32b', public_path('js/session-idle.js')) }}"
             data-status="{{ route('session.remaining') }}" data-login="{{ route('login') }}"
             data-seconds="{{ max(1, (int) config('inventory.idle_minutes', 30)) * 60 }}" defer></script>

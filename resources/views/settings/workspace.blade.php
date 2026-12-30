@@ -43,14 +43,26 @@
     <p>Una bodega · Unidades enteras · COP · {{ config('app.timezone') }}</p>
     <p>Retención configurada de respaldos: {{ config('inventory.backup_retention') }}.</p>
     <h2>Últimos 20 inicios de sesión</h2>
+    <p>El dispositivo es aproximado. Un acceso sin cierre registrado no demuestra que la sesión siga activa.</p>
     <div class="table-scroll">
         <table>
-            <thead><tr><th>Usuario</th><th>Perfil</th><th>Fecha y hora</th></tr></thead>
+            <thead><tr><th>Usuario</th><th>Perfil</th><th>Inicio</th><th>Dispositivo</th><th>Cierre observado</th></tr></thead>
             <tbody>
                 @forelse ($accesses as $access)
-                    <tr><td>{{ $access->username }}</td><td>{{ ['admin' => 'Administrador', 'employee' => 'Empleado', 'supplier' => 'Proveedor'][$access->role] ?? $access->role }}</td><td>{{ $access->created_at }}</td></tr>
+                    <tr><td>{{ $access->username }}</td><td>{{ ['admin' => 'Administrador', 'employee' => 'Empleado', 'supplier' => 'Proveedor'][$access->role] ?? $access->role }}</td><td>{{ $access->created_at }}</td>
+                        <td>{{ $access->device ?? 'Sin datos' }}</td>
+                        <td>
+                            @if ($access->id === session('workspace_access_id'))
+                                Esta sesión
+                            @elseif ($access->ended_at ?? null)
+                                {{ $access->ended_at }} · {{ ['manual' => 'Cierre manual', 'idle' => 'Inactividad', 'revoked' => 'Acceso revocado'][$access->end_reason] ?? 'Finalizada' }}
+                            @else
+                                Sin cierre registrado
+                            @endif
+                        </td>
+                    </tr>
                 @empty
-                    <tr><td colspan="3">Los próximos accesos aparecerán aquí.</td></tr>
+                    <tr><td colspan="5">Los próximos accesos aparecerán aquí.</td></tr>
                 @endforelse
             </tbody>
         </table>

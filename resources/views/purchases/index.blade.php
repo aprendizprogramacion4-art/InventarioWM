@@ -5,7 +5,13 @@
     <div><h1>Órdenes de compra</h1><p class="muted text-wm-muted">Consulta los pedidos y registra los artículos a medida que los recibas.</p></div>
     <a class="button button-orange wm-action" href="{{ route('purchases.create') }}"><x-wm.icon name="plus" /> Nueva compra</a>
 </section>
-<x-wm.disclosure label="Filtrar órdenes" :fields="['supplier_id', 'status', 'reference', 'product', 'from', 'to']">
+@if ($agingCount)
+    <div class="wm-aging">
+        <strong>Órdenes aún por recibir con 7 días o más · {{ $agingCount }}</strong>
+        <x-wm.button :href="route('purchases.index', ['age' => 7])" variant="outline" size="sm">Revisar pendientes</x-wm.button>
+    </div>
+@endif
+<x-wm.disclosure label="Filtrar órdenes" :fields="['supplier_id', 'status', 'reference', 'product', 'from', 'to', 'age']">
     <form method="GET" action="{{ route('purchases.index') }}" class="purchase-order-filters grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-7">
         <label for="purchase-filter-supplier">Proveedor
             <select class="wm-control" id="purchase-filter-supplier" name="supplier_id">
@@ -21,6 +27,14 @@
                 <option value="pending" @selected(($filters['status'] ?? '') === 'pending')>Pendiente</option>
                 <option value="partially_received" @selected(($filters['status'] ?? '') === 'partially_received')>Parcialmente recibida</option>
                 <option value="received" @selected(($filters['status'] ?? '') === 'received')>Recibida</option>
+            </select>
+        </label>
+        <label>Antigüedad de pedidos abiertos
+            <select name="age" class="wm-control">
+                <option value="">Sin límite de antigüedad</option>
+                @foreach ([7, 15, 30] as $age)
+                    <option value="{{ $age }}" @selected(($filters['age'] ?? '') == $age)>{{ $age }} días o más</option>
+                @endforeach
             </select>
         </label>
         <label for="purchase-filter-reference">Referencia
@@ -45,7 +59,7 @@
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div><h2>Compras registradas</h2><p class="muted section-subtitle text-wm-muted">{{ $orders->total() }} órdenes encontradas</p></div>
-        <a class="button button-orange wm-action" href="{{ route('purchases.export', request()->only(['supplier_id', 'status', 'reference', 'product', 'from', 'to'])) }}">Descargar compras CSV</a>
+        <a class="button button-orange wm-action" href="{{ route('purchases.export', request()->only(['age', 'supplier_id', 'status', 'reference', 'product', 'from', 'to'])) }}">Descargar compras CSV</a>
     </div>
     <div class="table-scroll max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
         <thead><tr><th>Orden</th><th>Proveedor</th><th>Referencia</th><th>Productos</th><th>Estado</th><th>Fecha</th><th>Acción</th></tr></thead>
@@ -57,11 +71,16 @@
                 <td>{{ $order->reference ?: '—' }}</td>
                 <td>{{ $order->items_count }}</td>
                 <td><x-wm.purchase-status :status="$order->status" /></td>
-                <td>{{ $order->created_at?->format('d/m/Y') }}</td>
+                <td>{{ $order->created_at?->format('d/m/Y') }}
+                    @if ($order->status !== 'received' && $order->created_at)
+                        @php($ageDays = (int) $order->created_at->startOfDay()->diffInDays(today()))
+                        <small class="movement-sku">{{ $ageDays === 0 ? 'Creada hoy' : ($ageDays === 1 ? 'Hace 1 día' : 'Hace '.$ageDays.' días') }}</small>
+                    @endif
+                </td>
                 <td><x-wm.button :href="route('purchases.show', $order)" variant="outline" size="sm">Ver detalle</x-wm.button></td>
             </tr>
         @empty
-            <tr><td colspan="7" class="empty">Todavía no hay órdenes de compra.</td></tr>
+            <tr><td colspan="7" class="empty">No hay órdenes que coincidan con la consulta.</td></tr>
         @endforelse
         </tbody>
     </table></div>

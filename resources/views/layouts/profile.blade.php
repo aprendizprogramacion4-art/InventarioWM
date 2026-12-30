@@ -1,6 +1,4 @@
-@inject('workspaceProfile', 'App\Services\WorkspaceProfile')
 @php
-    $profile = $workspaceProfile->read();
     $role = $supplier ? 'Proveedor' : ($admin ? 'Administrador' : 'Empleado');
 @endphp
 
@@ -46,6 +44,11 @@
         <input id="profile-name" name="display_name" type="text" maxlength="120" autocomplete="name"
                placeholder="{{ $workspaceProfile->defaultName }}" aria-describedby="profile-hint">
         <p id="profile-hint">Tu usuario de acceso sigue siendo <bdi>{{ session('inventory_username') ?: config('inventory.admin_username') }}</bdi>.</p>
+        <label for="profile-reading">Texto de tablas y formularios</label>
+        <select class="wm-control" id="profile-reading" name="reading">
+            <option value="standard" @selected($profile['reading'] === 'standard')>Normal</option>
+            <option value="large" @selected($profile['reading'] === 'large')>Grande</option>
+        </select>
         <label for="profile-area">Área de trabajo (opcional)</label>
         <input id="profile-area" name="area" type="text" maxlength="48" placeholder="Ej. Bodega principal" value="{{ $profile['area'] }}">
         @unless ($supplier)
