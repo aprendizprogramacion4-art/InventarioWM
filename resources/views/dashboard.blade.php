@@ -10,7 +10,22 @@
 @endphp
 
 <section class="inventory-intro" aria-labelledby="inventory-title">
-    <h1 id="inventory-title">Inventario</h1>
+    <div class="inventory-welcome">
+        <h1 id="inventory-title">Inventario</h1>
+        <p class="muted">
+            @if ($needsCategory)
+                Crea una categoría para registrar tu primer producto.
+            @elseif (! $totalProducts)
+                {{ $canManageCatalog ? 'Agrega tu primer producto y registra cuántas unidades tienes.' : 'El catálogo todavía está vacío.' }}
+            @elseif ($emptyStockCount)
+                Usa el filtro «Agotados» del catálogo para ver qué productos están sin existencias.
+            @elseif ($lowStockCount)
+                Selecciona «Por reponer» en el catálogo para revisar qué hace falta.
+            @else
+                Todos los productos superan su nivel mínimo de existencias.
+            @endif
+        </p>
+    </div>
     <x-wm.button href="#productos" class="catalog-jump" size="sm" variant="outline">
         Ver catálogo <x-wm.icon name="chevron-down" />
     </x-wm.button>
@@ -128,7 +143,7 @@
         </div>
     </details>
     <x-wm.button :href="route('workspace.notifications')" variant="outline" class="risk-action">
-        <x-wm.icon name="clipboard-list" /> Riesgo de agotamiento a 7 días
+        <x-wm.icon name="chart-column" /> Riesgo de agotamiento a 7 días <x-wm.icon name="chevron-right" />
     </x-wm.button>
 </div>
 
