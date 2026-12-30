@@ -2,16 +2,30 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\InventoryDiagnostics;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class WorkspaceSettingsController extends Controller
 {
-    public function edit(): View
+    public function diagnostics(InventoryDiagnostics $diagnostics): Response
     {
+        return response()->view('settings.diagnostics', $diagnostics->inspect())
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function edit(InventoryDiagnostics $diagnostics): View|RedirectResponse
+    {
+        $result = $diagnostics->inspect();
+        if (! $result['settingsAvailable']) {
+            return redirect()->route('settings.diagnostics');
+        }
+
         return view('settings.workspace', [
+            'healthy' => $result['healthy'],
             'settings' => DB::table('workspace_settings')->find(1),
             'accesses' => DB::table('workspace_accesses')->orderByDesc('id')->limit(20)->get(),
         ]);
@@ -24,8 +38,18 @@ class WorkspaceSettingsController extends Controller
             'nit' => ['nullable', 'string', 'max:32'],
             'address' => ['nullable', 'string', 'max:150'],
             'phone' => ['nullable', 'string', 'max:40'],
-            'logo' => ['nullable', 'file', 'max:256', 'mimetypes:image/jpeg,image/png,image/webp', 'dimensions:max_width=1000,max_height=1000'],
+            'logo' => ['nullable', 'prohibited_if:remove_logo,1', 'file', 'max:256', 'mimetypes:image/jpeg,image/png,image/webp', 'dimensions:max_width=1000,max_height=1000'],
             'remove_logo' => ['sometimes', 'boolean'],
+        ], [
+            'company.required' => 'Escribe el nombre de la empresa.',
+            'company.max' => 'El nombre admite hasta 100 caracteres.',
+            'nit.max' => 'El NIT admite hasta 32 caracteres.',
+            'address.max' => 'La dirección admite hasta 150 caracteres.',
+            'phone.max' => 'El teléfono admite hasta 40 caracteres.',
+            'logo.prohibited_if' => 'Elige entre subir un logotipo o quitar el actual.',
+            'logo.max' => 'El logotipo no debe superar 256 KB.',
+            'logo.mimetypes' => 'Usa una imagen PNG, JPG o WebP.',
+            'logo.dimensions' => 'La imagen debe medir como máximo 1000 × 1000 píxeles.',
         ]);
         unset($data['logo'], $data['remove_logo']);
         if ($file = $request->file('logo')) {

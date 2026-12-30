@@ -46,6 +46,7 @@ Route::middleware('admin')->group(function () {
     Route::middleware('inventory.role:admin')->group(function () {
         Route::get('/backups', [BackupController::class, 'index'])->name('backups.index');
         Route::post('/backups', [BackupController::class, 'store'])->middleware('throttle:2,10,backups')->name('backups.store');
+        Route::get('/settings/diagnostics', [WorkspaceSettingsController::class, 'diagnostics'])->name('settings.diagnostics');
         Route::get('/settings', [WorkspaceSettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [WorkspaceSettingsController::class, 'update'])->name('settings.update');
         Route::get('/stock-count/export.csv', [InventoryCountController::class, 'export'])

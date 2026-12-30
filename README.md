@@ -113,10 +113,25 @@ Elige una contraseña de al menos ocho caracteres cuando la terminal la solicite
 ```sh
 php artisan migrate
 php artisan migrate:status
+php artisan inventory:doctor
 php artisan serve
 ```
 
 Abre [http://127.0.0.1:8000](http://127.0.0.1:8000). Para trabajar en Codespaces usa `php artisan serve --host=0.0.0.0` y abre el puerto privado **8000**.
+
+### Diagnóstico de una instalación existente
+
+Al iniciar `php artisan serve` se revisan la conexión SQLite, las migraciones, las tablas, las columnas esenciales y la activación de claves foráneas. Si aparece un aviso, el servidor puede arrancar para consultar **Configuración → Diagnóstico** como administrador. Si falla el acceso, usa la terminal del mismo proyecto y entorno.
+
+```bash
+php artisan inventory:doctor
+```
+
+El comando también ejecuta las comprobaciones de integridad de SQLite y de relaciones entre registros. Devuelve 0 si todo pasa y 1 si algo requiere revisión. Puede tardar con bases grandes. No modifica el inventario ni aplica migraciones. El panel solo ejecuta la revisión rápida.
+
+Si hay migraciones pendientes, confirma con `php artisan migrate:status` que estás en la instalación correcta. Ejecuta `php artisan inventory:backup` y verifica el resultado antes de usar `php artisan migrate`. Repite el diagnóstico. Si falta una tabla o columna cuya migración ya figura aplicada, revisa el archivo configurado y los respaldos antes de intervenir. Una base creada con `inventory:test` es independiente.
+
+Mantén `APP_DEBUG=false` en entornos compartidos. Si actualizas esa opción en un entorno local con configuración en caché, ejecuta `php artisan config:clear` y reinicia el servidor. Las páginas de error ocultan los detalles técnicos. Consulta los registros privados para investigar el incidente.
 
 > **Protege tus datos.** Git sincroniza el código. Cada instalación conserva su configuración y su base SQLite. Mantén fuera del repositorio el archivo `.env`, las claves, las exportaciones y las copias de seguridad. `php artisan migrate:fresh` elimina las tablas y sus datos.
 
