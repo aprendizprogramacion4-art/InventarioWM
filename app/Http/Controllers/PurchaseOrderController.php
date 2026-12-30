@@ -215,7 +215,14 @@ class PurchaseOrderController extends Controller
 
     public function create(Request $request, Replenishment $replenishment): View|RedirectResponse
     {
-        $id = $request->validate(['restock' => ['sometimes', 'integer', 'min:1']])['restock'] ?? null;
+        $filters = $request->validate([
+            'restock' => ['sometimes', 'integer', 'min:1', 'prohibits:group'],
+            'group' => ['required_with:products', 'integer', 'exists:suppliers,id'],
+            'products' => ['required_with:group', 'array', 'min:1', 'max:5'],
+            'products.*' => ['integer', 'distinct', 'min:1'],
+        ], ['products.required_with' => 'Marca al menos un producto.', 'products.max' => 'Elige hasta cinco productos por orden.']);
+        $id = $filters['restock'] ?? null;
+        $group = $filters['group'] ?? null;
         $restock = $id ? $replenishment->forProduct((int) $id) : null;
         $lines = collect($request->session()->getOldInput('items', []))->take(5)
             ->map(fn ($line) => array_filter((array) $line, is_scalar(...)));
@@ -243,6 +250,26 @@ class PurchaseOrderController extends Controller
                 'unit_cost' => $previous['unit_cost'] ?? $restock->buy_price,
             ]);
         }
+        if ($group) {
+            $products = $replenishment->selected($filters['products']);
+            if ($products->count() !== count($filters['products'])
+                || $products->contains(fn ($product) => $product->supplier_id != $group || ! $product->units_to_order)) {
+                return redirect()->route('purchases.plan', ['supplier' => $group])
+                    ->withErrors(['products' => 'Cambió el proveedor o ya se cubrió un faltante. Revisa la selección actual.']);
+            }
+            $previous = $lines->keyBy('product_id');
+            $lines = $products->toBase()->map(function ($product) use ($previous) {
+                $line = $previous->get($product->id);
+                $unchanged = ($line['expected'] ?? null) == $product->units_to_order;
+
+                return [
+                    'product_id' => $product->id,
+                    'expected' => $product->units_to_order,
+                    'quantity' => $unchanged ? ($line['quantity'] ?? '') : min(1000000, $product->units_to_order),
+                    'unit_cost' => $line['unit_cost'] ?? $product->buy_price,
+                ];
+            });
+        }
         $selectedProductIds = $lines
             ->filter(fn ($item): bool => is_array($item))
             ->pluck('product_id')
@@ -252,14 +279,16 @@ class PurchaseOrderController extends Controller
             ->unique()
             ->take(5);
 
-        $selectedProducts = Product::query()
+        $selectedProducts = $group ? $products->keyBy('id') : Product::query()
             ->whereIn('id', $selectedProductIds)
             ->get(['id', 'name', 'sku', 'stock'])
             ->keyBy('id');
 
         return view('purchases.create', [
-            'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name']),
+            'suppliers' => Supplier::query()->when($group, fn ($query) => $query->whereKey($group))
+                ->orderBy('name')->get(['id', 'name']),
             'selectedProducts' => $selectedProducts,
+            'group' => $group,
             'restock' => $restock,
             'pendingOrders' => $restock && $restock->incoming_units > 0
                 ? PurchaseOrder::query()->whereHas('items', fn ($items) => $items
@@ -283,7 +312,9 @@ class PurchaseOrderController extends Controller
         }
 
         $data = $request->validate([
-            'restock' => ['sometimes', 'required', 'integer', 'min:1'],
+            'restock' => ['sometimes', 'required', 'integer', 'min:1', 'prohibits:group'],
+            'group' => ['sometimes', 'required', 'integer', 'same:supplier_id'],
+            'items.*.expected' => ['required_with:group', 'integer', 'min:1'],
             'expected_units' => ['required_with:restock', 'integer', 'min:1'],
             'supplier_id' => ['required', 'integer', 'exists:suppliers,id'],
             'reference' => ['nullable', 'string', 'max:80'],
@@ -314,6 +345,19 @@ class PurchaseOrderController extends Controller
                 }
             }
 
+            if (isset($data['group'])) {
+                $products = $replenishment->selected(array_column($data['items'], 'product_id'))->keyBy('id');
+                foreach ($data['items'] as $line) {
+                    $product = $products->get((int) $line['product_id']);
+                    if (! $product || $product->supplier_id != $data['group']
+                        || $product->units_to_order !== (int) $line['expected']) {
+                        throw ValidationException::withMessages([
+                            'items' => 'Cambió la reposición del grupo. Revisa las cantidades antes de confirmar.',
+                        ]);
+                    }
+                }
+            }
+
             $order = PurchaseOrder::create([
                 'supplier_id' => $data['supplier_id'],
                 'status' => 'pending',
@@ -341,7 +385,10 @@ class PurchaseOrderController extends Controller
     {
         $purchase->load(['supplier', 'items.product', 'receipts.items.purchaseOrderItem.product']);
 
-        return view('purchases.show', ['order' => $purchase]);
+        return view('purchases.show', [
+            'order' => $purchase,
+            'company' => DB::table('workspace_settings')->where('id', 1)->value('company'),
+        ]);
     }
 
     public function receive(Request $request, PurchaseOrder $purchase): RedirectResponse

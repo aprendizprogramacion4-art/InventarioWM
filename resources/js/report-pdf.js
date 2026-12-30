@@ -19,11 +19,59 @@ async function create(d) {
     const rect = (x,y,w,h,color) => page.drawRectangle({x, y, width:w, height:h, color});
     function text(value,x,y,size=11,font=regular,color=ink,maxWidth=510,right=false) {
         let s = Array.from(String(value).normalize('NFC'), ch => supported.has(ch.codePointAt(0)) ? ch : '?').join('');
+        if (right && d.order) size = Math.min(size, maxWidth / Math.max(1, font.widthOfTextAtSize(s, 1)) * .99);
         if (font.widthOfTextAtSize(s,size) > maxWidth) {
             while (s.length && font.widthOfTextAtSize(s + '...',size) > maxWidth) s = s.slice(0,-1);
             s += '...';
         }
         page.drawText(s, {x: right ? x - font.widthOfTextAtSize(s,size) : x, y, size, font, color});
+    }
+    if (d.order) {
+        const blue = rgb(.08, .24, .52);
+        const cop = cents => '$ ' + (cents / 100n).toLocaleString('es-CO') + ',' + String(cents % 100n).padStart(2, '0');
+        const wrap = (value, y, size, font, width) => {
+            let line = '';
+            for (const ch of String(value).normalize('NFC')) {
+                const char = supported.has(ch.codePointAt(0)) ? ch : '?';
+                if (font.widthOfTextAtSize(line + char, size) > width) {
+                    text(line, 42, y, size, font);
+                    y -= size + 3;
+                    line = '';
+                }
+                line += char;
+            }
+            text(line, 42, y, size, font);
+            return y;
+        };
+        pdf.setTitle('Orden de compra #' + d.order);
+        rect(0, 754, 595, 88, blue);
+        text('ORDEN DE COMPRA  #' + d.order, 42, 790, 20, bold, white);
+        text(d.date, 553, 791, 12, regular, white, 120, true);
+        let y = wrap(d.company, 724, 13, bold, 510);
+        y = wrap('Proveedor · ' + d.supplier, y - 24, 11, regular, 510);
+        y = wrap('Referencia · ' + d.reference, y - 20, 10, regular, 510) - 40;
+        rect(34, y - 10, 527, 29, blue);
+        text('SKU / Producto', 42, y, 10, bold, white);
+        for (const [label, x] of [['Unidades', 283], ['Costo unitario', 404], ['Subtotal', 551]]) {
+            text(label, x, y, 10, bold, white, 110, true);
+        }
+        let total = 0n;
+        for (const item of d.lines) {
+            y -= 32;
+            const cost = BigInt(item.cost.replace('.', ''));
+            const subtotal = cost * BigInt(item.quantity);
+            total += subtotal;
+            for (const [amount, x] of [[num(item.quantity), 283], [cop(cost), 404], [cop(subtotal), 551]]) {
+                text(amount, x, y, 10, regular, ink, x === 404 ? 115 : 140, true);
+            }
+            text('SKU', 42, y, 9, bold, gray);
+            y = wrap(item.sku || 'Sin SKU', y - 12, 8, regular, 510);
+            y = wrap(item.name, y - 13, 9, bold, 510);
+            rect(34, y - 9, 527, 1, rgb(.82,.87,.95));
+        }
+        text('Total solicitado (COP)    ' + cop(total), 551, y - 38, 14, bold, blue, 510, true);
+        text('Documento de pedido · No acredita recepción ni pago.', 42, 30, 10, regular, gray);
+        return pdf.save();
     }
     const company = brand.querySelector('strong').textContent.trim();
     pdf.setTitle('Informe de inventario · ' + company);
@@ -81,16 +129,18 @@ async function create(d) {
 }
 
 button.hidden = false;
+status.textContent = '';
 button.addEventListener('click', async () => {
     button.disabled = true;
-    status.textContent = '';
+    status.textContent = 'Generando PDF…';
     try {
         const data = JSON.parse(button.dataset.pdf);
         const bytes = await create(data);
         const link = document.createElement('a');
         link.href = URL.createObjectURL(new Blob([bytes], {type:'application/pdf'}));
-        link.download = 'Inventario-WM-' + data.from + '-' + data.to + '.pdf';
+        link.download = data.order ? 'Orden-' + data.order + '.pdf' : 'Inventario-WM-' + data.from + '-' + data.to + '.pdf';
         link.click();
+        status.textContent = 'PDF preparado.';
         setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     } catch {
         status.textContent = 'No se pudo generar el PDF. Usa Imprimir / Guardar PDF.';

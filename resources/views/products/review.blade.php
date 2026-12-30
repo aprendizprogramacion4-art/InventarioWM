@@ -15,6 +15,9 @@
 <section class="panel wm-insights wm-review">
     <h2>{{ $mode === 'idle' ? 'Sin movimiento' : 'Posibles duplicados' }} · Página {{ $products->currentPage() }}</h2>
     @if ($mode === 'idle')
+        @if (request()->boolean('stocked'))
+            <p>Solo se muestran productos con existencias positivas. Selecciona otro período para quitar este filtro.</p>
+        @endif
         <p>Productos creados antes del {{ $start->format('d/m/Y') }} sin entradas ni salidas desde esa fecha. Incluye los que nunca tuvieron movimientos.</p>
     @else
         <p>Se agrupan nombres iguales al ignorar mayúsculas y espacios repetidos. Compara el SKU y la categoría antes de decidir si son artículos distintos.</p>

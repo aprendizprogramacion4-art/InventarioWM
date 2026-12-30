@@ -42,7 +42,7 @@
     <h2>Operación</h2>
     <p>Una bodega · Unidades enteras · COP · {{ config('app.timezone') }}</p>
     <p>Retención configurada de respaldos: {{ config('inventory.backup_retention') }}.</p>
-    <h2>Últimos 20 inicios de sesión</h2>
+    <h2 id="accesses">Historial de sesiones y dispositivos</h2>
     <p>El dispositivo es aproximado. Un acceso sin cierre registrado no demuestra que la sesión siga activa.</p>
     <div class="table-scroll">
         <table>
@@ -58,6 +58,12 @@
                                 {{ $access->ended_at }} · {{ ['manual' => 'Cierre manual', 'idle' => 'Inactividad', 'revoked' => 'Acceso revocado'][$access->end_reason] ?? 'Finalizada' }}
                             @else
                                 Sin cierre registrado
+                                @if (session('workspace_access_id') && property_exists($access, 'ended_at'))
+                                    <form method="POST" action="{{ route('settings.revoke', $access->id) }}" data-confirm="¿Revocar el acceso de {{ $access->username }} en {{ $access->device ?? 'este dispositivo' }} del {{ $access->created_at }}?" data-action="Revocar acceso">
+                                        @csrf
+                                        <button type="submit" class="button button-outline" aria-label="Revocar acceso de {{ $access->username }} del {{ $access->created_at }}">Cerrar sesión remota</button>
+                                    </form>
+                                @endif
                             @endif
                         </td>
                     </tr>
@@ -67,5 +73,6 @@
             </tbody>
         </table>
     </div>
+    {{ $accesses->links() }}
 </section>
 @endsection

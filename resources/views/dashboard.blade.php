@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Inventario | Inventario WM')
 @section('content')
+@include('products.tour')
 @php
     $needsCategory = $canManageCatalog && $categories->isEmpty();
     $showProductForm = $canManageCatalog && ! $needsCategory;
@@ -30,6 +31,7 @@
         Ver catálogo <x-wm.icon name="chevron-down" />
     </x-wm.button>
     <div class="inventory-intro-actions">
+        <button type="button" class="button button-outline" hidden data-start-tour>Guía rápida</button>
         @if ($needsCategory)
             <a class="button button-dark" href="{{ route('categories.index') }}">Crear primera categoría</a>
         @elseif ($canManageCatalog)
@@ -100,6 +102,18 @@
         </dd>
     </div>
 </dl>
+
+@if ($idleCapital)
+    <section class="wm-aging" aria-label="Capital inmovilizado">
+        <div><strong>Capital sin movimiento en 90 días · $ {{ number_format($idleCapital->amount, 2, ',', '.') }} COP</strong>
+            <p>{{ $idleCapital->items_count }} productos con existencias · {{ $inventoryValue ? number_format(100 * $idleCapital->amount / $inventoryValue, 1, ',', '.').' % del valor al costo' : 'Sin inversión registrada' }}</p>
+        </div>
+        <div class="wm-doctor-actions">
+            <x-wm.button :href="route('products.review', ['days' => 90, 'stocked' => 1])" variant="outline" size="sm">Revisar capital</x-wm.button>
+            <x-wm.button :href="route('inventory.abc')" variant="outline" size="sm">Clasificación ABC</x-wm.button>
+        </div>
+    </section>
+@endif
 
 <div class="inventory-tools" role="group" aria-label="Herramientas de inventario">
     <details class="wm-activity wm-scan-tools" name="inventory-tools" @if ($errors->has('code')) open @endif>

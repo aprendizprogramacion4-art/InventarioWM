@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'profile' => (bool) env('INVENTORY_PROFILE', false),
+    'slow_query_ms' => max(1, (int) env('INVENTORY_SLOW_QUERY_MS', 100)),
     'idle_minutes' => (int) env('INVENTORY_IDLE_MINUTES', 30),
     'admin_username' => env('INVENTORY_ADMIN_USERNAME', 'admin'),
     'admin_password_hash' => env('INVENTORY_ADMIN_PASSWORD_HASH'),

@@ -153,6 +153,10 @@ class ProductController extends Controller
             'lowStockCount' => (int) $inventorySummary->low_stock_count,
             'emptyStockCount' => (int) $inventorySummary->empty_stock_count,
             'potentialValue' => (float) $inventorySummary->potential_value,
+            'idleCapital' => $admin ? Product::query()->where('stock', '>', 0)
+                ->where('created_at', '<', today()->subDays(89))
+                ->whereDoesntHave('movements', fn ($query) => $query->where('created_at', '>=', today()->subDays(89)))
+                ->selectRaw('COUNT(*) AS items_count, COALESCE(SUM(stock * buy_price), 0) AS amount')->first() : null,
             'inventoryValue' => (float) $inventorySummary->inventory_value,
             'initialAlerts' => WorkspaceAlerts::fromCounts(
                 (int) $inventorySummary->low_stock_count,

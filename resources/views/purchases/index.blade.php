@@ -3,7 +3,10 @@
 @section('content')
 <section class="page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
     <div><h1>Órdenes de compra</h1><p class="muted text-wm-muted">Consulta los pedidos y registra los artículos a medida que los recibas.</p></div>
-    <a class="button button-orange wm-action" href="{{ route('purchases.create') }}"><x-wm.icon name="plus" /> Nueva compra</a>
+    <div class="wm-doctor-actions">
+        <x-wm.button :href="route('purchases.performance')" variant="outline">Evaluar proveedores</x-wm.button>
+        <x-wm.button :href="route('purchases.plan')" variant="outline">Agrupar por proveedor</x-wm.button>
+    <a class="button button-orange wm-action" href="{{ route('purchases.create') }}"><x-wm.icon name="plus" /> Nueva compra</a></div>
 </section>
 @if ($agingCount)
     <div class="wm-aging">

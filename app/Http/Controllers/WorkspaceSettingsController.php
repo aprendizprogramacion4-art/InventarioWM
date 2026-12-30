@@ -27,8 +27,20 @@ class WorkspaceSettingsController extends Controller
         return view('settings.workspace', [
             'healthy' => $result['healthy'],
             'settings' => DB::table('workspace_settings')->find(1),
-            'accesses' => DB::table('workspace_accesses')->orderByDesc('id')->limit(20)->get(),
+            'accesses' => DB::table('workspace_accesses')->orderByDesc('id')->simplePaginate(20)->fragment('accesses'),
         ]);
+    }
+
+    public function revoke(Request $request, int $access): RedirectResponse
+    {
+        $current = (int) $request->session()->get('workspace_access_id');
+        abort_if(! $current || $current === $access, 403);
+        $updated = DB::table('workspace_accesses')->where('id', $access)
+            ->whereNull('ended_at')->update(['ended_at' => now(), 'end_reason' => 'revoked']);
+
+        return redirect()->route('settings.edit')->with('status', $updated
+            ? 'Acceso revocado. El dispositivo deberá identificarse en su próxima solicitud.'
+            : 'Ese acceso ya no está abierto.');
     }
 
     public function update(Request $request): RedirectResponse

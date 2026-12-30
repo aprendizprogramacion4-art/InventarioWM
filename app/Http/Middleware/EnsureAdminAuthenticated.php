@@ -7,6 +7,7 @@ use App\Services\AccessHistory;
 use App\Services\EmployeeModules;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureAdminAuthenticated
@@ -15,6 +16,19 @@ class EnsureAdminAuthenticated
     {
         if (! $request->session()->get('inventory_authenticated') && ! $request->session()->get('admin_authenticated')) {
             return redirect()->route('login');
+        }
+
+        $access = $request->session()->get('workspace_access_id');
+        if ($access) {
+            $record = DB::table('workspace_accesses')->find($access);
+            if (! $record || ($record->ended_at ?? null)
+                || $record->username !== $request->session()->get('inventory_username')
+                || $record->role !== $request->session()->get('inventory_role')) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return redirect()->route('login')->withErrors(['username' => 'Esta sesión finalizó. Vuelve a ingresar.']);
+            }
         }
 
         // Employee and supplier sessions are bound to an active account and its current version.
