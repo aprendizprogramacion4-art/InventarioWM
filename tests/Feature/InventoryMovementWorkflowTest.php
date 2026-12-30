@@ -9,11 +9,49 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class InventoryMovementWorkflowTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_changed_preview_requires_review_before_saving_and_preserves_input(): void
+    {
+        $product = $this->createProduct(stock: 6);
+        $payload = [
+            'request_id' => (string) Str::uuid(),
+            'product_id' => $product->id,
+            'type' => 'exit',
+            'quantity' => 3,
+            'notes' => 'Retiro para bodega',
+            'expected_stock' => 10,
+        ];
+
+        $this->from(route('dashboard'))->withSession($this->adminSession())
+            ->post(route('movements.store'), $payload)
+            ->assertRedirect(route('dashboard'))->assertSessionHasErrors('quantity')
+            ->assertSessionHasInput('notes', 'Retiro para bodega');
+        $this->assertSame(6, $product->fresh()->stock);
+        $this->assertDatabaseCount('inventory_movements', 0);
+        $this->get(route('dashboard'))->assertOk()->assertSee('Las existencias cambiaron de 10 a 6')
+            ->assertSee('name="expected_stock" value="6"', false);
+
+        $payload['expected_stock'] = 6;
+        $this->post(route('movements.store'), $payload)->assertSessionHasNoErrors();
+        $this->assertSame(3, $product->fresh()->stock);
+        $this->assertDatabaseCount('inventory_movements', 1);
+    }
+
+    public function test_zero_is_a_valid_expected_balance_but_an_empty_value_is_not(): void
+    {
+        $product = $this->createProduct(stock: 0);
+        $this->withSession($this->adminSession());
+        $payload = ['product_id' => $product->id, 'type' => 'entry', 'quantity' => 2, 'notes' => 'Reposición'];
+        $this->post(route('movements.store'), $payload + ['expected_stock' => ''])->assertSessionHasErrors('expected_stock');
+        $this->post(route('movements.store'), $payload + ['expected_stock' => '0'])->assertSessionHasNoErrors();
+        $this->assertSame(2, $product->fresh()->stock);
+    }
 
     public function test_admin_can_register_an_entry_and_stock_balances_are_recorded(): void
     {

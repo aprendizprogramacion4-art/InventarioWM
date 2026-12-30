@@ -60,12 +60,13 @@
             }
         }
 
-        function choose({ productId, stock, label }) {
+        function choose({ productId, stock, minimum, label }) {
             clearTimeout(timer);
             controller?.abort();
             input.value = label;
             hidden.value = productId;
             input.dataset.stock = stock ?? '';
+            input.dataset.minimum = minimum ?? '';
             input.setCustomValidity('');
             setOpen(false);
             updateHint('Producto seleccionado.');
@@ -82,6 +83,7 @@
         input.addEventListener('input', () => {
             hidden.value = '';
             input.dataset.stock = '';
+            input.dataset.minimum = '';
             input.setCustomValidity('');
             clearTimeout(timer);
             controller?.abort();
@@ -122,6 +124,7 @@
                         option.id = list.id + '-' + index;
                         option.dataset.productId = String(product.id);
                         option.dataset.stock = product.stock ?? '';
+                        option.dataset.minimum = product.minimum_stock ?? '';
                         option.setAttribute('role', 'option');
                         option.setAttribute('aria-selected', 'false');
 

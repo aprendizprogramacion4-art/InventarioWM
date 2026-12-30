@@ -67,14 +67,15 @@
     const quantity = document.getElementById('movement-quantity');
     const type = document.getElementById('movement-type');
     const preview = document.getElementById('movement-preview');
+    const expected = document.getElementById('movement-expected-stock');
     const formatter = new Intl.NumberFormat('es-CO');
 
     document.querySelectorAll('[data-movement-product]').forEach((button) => {
         button.hidden = false;
         button.addEventListener('click', () => {
-            const { movementProduct, label, stock } = button.dataset;
+            const { movementProduct, label, stock, minimum } = button.dataset;
             product.dispatchEvent(new CustomEvent('product:select', {
-                detail: { productId: movementProduct, label, stock },
+                detail: { productId: movementProduct, label, stock, minimum },
             }));
             const panel = product.closest('[data-entry-panel]');
             if (location.hash !== '#' + panel.id) history.pushState(null, '', '#' + panel.id);
@@ -84,7 +85,11 @@
 
     // The balance is an estimate. The server checks current stock when saving.
     function updatePreview() {
-        const stock = Number(product.dataset.stock);
+        expected.value = product.dataset.stock ?? '';
+        quantity.setCustomValidity('');
+        const stock = Number(expected.value);
+        const minimum = Number(product.dataset.minimum);
+        preview.classList.remove('stock-attention');
         const units = quantity.valueAsNumber;
         preview.hidden = !product.dataset.stock || !quantity.validity.valid;
         if (preview.hidden) {
@@ -99,13 +104,24 @@
         } else if (balance > Number(quantity.max)) {
             preview.textContent = 'La entrada superaría el límite de ' + formatter.format(quantity.max) + ' unidades.';
         } else {
-            preview.textContent = 'Saldo actual: ' + formatter.format(stock) + ' · Saldo previsto: ' + formatter.format(balance);
+            const attention = balance === 0 ? 'El producto quedará agotado.'
+                : product.dataset.minimum && balance <= minimum ? 'Stock bajo. Mínimo: ' + formatter.format(minimum) + '.' : '';
+            preview.classList.toggle('stock-attention', !!attention);
+            preview.textContent = 'Saldo actual: ' + formatter.format(stock) + ' · Saldo previsto: ' + formatter.format(balance)
+                + (attention ? ' · ' + attention : '');
         }
+        if (balance < 0 || balance > Number(quantity.max)) quantity.setCustomValidity(preview.textContent);
     }
 
-    product.addEventListener('input', updatePreview);
-    product.addEventListener('change', updatePreview);
-    type.addEventListener('change', updatePreview);
+    function refreshLimits() {
+        updatePreview();
+        // Refresh the shared inline error when a different product or type resolves it.
+        if (quantity.hasAttribute('aria-invalid')) quantity.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    product.addEventListener('input', refreshLimits);
+    product.addEventListener('change', refreshLimits);
+    type.addEventListener('change', refreshLimits);
+    quantity.addEventListener('change', updatePreview);
     quantity.addEventListener('input', updatePreview);
     updatePreview();
 })();

@@ -444,3 +444,56 @@ body.app-shell .workspace-main .wm-health[data-ok="1"] { background: var(--ui-su
 @media (max-width: 520px) {
     .wm-doctor-actions, .wm-doctor-actions .button { width: 100%; }
 }
+
+/* Entradas y salidas */
+#movement-preview.stock-attention {
+    color: var(--ui-warning);
+    border-color: var(--ui-warning-mark);
+    background: var(--ui-warning-bg);
+}
+.movement-period {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .55rem;
+    margin: 0 0 1rem;
+}
+.movement-period strong { font-size: .92rem; margin-right: .25rem; }
+.movement-totals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .8rem;
+    margin: 0 0 1.2rem;
+}
+.movement-totals div {
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: .8rem;
+    padding: 1rem;
+    overflow-wrap: anywhere;
+}
+.movement-totals div:last-child { background: var(--ui-accent-soft); }
+.movement-totals dt, .movement-sku { font-size: .87rem; color: var(--ui-text-soft); }
+.movement-sku { display: block; margin-top: .25rem; }
+.movement-totals dd {
+    color: var(--ui-text);
+    margin: .35rem 0 0;
+    font-size: clamp(1.2rem, 2.3vw, 1.7rem);
+    font-weight: 680;
+    font-variant-numeric: tabular-nums;
+}
+.movement-totals div:last-child dd { color: var(--ui-accent); }
+@media (max-width: 620px) {
+    .movement-period strong { width: 100%; }
+    .movement-period .button { flex: 1 1 auto; }
+    .movement-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+    .movement-totals div { padding: .75rem; }
+    .movement-totals div:last-child {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: .65rem;
+    }
+    .movement-totals div:last-child dd { margin: 0; }
+}

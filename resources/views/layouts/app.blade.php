@@ -169,7 +169,7 @@
             data-seconds="{{ max(1, (int) config('inventory.idle_minutes', 30)) * 60 }}" defer></script>
         <script src="{{ asset('js/workspace-navigation.js') }}?v={{ hash_file('crc32b', public_path('js/workspace-navigation.js')) }}" defer></script>
         <script src="{{ asset('js/workspace-profile.js') }}?v={{ hash_file('crc32b', public_path('js/workspace-profile.js')) }}" defer></script>
-        <script src="{{ asset('js/product-autocomplete.js') }}?v=2" defer></script>
+        <script src="{{ asset('js/product-autocomplete.js') }}?v={{ hash_file('crc32b', public_path('js/product-autocomplete.js')) }}" defer></script>
         @stack('scripts')
         <dialog id="operation-confirm" class="wm-dialog" aria-labelledby="operation-title" aria-describedby="operation-description">
             <h2 id="operation-title">Confirmar operación</h2>

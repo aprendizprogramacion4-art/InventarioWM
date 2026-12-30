@@ -41,6 +41,8 @@ class MovementHistoryTest extends TestCase
             ->assertOk()
             ->assertSee('Arroz')
             ->assertSee('Compra al proveedor')
+            ->assertSee($rice->sku)
+            ->assertViewHas('incoming', 10)->assertViewHas('outgoing', 0)
             ->assertSee('admin')
             ->assertSee('Saldo anterior')
             ->assertSee('Saldo posterior')
@@ -162,6 +164,7 @@ class MovementHistoryTest extends TestCase
 
         $this->get(route('movements.index', $filters + ['page' => 2]))
             ->assertOk()
+            ->assertViewHas('incoming', 16)->assertViewHas('outgoing', 0)
             ->assertViewHas('movements', fn ($movements): bool => $movements->getCollection()->pluck('notes')->all() === array_slice($expectedOrder, 15));
 
         $csv = $this->get(route('movements.export', $filters))->assertOk()->streamedContent();
@@ -186,6 +189,31 @@ class MovementHistoryTest extends TestCase
             ->assertOk()
             ->assertSee('Movimiento anterior a la trazabilidad')
             ->assertSee('No disponible');
+    }
+
+    public function test_history_and_csv_support_an_end_date_alone_and_exclude_next_midnight(): void
+    {
+        $product = $this->createProduct('Cartón');
+        $this->withSession(['admin_authenticated' => true]);
+        foreach (['2026-12-09 23:59:59', '2026-12-10 00:00:00'] as $index => $time) {
+            $movement = new InventoryMovement([
+                'product_id' => $product->id, 'type' => 'exit', 'quantity' => 2, 'notes' => 'Retiro '.$index,
+            ]);
+            $movement->created_at = $time;
+            $movement->save();
+        }
+        $filters = ['to' => '2026-12-09', 'product_id' => $product->id];
+        $this->get(route('movements.index', $filters + ['page' => 90]))->assertOk()
+            ->assertViewHas('incoming', 0)->assertViewHas('outgoing', 2)
+            ->assertSee('Retiro 0')->assertDontSee('Retiro 1')->assertSee('Quitar fechas');
+        $csv = $this->get(route('movements.export', $filters))->assertOk()->streamedContent();
+        $this->assertStringContainsString('Retiro 0', $csv);
+        $this->assertStringNotContainsString('Retiro 1', $csv);
+
+        foreach (['movements.index', 'movements.export'] as $route) {
+            $this->getJson(route($route, ['from' => '2026-12-10', 'to' => '2026-12-09']))
+                ->assertUnprocessable()->assertJsonValidationErrors('to');
+        }
     }
 
     public function test_guest_cannot_open_movement_history(): void

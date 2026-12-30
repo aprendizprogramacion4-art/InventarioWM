@@ -236,6 +236,7 @@
                     list="movement-product-options"
                     data-product-autocomplete
                     data-stock="{{ $selectedMovementProduct?->stock }}"
+                    data-minimum="{{ $selectedMovementProduct?->minimum_stock }}"
                     data-endpoint="{{ route('products.lookup') }}"
                     data-target="#movement-product-id"
                     data-list="#movement-product-options"
@@ -248,6 +249,7 @@
                     @if ($errors->has('product_id')) aria-invalid="true" aria-describedby="movement-product-search-hint movement-product-search-error" @else aria-describedby="movement-product-search-hint" @endif
                 >
                 <input class="wm-control" type="hidden" id="movement-product-id" name="product_id" value="{{ $selectedMovementProduct?->id ?? old('product_id') }}">
+                <input type="hidden" id="movement-expected-stock" name="expected_stock" value="{{ $selectedMovementProduct?->stock }}">
                 <datalist id="movement-product-options"></datalist>
             </x-wm.field>
             <div class="form-grid movement-form-row">
@@ -261,8 +263,8 @@
                     <input class="wm-control" id="movement-quantity" type="number" max="1000000" name="quantity" value="{{ old('quantity', 1) }}" min="1" required @if ($errors->has('quantity')) aria-invalid="true" aria-describedby="movement-quantity-error" @endif>
                 </x-wm.field>
             </div>
-            <output id="movement-preview" for="movement-product-search movement-type movement-quantity" hidden></output>
-            <details class="wm-extra" @if (old('reason') || old('lot') || old('expires_on')) open @endif>
+            <output id="movement-preview" aria-live="polite" for="movement-product-search movement-type movement-quantity" hidden></output>
+            <details class="wm-extra" @if (old('reason') || old('lot') || old('expires_on') || $errors->hasAny(['reason', 'lot', 'expires_on'])) open @endif>
                 <summary>Devolución, baja o referencia de lote</summary>
                 <label for="movement-reason">Causa opcional</label>
                 <select class="wm-control" name="reason" id="movement-reason">

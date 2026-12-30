@@ -111,6 +111,7 @@
                 const type = form.querySelector('#movement-type');
                 messages.push(type.selectedOptions[0].textContent.trim() + ' · ' + form.elements.quantity.value + ' unidades');
                 messages.push(form.querySelector('#movement-product-search').value, form.querySelector('#movement-preview').textContent);
+                messages.push('Motivo: ' + form.elements.notes.value.trim());
                 if (form.elements.reason?.value) messages.push(form.elements.reason.selectedOptions[0].textContent);
                 if (form.elements.lot?.value) messages.push('Lote ' + form.elements.lot.value);
                 if (form.elements.expires_on?.value) messages.push('Vence ' + form.elements.expires_on.value);
