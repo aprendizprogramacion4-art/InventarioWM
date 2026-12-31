@@ -52,6 +52,17 @@
         <label for="profile-area">Área de trabajo (opcional)</label>
         <input id="profile-area" name="area" type="text" maxlength="48" placeholder="Ej. Bodega principal" value="{{ $profile['area'] }}">
         @unless ($supplier)
+            @if ($admin)
+                <label for="profile-expiry">Avisar vencimientos con estos días de anticipación</label>
+                <input class="wm-control" type="number" id="profile-expiry" min="1" max="365" required name="expiry_days" value="{{ $profile['expiry_days'] }}">
+            @endif
+            <fieldset class="wm-modules">
+                <legend>Ocultar columnas del catálogo</legend>
+                <input type="hidden" name="columns_present" value="1">
+                @foreach (['source' => 'Categoría y proveedor', 'state' => 'Estado', 'cost' => 'Costo', 'price' => 'Precio'] as $key => $caption)
+                    <label><input type="checkbox" name="hidden_columns[]" value="{{ $key }}" @checked(in_array($key, $profile['hidden_columns'], true))> {{ $caption }}</label>
+                @endforeach
+            </fieldset>
             <label for="profile-indicators">Indicadores del inventario</label>
             <select class="wm-control" id="profile-indicators" name="indicators">
                 @foreach (['all' => 'Todos', 'units' => 'Solo cantidades y alertas, sin valores monetarios', 'summary' => 'Resumen sin movimientos recientes'] as $key => $text)

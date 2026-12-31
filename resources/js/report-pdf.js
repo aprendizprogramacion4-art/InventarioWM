@@ -15,6 +15,23 @@ async function create(d) {
     const page = pdf.addPage([595, 842]);
     const regular = await pdf.embedFont(StandardFonts.Helvetica);
     const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+    if (d.losses) {
+        const blue = rgb(.09, .26, .65);
+        const line = (text, x, y, size = 11, font = regular, color = ink) =>
+            page.drawText(text, { x, y, size, font, color, maxWidth: 510 });
+        line('INVENTARIO WM', 40, 776, 12, bold, blue);
+        line('Pérdidas de inventario', 40, 728, 26, bold);
+        line(d.period + '   /   COP', 40, 698);
+        const xs = [40, 141, 207, 379, 470];
+        ['Causa', 'Unidades', 'Valor COP', 'Estimadas', 'Sin costo'].forEach((t, i) => line(t, xs[i], 640, 10, bold, blue));
+        const sums = [1, 2, 3, 4].map(i => d.losses.reduce((sum, row) => sum + row[i], 0));
+        [...d.losses, ['Total', ...sums]].forEach((row, j) => {
+            row.forEach((v, i) => line(i === 2 ? money(v) : String(v), xs[i], 601 - 40*j, 10, j === d.losses.length ? bold : regular));
+        });
+        line('Estimadas: unidades sin registro histórico valoradas al costo actual.', 40, 370, 10);
+        line('Sin costo: unidades sin costo positivo. Ambas columnas se incluyen en el total.', 40, 350, 10);
+        return pdf.save();
+    }
     const supported = new Set(regular.getCharacterSet());
     const rect = (x,y,w,h,color) => page.drawRectangle({x, y, width:w, height:h, color});
     function text(value,x,y,size=11,font=regular,color=ink,maxWidth=510,right=false) {
@@ -140,7 +157,7 @@ button.addEventListener('click', async () => {
         const bytes = await create(data);
         const link = document.createElement('a');
         link.href = URL.createObjectURL(new Blob([bytes], {type:'application/pdf'}));
-        link.download = data.order ? 'Orden-' + data.order + '.pdf' : 'Inventario-WM-' + data.from + '-' + data.to + '.pdf';
+        link.download = data.losses ? 'Perdidas-WM.pdf' : data.order ? 'Orden-' + data.order + '.pdf' : 'Inventario-WM-' + data.from + '-' + data.to + '.pdf';
         link.click();
         status.textContent = 'PDF preparado.';
         setTimeout(() => URL.revokeObjectURL(link.href), 60000);

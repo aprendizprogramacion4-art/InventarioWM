@@ -74,7 +74,7 @@
             @endif
         </div>
     @else
-        <div class="table-scroll catalog-table">
+        <div class="table-scroll catalog-table" data-hide="{{ implode(' ', app(\App\Services\WorkspaceProfile::class)->read()['hidden_columns']) }}">
             <table>
                 <thead>
                     <tr>

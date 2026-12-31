@@ -142,6 +142,36 @@ class InventoryReportXlsxExporter
             .'<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
             .'</worksheet>';
 
+        return $this->workbook($worksheet);
+    }
+
+    public function losses(array $losses, string $period): string
+    {
+        $rows = [
+            ['Inventario WM', 'Pérdidas COP', $period],
+            ['Causa', 'Unidades', 'Valor COP', 'Unid. estimadas', 'Sin costo positivo'],
+            ...$losses,
+            ['Total', array_sum(array_column($losses, 1)), array_sum(array_column($losses, 2)),
+                array_sum(array_column($losses, 3)), array_sum(array_column($losses, 4))],
+            ['Estimadas', 'Usan el costo actual al faltar el registro histórico.'],
+        ];
+        $xml = '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            .'<cols><col min="1" max="5" width="26" customWidth="1"/></cols><sheetData>';
+        foreach ($rows as $i => $row) {
+            $xml .= '<row r="'.($i + 1).'" ht="24" customHeight="1">';
+            foreach ($row as $col => $value) {
+                $address = chr(65 + $col).($i + 1);
+                $xml .= is_string($value) ? $this->xlsxTextCell($address, $value, $i < 2 ? 5 : 7)
+                    : $this->xlsxNumberCell($address, $value, $col === 2 ? 11 : 9);
+            }
+            $xml .= '</row>';
+        }
+
+        return $this->workbook($xml.'</sheetData></worksheet>');
+    }
+
+    private function workbook(string $worksheet): string
+    {
         $files = [
             '[Content_Types].xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
                 .'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'

@@ -654,3 +654,17 @@ main[data-indicators=summary] .recent-panel { display: none !important; }
 @media (max-width: 520px) {
     .wm-analysis .wm-doctor-actions, .wm-analysis .wm-operation-filters { grid-template-columns: minmax(0, 1fr); }
 }
+
+.catalog-table[data-hide~="source"] .catalog-source,
+.catalog-table[data-hide~="state"] .catalog-state,
+.catalog-table[data-hide~="cost"] tr > .catalog-price:nth-child(5),
+.catalog-table[data-hide~="price"] tr > .catalog-price:nth-child(6) { display: none !important; }
+.wm-fefo { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.wm-fefo input { width: 1.25rem; height: 1.25rem; accent-color: var(--ui-accent); }
+.wm-loss-bars li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding-block: .35rem; }
+.wm-loss-bars meter { width: 100%; height: 1.6rem; }
+.wm-loss-bars meter::-webkit-meter-optimum-value { background: var(--ui-accent); }
+@media(max-width: 560px) {
+    .wm-loss-bars li { grid-template-columns: 1fr auto; gap: .3rem; }
+    .wm-loss-bars meter { grid-row: 2; grid-column: 1/-1; }
+}

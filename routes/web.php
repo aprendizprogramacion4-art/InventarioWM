@@ -58,6 +58,8 @@ Route::middleware('admin')->group(function () {
         Route::get('/stock-count/export.csv', [InventoryCountController::class, 'export'])
             ->middleware('throttle:5,1,exports')
             ->name('stock-count.export');
+        Route::post('/operations/reconcile/{line}', [OperationsController::class, 'reconcile'])
+            ->middleware('throttle:20,1,reconcile')->name('operations.reconcile');
         Route::get('/operations', [OperationsController::class, 'index'])->name('operations');
         Route::post('/purchases/{purchase}/cancel', [OperationsController::class, 'cancel'])->name('purchases.cancel');
         Route::post('/purchases/{purchase}/return/{line}', [OperationsController::class, 'returnGoods'])->name('purchases.return');

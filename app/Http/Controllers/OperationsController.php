@@ -6,11 +6,16 @@ use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderReceiptItem;
+use App\Services\InventoryReportXlsxExporter;
+use App\Services\LossReport;
 use App\Services\LotBalances;
+use App\Services\ReceiptLinks;
 use App\Services\ReceiptReview;
+use App\Services\WorkspaceProfile;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -33,6 +38,23 @@ class OperationsController extends Controller
 
         return $changed ? back()->with('status', 'Orden cancelada. Se liberaron las unidades por pedir.')
             : back()->withErrors(['cancel_reason' => 'Solo puedes cancelar órdenes pendientes sin recepciones.']);
+    }
+
+    public function reconcile(Request $request, PurchaseOrderReceiptItem $line): RedirectResponse
+    {
+        $data = $request->validate(['movement_id' => ['required', 'integer'], 'verified' => ['accepted']]);
+        DB::transaction(function () use ($line, $data) {
+            $match = ReceiptLinks::suggestions([$line->id])[$line->id] ?? null;
+            if (! $match || (int) $data['movement_id'] !== (int) $match->movement_id) {
+                throw ValidationException::withMessages(['movement_id' => 'La coincidencia cambió o ya está vinculada. Actualiza la revisión.']);
+            }
+            DB::table('receipt_links')->insert([
+                'line_id' => $line->id, 'movement_id' => $match->movement_id,
+                'actor' => session('inventory_username', 'admin'), 'created_at' => now(),
+            ]);
+        }, 3);
+
+        return back()->with('status', 'Entrada vinculada. Las existencias se conservaron.');
     }
 
     public function returnGoods(Request $request, PurchaseOrder $purchase, PurchaseOrderReceiptItem $line): RedirectResponse
@@ -58,6 +80,9 @@ class OperationsController extends Controller
             }
             $product = Product::findOrFail($line->purchaseOrderItem->product_id);
             $entry = InventoryMovement::where('receipt_line_id', $line->id)->where('type', 'entry')->first();
+            if (! $entry) {
+                $entry = InventoryMovement::findOrFail(DB::table('receipt_links')->where('line_id', $line->id)->value('movement_id'));
+            }
             if ($entry?->lot !== null) {
                 InventoryMovement::checkLot($product->id, $entry->lot, $entry->expires_on, $units);
             }
@@ -94,13 +119,14 @@ class OperationsController extends Controller
             ->orderByRaw('l.expiry IS NULL, l.expiry, p.id, l.lot');
     }
 
-    public function index(Request $request): View
+    public function index(Request $request): View|Response
     {
         $tab = $request->validate(['tab' => ['sometimes', 'in:lots,losses,history,purchases']])['tab'] ?? 'lots';
         $params = ['tab' => $tab];
         $today = today();
         $start = $today->toDateString();
-        $end = $today->copy()->addDays(30)->toDateString();
+        $days = app(WorkspaceProfile::class)->read()['expiry_days'];
+        $end = $today->copy()->addDays($days)->toDateString();
         $losses = [];
         if (in_array($tab, ['history', 'losses'], true)) {
             $fields = [
@@ -136,13 +162,20 @@ class OperationsController extends Controller
         } elseif ($tab === 'purchases') {
             $rows = ReceiptReview::discrepancies()->orderByDesc('order_id')->orderBy('item_id')->orderBy('line_id');
         } elseif ($tab === 'losses') {
-            $base = DB::table('inventory_movements as m')->join('products as p', 'p.id', '=', 'm.product_id')
-                ->where('m.type', 'exit')->whereIn('m.reason', ['damage', 'expired', 'loss']);
+            $base = LossReport::query();
             $this->period($base, 'm.created_at', $params);
-            $losses = (clone $base)->groupBy('m.reason')
-                ->selectRaw('m.reason, SUM(m.quantity) AS units, SUM(ROUND(p.buy_price * 100) * m.quantity) AS cents,
-                    SUM(CASE WHEN COALESCE(p.buy_price, 0) <= 0 THEN m.quantity ELSE 0 END) AS unpriced')->get();
-            $rows = $base->select('m.*', 'p.name', 'p.buy_price')->orderByDesc('m.id');
+            $losses = LossReport::summary($base);
+            $period = ($params['from'] ?? 'Inicio').' - '.($params['until'] ?? 'Actualidad');
+            if ($request->input('export') === 'xlsx') {
+                $xlsx = app(InventoryReportXlsxExporter::class)->losses($losses, $period);
+
+                return response($xlsx, 200, [
+                    'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'Content-Disposition' => 'attachment; filename="perdidas-wm.xlsx"',
+                    'Cache-Control' => 'private, no-store',
+                ]);
+            }
+            $rows = $base->select('m.*', 'p.name', 'p.buy_price', 'c.cents')->orderByDesc('m.id');
         } else {
             $events = DB::table('inventory_movements as m')->join('products as p', 'p.id', '=', 'm.product_id')
                 ->selectRaw("m.created_at AS stamp, m.id, 'movement' AS kind, m.created_by AS actor,
@@ -160,10 +193,13 @@ class OperationsController extends Controller
             }
         }
 
+        $page = $rows->simplePaginate(25)->appends($params);
+
         return view('operations', [
-            'params' => $params, 'losses' => $losses,
+            'suggestions' => $tab === 'purchases' ? ReceiptLinks::suggestions($page->pluck('line_id')->filter()->all()) : [],
+            'period' => $period ?? null, 'days' => $days, 'params' => $params, 'losses' => $losses,
             'tab' => $tab, 'filter' => $params['filter'] ?? null, 'start' => $start, 'end' => $end,
-            'rows' => $rows->simplePaginate(25)->appends($params),
+            'rows' => $page,
         ]);
     }
 

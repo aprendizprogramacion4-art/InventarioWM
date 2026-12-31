@@ -9,11 +9,11 @@ use Illuminate\Support\Str;
 class ProductSheet
 {
     /** Read a tab-separated selection without executing spreadsheet formulas. */
-    public function parse(string $source): array
+    public function parse(string $source, int $limit = 50): array
     {
         $lines = preg_split('/\R/u', trim($source, "\n\r"));
-        if (count($lines) > 50) {
-            return [[], ['Pega hasta 50 filas por lote.']];
+        if (count($lines) > $limit) {
+            return [[], ["Pega hasta {$limit} filas por lote."]];
         }
 
         $categories = Category::pluck('id', 'name');

@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\InventoryMovement;
 use App\Models\Product;
+use App\Services\LotBalances;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -170,6 +172,7 @@ class InventoryMovementController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
+            'fefo' => ['sometimes', 'boolean'],
             'request_id' => ['sometimes', 'uuid'],
             'expected_stock' => ['sometimes', 'required', 'integer', 'min:0', 'max:1000000'],
             'reason' => ['nullable', Rule::in(array_keys(InventoryMovement::REASONS))],
@@ -196,11 +199,17 @@ class InventoryMovementController extends Controller
         }
         $data['created_by'] = (string) session('inventory_username', config('inventory.admin_username', 'admin'));
 
+        if (! empty($data['fefo']) && ($data['type'] !== 'exit' || isset($data['lot'])
+            || in_array($data['reason'] ?? null, ['damage', 'loss', 'expired'], true))) {
+            return back()->withErrors(['lot' => 'Usa FEFO solo para salidas de consumo sin lote manual. Para bajas identifica el lote afectado.'])->withInput();
+        }
+
         $requestId = $data['request_id'] ?? null;
         $expectedStock = $data['expected_stock'] ?? null;
         unset($data['request_id'], $data['expected_stock']);
 
-        $error = DB::transaction(function () use ($data, $requestId, $expectedStock) {
+        $allocation = [];
+        $error = DB::transaction(function () use ($data, $requestId, $expectedStock, &$allocation) {
             $product = Product::query()->whereKey($data['product_id'])->lockForUpdate()->firstOrFail();
 
             if ($requestId !== null && InventoryMovement::where('request_id', $requestId)->exists()) {
@@ -228,35 +237,36 @@ class InventoryMovementController extends Controller
                 return 'El movimiento supera el límite máximo permitido de existencias.';
             }
 
-            // SQLite does not provide row-level locks for lockForUpdate().
-            // Compare-and-swap ensures the stock still matches the value read
-            // above before this request reserves the new balance.
-            $stockUpdated = DB::table('products')
-                ->where('id', $product->id)
-                ->where('stock', $stockBefore)
-                ->update([
-                    'stock' => $stockAfter,
-                    'updated_at' => now(),
-                ]);
-
-            if ($stockUpdated !== 1) {
-                return 'Las existencias cambiaron mientras se registraba el movimiento. Actualiza la página e inténtalo nuevamente.';
+            $parts = ! empty($data['fefo'])
+                ? LotBalances::allocate($product->id, (int) $data['quantity'], $stockBefore)
+                : [[]];
+            if (! $parts) {
+                return 'Revisa los saldos por lote. FEFO necesita suficientes unidades con fecha vigente y sin diferencias.';
             }
+            $allocation = ! empty($data['fefo']) ? $parts : [];
+            unset($data['fefo']);
+            foreach ($parts as $index => $part) {
+                $row = $part + $data;
+                $next = $data['type'] === 'entry' ? $stockAfter : $stockBefore - $row['quantity'];
+                if (DB::table('products')->where('id', $product->id)->where('stock', $stockBefore)
+                    ->update(['stock' => $next, 'updated_at' => now()]) !== 1) {
+                    $message = 'Las existencias cambiaron mientras se registraba el movimiento. Actualiza la página e inténtalo nuevamente.';
+                    if ($index === 0) {
+                        return $message;
+                    }
 
-            // Keep the stock update and immutable ledger entry in one
-            // transaction: a failed movement insert rolls the stock back.
-            $movement = new InventoryMovement([
-                ...$data,
-                'stock_before' => $stockBefore,
-                'stock_after' => $stockAfter,
-            ]);
+                    // A later conflict must also roll back the earlier FEFO allocations.
+                    throw ValidationException::withMessages(['quantity' => $message]);
+                }
 
-            if ($requestId !== null) {
-                $movement->request_id = $requestId;
-            }
-
-            if (! $movement->save()) {
-                throw new RuntimeException('No se pudo registrar el movimiento de inventario.');
+                $movement = new InventoryMovement($row + ['stock_before' => $stockBefore, 'stock_after' => $next]);
+                if ($index === 0 && $requestId !== null) {
+                    $movement->request_id = $requestId;
+                }
+                if (! $movement->save()) {
+                    throw new RuntimeException('No se pudo registrar el movimiento de inventario.');
+                }
+                $stockBefore = $next;
             }
 
             return null;
@@ -266,6 +276,11 @@ class InventoryMovementController extends Controller
             return back()->withErrors(['quantity' => $error])->withInput();
         }
 
-        return redirect()->route('dashboard')->with('status', 'Movimiento de inventario registrado.');
+        $status = 'Movimiento de inventario registrado.';
+        if ($allocation) {
+            $status .= ' FEFO · '.collect($allocation)->map(fn ($part) => $part['lot'].' ('.$part['quantity'].')')->implode(', ');
+        }
+
+        return redirect()->route('dashboard')->with('status', $status);
     }
 }
