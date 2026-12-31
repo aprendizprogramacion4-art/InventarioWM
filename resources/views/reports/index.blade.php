@@ -13,6 +13,7 @@
         <h1>Informes de inventario</h1>
         <p class="muted text-wm-muted">Consulta el valor de las existencias y los movimientos del periodo.</p>
     </div>
+    @if (\App\Services\EmployeeModules::allows('reports.excel'))
     <div class="report-actions" role="group" aria-label="Exportar informe">
         <button hidden type="button" class="button button-outline wm-action" data-print><x-wm.icon name="printer" /> Imprimir / Guardar PDF</button>
         <a class="button button-orange wm-action" href="{{ route('reports.excel') }}"><x-wm.icon name="download" /> Descargar inventario Excel</a>
@@ -33,8 +34,10 @@
         <x-wm.button :href="route('reports.monthly')" variant="outline"><x-wm.icon name="chart-column" /> Comparar movimientos por mes</x-wm.button>
         <span class="wm-pdf-message" role="status"></span>
     </div>
+    @endif
 </section>
 
+@if (\App\Services\EmployeeModules::allows('reports.columns'))
 <details class="panel wm-disclosure wm-columns">
     <summary><x-wm.icon name="download" /> Elegir columnas para CSV <x-wm.icon name="chevron-down" /></summary>
     <form class="disclosure-content" action="{{ route('reports.columns') }}" method="GET">
@@ -48,6 +51,7 @@
         <button type="submit" class="button button-dark">Descargar CSV personalizado</button>
     </form>
 </details>
+@endif
 <nav class="report-sections" aria-label="Secciones del informe">
     <strong>Ir a la sección</strong>
     <x-wm.button href="#compras" variant="outline" size="sm">Compras</x-wm.button>

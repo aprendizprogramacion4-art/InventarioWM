@@ -9,8 +9,10 @@ use App\Models\ProductAudit;
 use App\Models\Supplier;
 use App\Models\SupplierDelivery;
 use App\Services\InventoryCatalog;
+use App\Services\LossReport;
 use App\Services\LotBalances;
 use App\Services\ProductSheet;
+use App\Services\ProductWorkbook;
 use App\Services\SupplierDeliveryPendingSummary;
 use App\Services\WorkspaceAlerts;
 use Illuminate\Http\JsonResponse;
@@ -142,6 +144,7 @@ class ProductController extends Controller
         $lotAlerts = $admin ? LotBalances::alerts() : [];
 
         return view('dashboard', [
+            'lossMonths' => $admin ? LossReport::months() : [],
             'lotAlerts' => $lotAlerts,
             'products' => $products,
             'catalogFilters' => $filters,
@@ -281,9 +284,15 @@ class ProductController extends Controller
             return view('products.import');
         }
 
-        $request->validate(['sheet' => ['required', 'string', 'max:25000']]);
-        $source = $request->input('sheet');
-        [$rows, $issues] = $sheet->parse($source);
+        $bulk = $request->hasFile('workbook') || $request->boolean('bulk');
+        if ($request->hasFile('workbook')) {
+            $request->validate(['workbook' => ['required', 'file', 'extensions:xlsx', 'max:2048'], 'approve' => ['prohibited']]);
+            $source = app(ProductWorkbook::class)->read($request->file('workbook'));
+        } else {
+            $request->validate(['sheet' => ['required', 'string', $bulk ? 'max:250000' : 'max:25000']]);
+            $source = $request->input('sheet');
+        }
+        [$rows, $issues] = $sheet->parse($source, $bulk ? 500 : 50);
         $revision = hash('sha256', serialize($rows));
 
         if ($request->has('approve') && ! $issues) {
@@ -300,7 +309,7 @@ class ProductController extends Controller
             }
         }
 
-        return view('products.import', compact('source', 'rows', 'issues', 'revision'));
+        return view('products.import', compact('source', 'rows', 'issues', 'revision', 'bulk'));
     }
 
     public function show(Request $request, Product $product): View
@@ -321,6 +330,7 @@ class ProductController extends Controller
             'outgoing' => $outgoing,
             'reorder' => max(0, $product->minimum_stock + (int) ceil($outgoing * 7 / 30) - $product->stock),
             'recent' => $product->movements()->latest()->orderByDesc('id')->limit(5)->get(),
+            'costHistory' => $admin ? DB::table('product_cost_history')->where('product_id', $product->id)->orderByDesc('id')->limit(20)->get() : null,
             'orders' => $admin ? $product->purchaseOrderItems()->with('order')->orderByDesc('id')->limit(5)->get() : null,
         ]);
     }

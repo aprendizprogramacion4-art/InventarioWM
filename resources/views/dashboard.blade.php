@@ -5,6 +5,9 @@
 @php
     $needsCategory = $canManageCatalog && $categories->isEmpty();
     $showProductForm = $canManageCatalog && ! $needsCategory;
+    $employee = request()->attributes->get('inventory_account');
+    $canEnter = ! $employee || $employee->can_enter;
+    $canExit = ! $employee || $employee->can_exit;
     $canMove = \App\Services\EmployeeModules::allows('movements.store');
     $movementError = $errors->any() && (old('request_id') || $errors->has('product_id'));
     $showMovementForm = $canMove && ($totalProducts > 0 || $errors->has('product_id'));
@@ -46,6 +49,19 @@
         @endif
     </div>
 </section>
+@if ($lossMonths && max($lossMonths) > 0)
+    <details class="panel wm-analysis" data-value-metric open>
+        <summary>Pérdidas mensuales · últimos seis meses</summary>
+        <ol class="wm-loss-bars">
+            @foreach ($lossMonths as $month => $amount)
+                <li><a href="{{ route('operations', ['tab' => 'losses', 'from' => $month.'-01', 'until' => \Carbon\Carbon::parse($month.'-01')->endOfMonth()->toDateString()]) }}">{{ $month }}</a>
+                    <meter min="0" max="{{ max($lossMonths) }}" value="{{ $amount }}" aria-label="Pérdidas {{ $month }}"></meter>
+                    <strong>$ {{ number_format($amount, 2, ',', '.') }}</strong></li>
+            @endforeach
+        </ol>
+        <small>COP · Mes actual en curso. Los registros anteriores sin costo histórico se estiman al costo actual.</small>
+    </details>
+@endif
 @if ($lotAlerts)
     <section class="panel wm-analysis" aria-label="Productos en riesgo por vencimiento">
         <h2>Productos en riesgo por vencimiento</h2>
@@ -283,14 +299,22 @@
             <div class="form-grid movement-form-row">
                 <x-wm.field label="¿Qué deseas registrar?" for="movement-type" :required="true" hint="Elige si las unidades se suman o se restan." :error="$errors->first('type')">
                     <select class="wm-control" id="movement-type" name="type" required @if ($errors->has('type')) aria-invalid="true" aria-describedby="movement-type-hint movement-type-error" @else aria-describedby="movement-type-hint" @endif>
-                        <option value="entry" @selected(old('type', 'entry') === 'entry')>Entrada · Sumar unidades</option>
-                        <option value="exit" @selected(old('type') === 'exit')>Salida · Restar unidades</option>
+                        @if ($canEnter)
+                            <option value="entry" @selected(old('type', 'entry') === 'entry')>Entrada · Sumar unidades</option>
+                        @endif
+                        @if ($canExit)
+                            <option value="exit" @selected(old('type') === 'exit')>Salida · Restar unidades</option>
+                        @endif
                     </select>
                 </x-wm.field>
                 <x-wm.field label="Cantidad" for="movement-quantity" :required="true" :error="$errors->first('quantity')">
                     <input class="wm-control" id="movement-quantity" type="number" max="1000000" name="quantity" value="{{ old('quantity', 1) }}" min="1" required @if ($errors->has('quantity')) aria-invalid="true" aria-describedby="movement-quantity-error" @endif>
                 </x-wm.field>
             </div>
+            @if ($canExit)
+            <label class="wm-fefo"><input type="checkbox" name="fefo" value="1" @checked(old('fefo'))> Salida FEFO · Usar primero los lotes que vencen antes</label>
+            <small>Para consumo. Se reparten las unidades entre lotes vigentes con fecha, sin incluir vencidos. Deja el lote manual vacío.</small>
+            @endif
             <output id="movement-preview" aria-live="polite" for="movement-product-search movement-type movement-quantity" hidden></output>
             <details class="wm-extra" @if (old('reason') || old('lot') || old('expires_on') || $errors->hasAny(['reason', 'lot', 'expires_on'])) open @endif>
                 <summary>Devolución, baja o referencia de lote</summary>
@@ -298,7 +322,8 @@
                 <select class="wm-control" name="reason" id="movement-reason">
                     <option value="">Movimiento general</option>
                     @foreach (App\Models\InventoryMovement::REASONS as $code => $label)
-                        @continue($code === 'supplier_return')
+                        @continue($code === 'supplier_return' || ($code === 'customer_return' ? ! $canEnter : ! $canExit))
+                        @continue($employee && ! $employee->can_write_off && in_array($code, ['loss', 'damage', 'expired']))
                         <option value="{{ $code }}" @selected(old('reason') === $code)>{{ $label }}</option>
                     @endforeach
                 </select>

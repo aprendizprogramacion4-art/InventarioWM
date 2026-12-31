@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\EmployeeActivity;
+use App\Services\EmployeeModules;
 use App\Services\InventoryCatalog;
 use App\Services\WorkspaceProfile;
 use Illuminate\Database\Eloquent\Builder;
@@ -71,7 +72,7 @@ class UserController extends Controller
                 'required', 'string', 'regex:/^[A-Za-z0-9._-]+$/', 'max:100',
                 $unique, Rule::notIn([(string) config('inventory.admin_username')]),
             ],
-            'modules' => ['sometimes', 'array:can_move,can_count,can_report', 'required_array_keys:can_move,can_count,can_report'],
+            'modules' => ['sometimes', 'array:'.implode(',', array_keys(EmployeeModules::LABELS)), 'required_array_keys:can_move,can_count,can_report'],
             'modules.*' => ['required', 'boolean'],
             'password' => [$user ? 'nullable' : 'required', 'string', 'min:8', 'max:255', 'confirmed'],
         ], [

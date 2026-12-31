@@ -80,7 +80,9 @@
 <section class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div><h2>Movimientos registrados</h2><p class="muted result-count text-wm-muted">{{ $movements->total() }} {{ $movements->total() === 1 ? 'registro encontrado' : 'registros encontrados' }} · Los totales incluyen todas las páginas.</p></div>
-        <a class="button button-orange wm-action" href="{{ route('movements.export', request()->only(['product_id', 'type', 'from', 'to', 'reason', 'lot'])) }}"><x-wm.icon name="download" /> Descargar CSV para Excel</a>
+        @if (\App\Services\EmployeeModules::allows('movements.export'))
+            <a class="button button-orange wm-action" href="{{ route('movements.export', request()->only(['product_id', 'type', 'from', 'to', 'reason', 'lot'])) }}"><x-wm.icon name="download" /> Descargar CSV para Excel</a>
+        @endif
     </div>
     <div class="table-scroll movement-history max-w-full overflow-x-auto rounded-xl border border-wm-border bg-wm-panel"><table>
         <thead><tr><th scope="col">Fecha y hora</th><th scope="col">Producto</th><th scope="col">Tipo</th><th scope="col">Cantidad</th><th scope="col">Saldo anterior</th><th scope="col">Saldo posterior</th><th scope="col">Motivo / observación</th><th scope="col">Responsable</th></tr></thead>

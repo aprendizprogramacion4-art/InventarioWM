@@ -12,6 +12,7 @@
     </div>
 </section>
 
+@if (\App\Services\EmployeeModules::allows('stock-count.store'))
 <section class="panel stock-count-panel rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10">
     <div class="panel-heading mb-5 flex items-center gap-3">
         <div>
@@ -80,6 +81,7 @@
         <p class="muted text-wm-muted">El historial conserva quién contó, quién revisó, las cantidades comparadas y la decisión tomada.</p>
     </div>
 </section>
+@endif
 
 <section id="conteos" class="panel panel-table rounded-2xl border border-wm-border bg-wm-panel shadow-lg shadow-black/10 p-5 sm:p-6">
     <div class="section-heading mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">

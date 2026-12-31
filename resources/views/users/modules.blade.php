@@ -1,6 +1,6 @@
 <fieldset class="wm-modules">
     <legend>Permisos del empleado</legend>
-    <p>El catálogo y el historial de movimientos siguen disponibles para consulta.</p>
+    <p>Los permisos de acción requieren el módulo correspondiente. Las bajas requieren también permiso de salida. El historial sigue disponible para consulta.</p>
     @foreach (\App\Services\EmployeeModules::LABELS as $key => $label)
         <label>
             <input type="hidden" name="modules[{{ $key }}]" value="0">

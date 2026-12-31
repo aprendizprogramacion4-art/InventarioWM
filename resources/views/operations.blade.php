@@ -30,7 +30,7 @@
     @endif
     @if ($tab === 'lots')
         <nav class="wm-doctor-actions" aria-label="Filtrar lotes">
-            @foreach (['all' => 'Todos', 'review' => 'Revisar saldos', 'expired' => 'Vencidos', 'soon' => 'De hoy a 30 días', 'undated' => 'Sin fecha'] as $key => $label)
+            @foreach (['all' => 'Todos', 'review' => 'Revisar saldos', 'expired' => 'Vencidos', 'soon' => "De hoy a {$days} días", 'undated' => 'Sin fecha'] as $key => $label)
                 <x-wm.button :href="route('operations', ['tab' => 'lots', 'filter' => $key])" size="sm" :variant="$filter === $key ? 'dark' : 'outline'" :aria-current="$filter === $key ? 'page' : null">{{ $label }}</x-wm.button>
             @endforeach
         </nav>
@@ -38,14 +38,21 @@
     @elseif ($tab === 'purchases')
         <p>Solo aparecen diferencias entre órdenes, recepciones y movimientos vinculados. Verifica los registros antiguos sin vínculo antes de devolver. Una devolución no reduce la cantidad recibida original.</p>
     @elseif ($tab === 'losses')
-        <h2>Pérdidas estimadas · $ {{ number_format($losses->sum('cents') / 100, 2, ',', '.') }} COP</h2>
-        <p>Se usa el costo de compra actual de cada producto. El total incluye todas las páginas del período seleccionado.</p>
-        @foreach ($losses as $loss)
-            <p><strong>{{ App\Models\InventoryMovement::REASONS[$loss->reason] }}</strong> · {{ $loss->units }} unidades · $ {{ number_format($loss->cents / 100, 2, ',', '.') }} COP
-                @if ($loss->unpriced)
-                    · {{ $loss->unpriced }} unidades sin costo positivo
-                @endif
-            </p>
+        <h2>Pérdidas · $ {{ number_format(array_sum(array_column($losses, 2)), 2, ',', '.') }} COP</h2>
+        <p>Las nuevas bajas conservan el costo unitario del día de registro. Las anteriores sin costo histórico usan el costo actual como estimación. Incluye todas las páginas.</p>
+        <div class="wm-doctor-actions">
+            <x-wm.button :href="route('operations', $params + ['export' => 'xlsx'])" variant="outline">Descargar resumen Excel</x-wm.button>
+            @if (is_file(public_path('build/manifest.json')) || is_file(public_path('hot')))
+                <button hidden type="button" class="button button-outline" data-pdf="{{ json_encode(['losses' => $losses, 'period' => $period]) }}">Descargar resumen PDF</button>
+                <span class="wm-pdf-message" role="status"></span>
+                @push('scripts')
+                    @vite('resources/js/report-pdf.js')
+                @endpush
+            @endif
+        </div>
+        @foreach ($losses as [$label, $units, $amount, $estimated, $unpriced])
+            <p><strong>{{ $label }}</strong> · {{ $units }} unidades · $ {{ number_format($amount, 2, ',', '.') }} COP
+                · {{ $estimated }} estimadas · {{ $unpriced }} sin costo positivo</p>
         @endforeach
         <p>Para registrar una baja elige Salida y selecciona Daño, Pérdida o Vencimiento. Explica el motivo y confirma la cantidad.</p>
         <x-wm.button :href="route('dashboard').'#registrar-movimiento'">Registrar movimiento</x-wm.button>
@@ -70,7 +77,7 @@
                     @elseif ($row->expiry === $start)
                         <strong>Vence hoy · {{ $row->expiry }}</strong>
                     @elseif ($row->expiry <= $end)
-                        <strong>Vence en 30 días o menos · {{ $row->expiry }}</strong>
+                        <strong>Vence en {{ $days }} días o menos · {{ $row->expiry }}</strong>
                     @else
                         Vence el {{ $row->expiry }}
                     @endif
@@ -83,11 +90,21 @@
                         <p>Revisa el producto, la orden y el motivo de los movimientos vinculados.</p>
                     @endif
                 </div>
+                @isset($suggestions[$row->line_id])
+                    @php($match = $suggestions[$row->line_id])
+                    <form action="{{ route('operations.reconcile', $row->line_id) }}" method="POST" class="form-stack" data-confirm="¿Vincular esta entrada histórica sin cambiar el stock?" data-action="Vincular">
+                        @csrf
+                        <input type="hidden" name="movement_id" value="{{ $match->movement_id }}">
+                        <p>Entrada #{{ $match->movement_id }} · {{ $match->created_at }} · {{ $match->created_by }} · {{ $row->received }} unidades</p>
+                        <label><input type="checkbox" name="verified" value="1" required> Verifiqué la recepción y las devoluciones previas.</label>
+                        <button type="submit" class="button button-outline">Vincular entrada</button>
+                    </form>
+                @endisset
                 <p>Línea {{ $row->line_id ?? 'sin recepción' }} · Recibido {{ $row->received }} · Entradas vinculadas {{ $row->incoming }} · Devuelto {{ $row->returned }}</p>
                 <x-wm.button :href="route('purchases.show', $row->order_id)" size="sm" variant="outline">Ver orden</x-wm.button>
             @elseif ($tab === 'losses')
                 <div><strong>{{ $row->name }} · −{{ $row->quantity }}</strong><p>{{ App\Models\InventoryMovement::description($row) }}</p></div>
-                <small>$ {{ number_format(round($row->buy_price * 100) * $row->quantity / 100, 2, ',', '.') }} COP · {{ $row->created_at }} · {{ $row->created_by }}</small>
+                <small>$ {{ number_format(($row->cents ?? round($row->buy_price * 100)) * $row->quantity / 100, 2, ',', '.') }} COP · {{ $row->cents === null ? 'Estimado' : 'Costo registrado' }} · {{ $row->created_at }} · {{ $row->created_by }}</small>
             @else
                 <div><strong>{{ ['movement' => 'Movimiento', 'audit' => 'Catálogo', 'order' => 'Compra', 'cancel' => 'Cancelación'][$row->kind] }}</strong>
                     <p>{{ $row->detail }}</p></div>

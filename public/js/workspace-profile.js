@@ -54,6 +54,8 @@
     trigger.addEventListener('click', () => {
         form.elements.reading.value = document.querySelector('main').dataset.reading || 'standard';
         form.elements.area.value = form.elements.area.defaultValue;
+        for (const box of form.querySelectorAll('[name="hidden_columns[]"]')) box.checked = box.defaultChecked;
+        if (form.elements.expiry_days) form.elements.expiry_days.value = form.elements.expiry_days.defaultValue;
         if (form.elements.indicators) form.elements.indicators.value = document.querySelector('main').dataset.indicators || 'all';
         if (form.elements.days) form.elements.days.value = form.elements.days.dataset.saved || form.elements.days.querySelector('[selected]').value;
         name.value = headerName.textContent;
@@ -150,6 +152,12 @@
             document.querySelector('main').dataset.indicators = result.indicators;
             if (form.elements.days) form.elements.days.dataset.saved = result.days;
             renderAvatar(summary, result.photo ? 'data:image/jpeg;base64,' + result.photo : null, result.initials);
+            if (form.elements.expiry_days) form.elements.expiry_days.defaultValue = result.expiry_days;
+            for (const box of form.querySelectorAll('[name="hidden_columns[]"]')) {
+                box.defaultChecked = result.hidden_columns.includes(box.value);
+            }
+            const table = document.querySelector('.catalog-table');
+            if (table) table.dataset.hide = result.hidden_columns.join(' ');
             editor.close();
         } catch {
             showError('No se pudo guardar el perfil. Verifica la conexión y vuelve a intentarlo.');

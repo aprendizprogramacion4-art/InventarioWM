@@ -48,6 +48,8 @@ class WorkspaceProfile
             'area' => $settings['area'] ?? '',
             'reading' => $settings['reading'] ?? 'standard',
             'indicators' => $settings['indicators'] ?? 'all',
+            'expiry_days' => $settings['expiry_days'] ?? 30,
+            'hidden_columns' => $settings['hidden_columns'] ?? [],
             'days' => $settings['days'] ?? 7,
         ];
     }
@@ -67,12 +69,15 @@ class WorkspaceProfile
             'area' => array_key_exists('area', $preferences) ? (string) $preferences['area'] : $current['area'],
             'reading' => $preferences['reading'] ?? $current['reading'],
             'indicators' => $preferences['indicators'] ?? $current['indicators'],
+            'expiry_days' => (int) ($preferences['expiry_days'] ?? $current['expiry_days']),
+            'hidden_columns' => isset($preferences['columns_present']) ? ($preferences['hidden_columns'] ?? []) : $current['hidden_columns'],
             'days' => (int) ($preferences['days'] ?? $current['days']),
         ];
 
         $disk = Storage::disk('local');
 
-        return $settings['indicators'] === 'all' && $settings['name'] === null && $settings['photo'] === null && $settings['area'] === '' && $settings['days'] === 7 && $settings['reading'] === 'standard'
+        return ! $settings['hidden_columns'] && $settings['expiry_days'] === 30
+            && $settings['indicators'] === 'all' && $settings['name'] === null && $settings['photo'] === null && $settings['area'] === '' && $settings['days'] === 7 && $settings['reading'] === 'standard'
             ? $disk->delete($this->path)
             : $disk->put($this->path, json_encode($settings, JSON_THROW_ON_ERROR), 'private');
     }

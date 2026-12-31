@@ -9,6 +9,13 @@
         <li>Código (SKU)</li><li>Nombre</li><li>Categoría existente</li><li>Cantidad inicial</li><li>Mínimo</li>
     </ol>
     <p>Usa formato de texto para conservar ceros a la izquierda del SKU. Los precios quedarán en cero hasta que los edites.</p>
+    <form method="POST" action="{{ route('products.import') }}" enctype="multipart/form-data" class="form-stack">
+        @csrf
+        <label for="workbook">Subir libro Excel (.xlsx) · hasta 500 productos y 2 MB</label>
+        <small>Usa una sola hoja, sin títulos ni fórmulas, con las mismas columnas A a E. Revisa los datos antes de confirmar.</small>
+        <input id="workbook" class="wm-control" name="workbook" type="file" accept=".xlsx" required>
+        <button type="submit" class="button button-outline">Revisar archivo Excel</button>
+    </form>
     @if (!empty($issues))
         <div class="error-box" role="alert">
             <strong>No se guardó ningún producto.</strong>
@@ -17,8 +24,9 @@
     @endif
     <form method="POST" action="{{ route('products.import') }}" class="form-stack">
         @csrf
+        @if (!empty($bulk))<input type="hidden" name="bulk" value="1">@endif
         <label for="sheet">Pega las celdas aquí</label>
-        <textarea class="wm-control" rows="6" id="sheet" name="sheet" maxlength="25000" required>{{ $source ?? '' }}</textarea>
+        <textarea class="wm-control" rows="6" id="sheet" name="sheet" maxlength="{{ !empty($bulk) ? 250000 : 25000 }}" required>{{ $source ?? '' }}</textarea>
         <button class="button button-outline" type="submit">Revisar filas</button>
     </form>
     @if (!empty($rows) && empty($issues))
@@ -40,6 +48,7 @@
             </div>
             <form method="POST" action="{{ route('products.import') }}" data-confirm="Se crearán {{ count($rows) }} productos y sus entradas iniciales." data-action="Importar">
                 @csrf
+                @if ($bulk)<input type="hidden" name="bulk" value="1">@endif
                 <textarea hidden name="sheet">{{ $source }}</textarea>
                 <input type="hidden" name="approve" value="{{ $revision }}">
                 <button class="button button-dark" type="submit">Importar filas revisadas</button>
