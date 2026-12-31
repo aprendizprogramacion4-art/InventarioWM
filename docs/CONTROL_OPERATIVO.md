@@ -30,6 +30,15 @@ Ejecuta `php artisan inventory:test --host=0.0.0.0` y abre el puerto privado 801
 8. En Perfil cambia los indicadores, guarda y recarga. Comprueba la vista con otro usuario. Ocultar importes es una preferencia visual del panel, no una restricción de acceso.
 9. La línea de tiempo incluye movimientos, cambios de producto y altas y cancelaciones de compra. Para consultar accesos utiliza Configuración. Revisa también formularios, botones y desplazamiento interno de tablas a 390, 768 y 1280 px.
 
+## Comprobación de lotes y vencimientos
+
+En una base de pruebas, empieza con un producto sin existencias. Registra dos entradas de seis unidades en lotes distintos. Asigna al primero la fecha de hoy y deja el segundo sin fecha. Registra una salida de dos unidades sin indicar lote.
+
+- En **Lotes y vencimientos → Revisar saldos** aparecen los dos lotes. Las 12 unidades con lote superan en 2 las 10 disponibles. La diferencia corresponde al producto y se muestra en cada lote. No sumes esas alertas.
+- **De hoy a 30 días** incluye ambos extremos. **Vencidos** muestra fechas anteriores a hoy. **Sin fecha** muestra el segundo lote y conserva la alerta calculada con todos los lotes del producto.
+- Un saldo negativo se marca por separado y no compensa saldos positivos. Los lotes en cero se ocultan. Un total etiquetado inferior al inventario puede corresponder a unidades sin lote.
+- Antes de ajustar existencias, verifica el conteo físico y el historial del producto. Estos filtros solo consultan datos.
+
 ## Segundo factor opcional del administrador
 
 Usa una terminal privada fuera de grabaciones. Ejecuta `php artisan inventory:otp-key`. El comando genera una clave y no modifica el entorno. Nunca publiques su salida ni envíes capturas del código o del archivo .env.
