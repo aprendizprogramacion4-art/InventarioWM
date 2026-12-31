@@ -9,7 +9,12 @@
         @endforeach
     </nav>
     @if ($tab === 'lots')
-        <p>El saldo por lote usa solo movimientos etiquetados. Una salida sin lote o un ajuste por conteo puede generar diferencias. Verifica físicamente los saldos negativos o superiores a las existencias.</p>
+        <nav class="wm-doctor-actions" aria-label="Filtrar lotes">
+            @foreach (['all' => 'Todos', 'review' => 'Revisar saldos', 'expired' => 'Vencidos', 'soon' => 'De hoy a 30 días', 'undated' => 'Sin fecha'] as $key => $label)
+                <x-wm.button :href="route('operations', ['tab' => 'lots', 'filter' => $key])" size="sm" :variant="$filter === $key ? 'dark' : 'outline'" :aria-current="$filter === $key ? 'page' : null">{{ $label }}</x-wm.button>
+            @endforeach
+        </nav>
+        <p>Los saldos incluyen solo movimientos con lote. Si ves una alerta, revisa los conteos y las salidas sin lote antes de ajustar las existencias.</p>
     @elseif ($tab === 'losses')
         <p>Para registrar una baja elige Salida y selecciona Daño, Pérdida o Vencimiento. Explica el motivo y confirma la cantidad.</p>
         <x-wm.button :href="route('dashboard').'#registrar-movimiento'">Registrar movimiento</x-wm.button>
@@ -21,14 +26,19 @@
             @if ($tab === 'lots')
                 <div><strong>{{ $row->name }} · {{ $row->sku }}</strong><p>Lote {{ $row->lot }} · Saldo {{ $row->balance }} · Existencias totales {{ $row->stock }}</p></div>
                 <div>
-                    @if ($row->balance < 0 || $row->balance > $row->stock)
-                        <strong>Revisar saldo</strong>
+                    @if ($row->balance < 0)
+                        <p><strong>Revisar saldo negativo</strong></p>
+                    @endif
+                    @if ($row->positive_units > $row->stock)
+                        <p><strong>Revisar saldo del producto</strong> · Los lotes con saldo positivo suman {{ $row->positive_units }} unidades y superan las existencias por {{ $row->positive_units - $row->stock }}.</p>
                     @endif
                     @if (! $row->expiry)
                         Sin fecha
-                    @elseif ($row->expiry < today()->toDateString())
+                    @elseif ($row->expiry < $start)
                         <strong>Vencido · {{ $row->expiry }}</strong>
-                    @elseif ($row->expiry <= today()->addDays(30)->toDateString())
+                    @elseif ($row->expiry === $start)
+                        <strong>Vence hoy · {{ $row->expiry }}</strong>
+                    @elseif ($row->expiry <= $end)
                         <strong>Vence en 30 días o menos · {{ $row->expiry }}</strong>
                     @else
                         Vence el {{ $row->expiry }}

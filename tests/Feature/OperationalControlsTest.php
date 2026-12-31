@@ -91,6 +91,42 @@ class OperationalControlsTest extends TestCase
         $this->assertSame(2, $product->fresh()->stock);
     }
 
+    public function test_lot_review_compares_all_positive_balances_with_current_stock(): void
+    {
+        $product = $this->order()->items->first()->product;
+        $data = ['product_id' => $product->id, 'notes' => 'Prueba de saldos'];
+        $entry = $data + ['type' => 'entry', 'quantity' => 6];
+        $this->post(route('movements.store'), $entry + ['lot' => 'WM-A', 'expires_on' => today()->toDateString()])->assertSessionHasNoErrors();
+        $this->post(route('movements.store'), $entry + ['lot' => 'WM-B'])->assertSessionHasNoErrors();
+        $review = route('operations', ['filter' => 'review']);
+        $this->get($review)->assertOk()->assertDontSee('Lote WM-A');
+
+        $this->post(route('movements.store'), $data + ['type' => 'exit', 'quantity' => 4])->assertSessionHasNoErrors();
+        $this->get($review)->assertOk()->assertSee('Lote WM-A')->assertSee('Lote WM-B')
+            ->assertSee('suman 12 unidades y superan las existencias por 2.');
+        $this->get(route('operations', ['filter' => 'undated']))->assertOk()
+            ->assertDontSee('Lote WM-A')->assertSee('Lote WM-B')->assertSee('Revisar saldo del producto');
+        $this->assertSame(10, $product->fresh()->stock);
+    }
+
+    public function test_lot_filters_include_today_and_day_thirty_and_exclude_empty_lots(): void
+    {
+        $this->freezeTime();
+        $product = $this->order()->items->first()->product;
+        $data = ['product_id' => $product->id, 'quantity' => 1, 'notes' => 'Prueba de fechas'];
+        foreach ([-1, 0, 1, 30, 31] as $days) {
+            $this->post(route('movements.store'), $data + [
+                'type' => 'entry', 'lot' => 'D'.$days, 'expires_on' => today()->addDays($days)->toDateString(),
+            ])->assertSessionHasNoErrors();
+        }
+        $this->post(route('movements.store'), $data + ['type' => 'exit', 'lot' => 'D1'])->assertSessionHasNoErrors();
+        $this->get(route('operations', ['filter' => 'soon']))->assertOk()->assertSee('Vence hoy')
+            ->assertViewHas('rows', fn ($rows) => $rows->pluck('lot')->all() === ['D0', 'D30']);
+        $this->get(route('operations', ['filter' => 'expired']))->assertOk()
+            ->assertViewHas('rows', fn ($rows) => $rows->pluck('lot')->all() === ['D-1']);
+        $this->getJson(route('operations', ['filter' => 'unknown']))->assertUnprocessable()->assertJsonValidationErrors('filter');
+    }
+
     public function test_admin_requires_a_fresh_authenticator_code_when_enabled(): void
     {
         $this->travelTo(now()->setTimestamp(2000000000));
