@@ -1,0 +1,17 @@
+.wm-hub { display:grid; gap:1rem; padding:clamp(1rem,3vw,2rem); min-width:0; overflow-wrap:anywhere; grid-template-columns:minmax(0,1fr) }
+.wm-hub h1,.wm-hub h2 {font-weight:750;line-height:1.2}
+.wm-hub h1 {font-size:1.6rem}
+.wm-hub h2 {font-size:1.15rem}
+.wm-hub form,.wm-hub label {display:grid; gap:.55rem; min-width:0}
+.wm-hub form {grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); align-items:end}
+.wm-dock {display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;margin:.65rem 0}
+.wm-hub .table-scroll {min-width:0;overflow-x:auto}
+.wm-hub table {width:100%;text-align:left}
+.wm-hub td,.wm-hub th {padding:.75rem;border-bottom:1px solid var(--ui-border);min-width:7rem}
+.wm-hub td:first-child {min-width:12rem}
+.wm-hub a:not(.button) {text-decoration:underline}
+.wm-hub .wm-trends {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1rem}
+.wm-trends article {background:var(--ui-surface-soft);border-left:4px solid #3478ee;border-radius:.6rem;padding:1rem}
+.wm-trends strong {font-size:1.55rem;display:block}
+.wm-hub canvas {width:min(100%,480px);touch-action:none;background:white;border:2px solid #5283d2;border-radius:.5rem}
+.wm-hub progress {width:100%;accent-color:#3478ee}

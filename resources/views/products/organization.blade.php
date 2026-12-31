@@ -1,7 +1,14 @@
-<details class="wm-extra">
+<details class="wm-extra" @if ($errors->hasAny(['aisle','rack','level'])) open @endif>
     <summary>Ubicación, presentación y foto</summary>
     <label for="product-location">Ubicación física</label>
     <input id="product-location" class="wm-control" name="location" value="{{ old('location', $record?->location) }}" maxlength="100" placeholder="Ej. Pasillo 2 · Estante B">
+    <p>Completa los tres campos para reemplazar el texto de ubicación al guardar.</p>
+    @foreach (['aisle' => 'Pasillo', 'rack' => 'Estantería', 'level' => 'Nivel'] as $key => $caption)
+        <label>{{ $caption }}<input class="wm-control" name="{{ $key }}" value="{{ old($key) }}" maxlength="16" pattern="[A-Za-z0-9_\-]+"></label>
+        @error($key)
+            <small role="alert">{{ $message }}</small>
+        @enderror
+    @endforeach
     <label for="unit-label">Presentación por unidad de inventario</label>
     <select class="wm-control" id="unit-label" name="unit_label">
         <option value="">Sin especificar</option>

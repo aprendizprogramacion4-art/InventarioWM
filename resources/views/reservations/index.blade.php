@@ -10,6 +10,15 @@
 </section>
 <div class="wm-reservations">
     @if ($admin)
+        <p>Desde {{ config('inventory.critical_units') }} unidades por reserva, el despacho exige segunda aprobación.
+            @unless (config('inventory.reviewer_id'))
+                Configura INVENTORY_REVIEWER_ID antes de entregar cantidades críticas.
+            @endunless
+        </p>
+    @elseif (request()->attributes->get('inventory_account')?->id === config('inventory.reviewer_id'))
+        <a class="button button-dark" href="{{ route('reservations.review') }}">Revisar entregas críticas</a>
+    @endif
+    @if ($admin)
         <nav class="wm-reserve-cards" aria-label="Resumen de solicitudes">
             @foreach (['pending' => ['Por aprobar', $totals->waiting], 'reserved' => ['Reservas activas', $totals->active], 'open' => ['Unidades separadas', $totals->held], 'late' => ['Atrasadas', $totals->late]] as $key => [$caption, $value])
                 <a class="panel wm-reserve-link" href="{{ route('reservations.index', ['state' => $key]) }}" @if ($state === $key) aria-current="page" @endif>
@@ -106,6 +115,9 @@
                         <summary>Historial</summary>
                         @foreach ($events->get($row->id, []) as $event)
                             <p>{{ $event->action }} · {{ $event->units }} unidades<br><small>{{ $event->actor }} · {{ $event->created_at }}</small> {{ $event->notes }}</p>
+                            @if ($admin && in_array($event->action, ['Entrega parcial', 'Entrega completa']))
+                                <a class="button button-outline" href="{{ route('warehouse.receipt', $event->id) }}">Firmar y descargar PDF #{{ $event->id }}</a>
+                            @endif
                         @endforeach
                     </details>
                 </div>

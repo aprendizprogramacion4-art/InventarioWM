@@ -17,6 +17,7 @@ use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SupplierDeliveryController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WarehouseController;
 use App\Http\Controllers\WorkspaceInsightsController;
 use App\Http\Controllers\WorkspaceProfileController;
 use App\Http\Controllers\WorkspaceSettingsController;
@@ -35,6 +36,7 @@ Route::middleware('admin')->group(function () {
     Route::get('/workspace/activity', [WorkspaceInsightsController::class, 'activity'])->name('workspace.activity');
     Route::get('/workspace/alerts', [WorkspaceInsightsController::class, 'alerts'])->name('workspace.alerts');
     Route::get('/products/review', CatalogReviewController::class)->name('products.review');
+    Route::view('/warehouse/camera', 'warehouse.camera')->name('warehouse.camera');
     Route::get('/products/scan', [ProductController::class, 'scan'])->middleware('throttle:90,1,scans')->name('products.scan');
     Route::get('/products/lookup', [ProductController::class, 'lookup'])
         ->middleware('throttle:60,1,lookups')
@@ -50,10 +52,15 @@ Route::middleware('admin')->group(function () {
     Route::get('/reports/columns.csv', InventoryColumnsController::class)->middleware('throttle:5,1,exports')->name('reports.columns');
     Route::get('/reports/products.xlsx', [ReportController::class, 'excel'])->middleware('throttle:5,1,exports')->name('reports.excel');
 
+    Route::get('/warehouse/review', [ReservationController::class, 'review'])->name('reservations.review');
+    Route::post('/warehouse/review/{reservation}', [ReservationController::class, 'endorse'])->whereNumber('reservation')->middleware('throttle:20,1,endorse')->name('reservations.endorse');
     Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
     Route::post('/reservations', [ReservationController::class, 'store'])->middleware('throttle:20,1,reserve')->name('reservations.store');
 
     Route::middleware('inventory.role:admin')->group(function () {
+        Route::get('/warehouse', [WarehouseController::class, 'index'])->name('warehouse.index');
+        Route::get('/warehouse/ledger/{product}', [WarehouseController::class, 'ledger'])->name('warehouse.ledger');
+        Route::get('/warehouse/receipt/{event}', [WarehouseController::class, 'receipt'])->whereNumber('event')->name('warehouse.receipt');
         Route::post('/reservations/{reservation}', [ReservationController::class, 'decide'])
             ->whereNumber('reservation')->middleware('throttle:30,1,decide')->name('reservations.decide');
         Route::get('/backups', [BackupController::class, 'index'])->name('backups.index');

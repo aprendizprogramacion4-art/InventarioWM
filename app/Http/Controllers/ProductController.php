@@ -214,6 +214,9 @@ class ProductController extends Controller
             'category_id' => ['required', 'integer', 'min:1'],
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
             'location' => ['nullable', 'string', 'max:100'],
+            'aisle' => ['nullable', 'required_with:rack,level', 'string', 'alpha_dash:ascii', 'max:16'],
+            'rack' => ['nullable', 'required_with:aisle,level', 'string', 'alpha_dash:ascii', 'max:16'],
+            'level' => ['nullable', 'required_with:aisle,rack', 'string', 'alpha_dash:ascii', 'max:16'],
             'unit_label' => ['nullable', 'string', 'in:Unidad,Caja,Paquete,Par,Metro,Kilo,Litro'],
             'photo' => ['nullable', 'file', 'max:512', 'mimetypes:image/jpeg,image/png,image/webp', 'dimensions:max_width=1600,max_height=1600'],
             'remove_photo' => ['sometimes', 'boolean'],
@@ -230,7 +233,10 @@ class ProductController extends Controller
             'sku.alpha_dash' => 'Usa letras, números, guiones o guiones bajos en el SKU.',
             'minimum_stock.min' => 'El mínimo no puede ser negativo.',
         ]);
-        unset($data['photo'], $data['remove_photo']);
+        if (filled($data['aisle'] ?? null)) {
+            $data['location'] = sprintf('Pasillo %s · Estantería %s · Nivel %s', strtoupper($data['aisle']), strtoupper($data['rack']), strtoupper($data['level']));
+        }
+        unset($data['photo'], $data['remove_photo'], $data['aisle'], $data['rack'], $data['level']);
         $category = Category::query()->whereKey($data['category_id'])->value('name');
         if ($category === null) {
             throw ValidationException::withMessages(['category_id' => 'La categoría ya no está disponible. Selecciona otra.']);
