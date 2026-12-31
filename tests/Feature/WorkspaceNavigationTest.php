@@ -259,6 +259,10 @@ class WorkspaceNavigationTest extends TestCase
             return [rect.top, rect.height, rect.width, getComputedStyle(node).fontFamily];
         };
         const initialGeometry = layoutNodes.map(geometry);
+        const tourTrigger = document.querySelector('[data-start-tour]');
+        const initialTourGeometry = geometry(tourTrigger);
+        const initialTourDisabled = tourTrigger.disabled;
+        const initialActionGeometry = geometry(document.querySelector('.inventory-intro-actions'));
         const initialFont = document.fonts.status + '/' + document.fonts.check('16px Inter');
         const initialMain = document.querySelector('main').getBoundingClientRect().top;
         const initialCatalog = document.querySelector('.inventory-catalog').getBoundingClientRect().top;
@@ -292,6 +296,17 @@ class WorkspaceNavigationTest extends TestCase
                     })).filter(item => item.before[1] !== item.after[1] || item.before[2] !== item.after[2]).slice(0, 20)));
                 return;
             }
+            progress('guía rápida sin desplazamiento');
+            if (!initialTourDisabled || tourTrigger.disabled || !initialTourGeometry[2] ||
+                JSON.stringify(geometry(tourTrigger)) !== JSON.stringify(initialTourGeometry) ||
+                JSON.stringify(geometry(get('.inventory-intro-actions'))) !== JSON.stringify(initialActionGeometry)) return;
+            tourTrigger.focus();
+            if (document.activeElement !== tourTrigger) return;
+            tourTrigger.click();
+            const tour = get('#wm-tour');
+            if (!tour.open || !tour.querySelector('[data-tour-counter]').textContent.includes('Paso 1 de')) return;
+            tour.querySelector('[data-tour-close]').click();
+            if (tour.open || get('.inventory-catalog').getBoundingClientRect().top !== initialCatalog) return;
             progress('notificaciones y perfil');
             const bell = get('.wm-alerts');
             if (alertRequests !== 0 || !get('[data-list-alerts] a.button')?.textContent.includes('Productos por reponer')) return;
@@ -446,7 +461,7 @@ class WorkspaceNavigationTest extends TestCase
         });
         </script>
         HTML;
-        $this->assertLayoutInChrome($chrome, $html, $scripts.$check);
+        $this->assertLayoutInChrome($chrome, $html, $scripts.$check, [1280 => 'escritorio', 500 => 'móvil', 390 => 'móvil']);
     }
 
     public function test_employee_directory_fits_mobile_and_supports_keyboard_error_navigation(): void

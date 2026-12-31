@@ -519,12 +519,13 @@ document.getElementById('sheet')?.addEventListener('input', () => {
         prev.disabled = n === 0;
         next.textContent = n === steps.length - 1 ? 'Finalizar' : 'Siguiente';
     }
-    start.hidden = false;
     start.addEventListener('click', () => { render(0); tour.showModal(); });
     prev.addEventListener('click', () => { render(index - 1); if (!index) next.focus(); });
     next.addEventListener('click', () => index === steps.length - 1 ? tour.close() : render(index + 1));
     tour.querySelector('[data-tour-close]').addEventListener('click', () => tour.close());
     tour.querySelectorAll('a').forEach(link => link.addEventListener('click', () => tour.close()));
+    // The disabled trigger occupies its final space from the first render.
+    start.disabled = false;
 })();
 
 (() => {
