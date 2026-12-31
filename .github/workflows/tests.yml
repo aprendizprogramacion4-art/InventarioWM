@@ -93,7 +93,7 @@ jobs:
           fi
 
           printf 'Checking %s changed PHP file(s)...\n' "${#php_files[@]}"
-          vendor/bin/pint --test "${php_files[@]}"
+          vendor/bin/pint --test -v "${php_files[@]}"
 
       - name: Run Laravel feature tests without a local .env
         env:

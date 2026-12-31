@@ -25,7 +25,7 @@ class WorkbookParts
         }
 
         for ($i = 0; $i < $dir['count']; $i++) {
-            if ($pos + 46 > $end || substr($bytes, $pos, 4) !== "PK\x01\x02") {
+            if ($pos + 46 > $end || unpack('Vvalue', $bytes, $pos)['value'] !== 0x02014B50) {
                 $this->invalid();
             }
             $entry = unpack('vflags/vmethod/x4/Vcrc/Vpacked/Vsize/vname/vextra/vcomment/x8/Voffset', $bytes, $pos + 8);
@@ -70,7 +70,7 @@ class WorkbookParts
             8 => function_exists('gzinflate') ? @gzinflate($raw, self::LIMIT) : false,
             default => false,
         };
-        if ($xml === false || strlen($xml) !== $entry['size'] || crc32($xml) !== $entry['crc']) {
+        if ($xml === false || $entry['size'] !== strlen($xml) || $entry['crc'] !== crc32($xml)) {
             $this->invalid();
         }
 
