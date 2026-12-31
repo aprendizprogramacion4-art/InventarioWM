@@ -28,6 +28,14 @@ class EnsureAdminAuthenticated
             return redirect()->route('login');
         }
 
+        $role = $request->session()->get('inventory_role');
+        if ($request->session()->get('admin_authenticated') && $role !== null && $role !== 'admin') {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->withErrors(['username' => 'Los permisos de la sesión cambiaron. Vuelve a ingresar.']);
+        }
+
         $access = $request->session()->get('workspace_access_id');
         if ($access) {
             $record = DB::table('workspace_accesses')->find($access);
@@ -43,8 +51,6 @@ class EnsureAdminAuthenticated
 
         // Employee and supplier sessions are bound to an active account and its current version.
         // Updating credentials or disabling an account invalidates earlier sessions.
-        $role = $request->session()->get('inventory_role');
-
         if (in_array($role, ['employee', 'supplier'], true)) {
             $userId = $request->session()->get('inventory_user_id');
             $account = $userId === null ? null : User::query()
@@ -87,7 +93,6 @@ class EnsureAdminAuthenticated
 
         // Reject incomplete or unknown inventory sessions while preserving
         // compatibility with the administrator session created by older versions.
-        $role = $request->session()->get('inventory_role');
         $hasLegacyAdminSession = (bool) $request->session()->get('admin_authenticated');
 
         if (! $hasLegacyAdminSession && ! in_array($role, ['admin', 'employee', 'supplier'], true)) {

@@ -64,3 +64,20 @@ DB_URL='' DB_DATABASE='/ruta/absoluta/restaurada.sqlite' php artisan inventory:d
 ```
 
 Si la copia es anterior, aplica las migraciones solo en la copia con las mismas variables de entorno y vuelve a ejecutar el diagnóstico. Antes de cambiar de base, verifica conteos, saldos y permisos, detén los procesos que escriben, respalda el estado vigente y cambia el nombre de la cookie de sesión. Conserva la base anterior hasta validar la recuperación. El comando no activa la base restaurada automáticamente.
+
+## Validación de los controles operativos
+
+Usa datos de prueba y una cuenta administradora. La pantalla principal y la campana muestran productos distintos y lotes con saldo positivo por grupo de vencimiento. Se actualizan al cargar el inventario y al abrir la campana. Un producto con lotes de ambos períodos aparece en ambos grupos. No sumes los dos indicadores para calcular productos únicos.
+
+1. Registra entradas de un mismo producto en dos lotes que venzan hoy y en 30 días. Verifica un producto y dos lotes. Agota uno de ellos y vuelve a consultar la campana.
+2. En **Control operativo → Compras**, verifica que una recepción parcial seguida de una devolución válida no aparezca como diferencia. Se comparan cantidades recibidas, entradas vinculadas, devoluciones y pertenencia a la orden. Una diferencia bloquea nuevas devoluciones del artículo afectado. Revisa los documentos originales de recepciones antiguas sin vínculo. El sistema no modifica ni reconstruye el historial. Las devoluciones antiguas sin referencia no pueden asignarse automáticamente.
+3. En **Bajas justificadas**, filtra por fecha. Dos unidades por daño a un costo actual de $12,35 deben sumar $24,70 COP. Se separan daños, vencimientos y pérdidas. Un cambio de costo afecta la estimación histórica. Las unidades sin costo positivo se señalan aparte.
+4. En **Línea de tiempo**, combina el usuario exacto, tipo de operación y ambas fechas. Comprueba que se incluyen los días extremos, que los filtros persisten al paginar y que el formulario rechaza fechas invertidas.
+5. En **Configuración**, filtra por sesiones sin cierre registrado y finalizadas. Revoca una sesión de prueba en otro navegador. Su siguiente solicitud debe volver al acceso. Las sesiones sin cierre pueden incluir navegadores cerrados. Los permisos de los módulos se validan en el servidor.
+6. Revisa los controles a 390, 768 y 1280 píxeles. Comprueba que puedes aplicar y limpiar filtros con teclado y que las etiquetas se ajustan al ancho.
+
+### Copias y diagnóstico local
+
+Cada ejecución de `inventory:backup` conserva la verificación de integridad y relaciones. Antes de rotar copias, duplica la nueva en la carpeta privada, compara su contenido, lee el catálogo y ensaya una escritura con reversión en la copia temporal. Reserva espacio para dos archivos adicionales del tamaño de la base, más el diario de SQLite. Si el ensayo falla, se conserva la copia anterior. El ejercicio no reemplaza la base activa ni comprueba servicios externos.
+
+En un entorno local con `APP_ENV=local`, activa temporalmente `INVENTORY_PROFILE=true` en `.env` y ejecuta `php artisan config:clear`. Visita el módulo y busca `inventory.profile` en el registro configurado. El umbral inicial para `slow` es 100 ms, configurable con `INVENTORY_SLOW_QUERY_MS`. El campo `repeated` agrupa sentencias con la misma plantilla SQL ejecutadas al menos tres veces en una petición. Muestra hasta diez por tiempo acumulado entre las primeras 250 plantillas. El origen corresponde a la primera aparición. No se registran el texto SQL ni los valores de sus parámetros. Desactiva el perfil al terminar y vuelve a limpiar la configuración.

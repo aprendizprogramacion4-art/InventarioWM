@@ -333,7 +333,7 @@
                     changes.push(item.label + ' · ' + item.detail);
                 }
             }
-            for (const [id, label] of [['stock', 'Reposición'], ['deliveries', 'Entregas']]) {
+            for (const [id, label] of [['stock', 'Reposición'], ['deliveries', 'Entregas'], ['expired', 'Lotes vencidos'], ['soon', 'Próximos vencimientos']]) {
                 if (state.last?.[id] && !notices.some(item => item.key === id)) changes.push(label + ' sin pendientes');
             }
             state.last = Object.fromEntries(notices.map(item => [item.key, item.detail]));

@@ -119,6 +119,7 @@ class BackupInventoryDatabase extends Command
         }
 
         $this->info('Copia de seguridad creada y verificada correctamente.');
+        $this->line('Restauración temporal y reversión de escritura comprobadas.');
         $this->line('Archivo: '.$backupPath);
         $this->line('Copias conservadas: '.$retained);
 
@@ -154,6 +155,7 @@ class BackupInventoryDatabase extends Command
             }
 
             $this->verifyBackup($temporaryPath);
+            $this->testRecovery($temporaryPath, $backupDirectory);
 
             $filename = 'inventariowm_'.now()->format('Ymd_His_u').'_'.bin2hex(random_bytes(8)).'.sqlite';
             $backupPath = $backupDirectory.DIRECTORY_SEPARATOR.$filename;
@@ -182,6 +184,38 @@ class BackupInventoryDatabase extends Command
 
         if ($verification->query('PRAGMA foreign_key_check')->fetch(PDO::FETCH_NUM) !== false) {
             throw new RuntimeException('La copia contiene relaciones entre tablas que no son válidas.');
+        }
+    }
+
+    private function testRecovery(string $snapshot, string $directory): void
+    {
+        $path = @tempnam($directory, '.wm-restore-');
+        if ($path === false) {
+            throw new RuntimeException('No se pudo reservar espacio para probar la recuperación.');
+        }
+
+        try {
+            if (realpath(dirname($path)) !== $directory || ! copy($snapshot, $path)
+                || ! hash_equals(hash_file('sha256', $snapshot), hash_file('sha256', $path))) {
+                throw new RuntimeException('La restauración temporal no coincide con la copia.');
+            }
+
+            $restored = new PDO('sqlite:'.$path, options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+            $restored->query('SELECT id FROM products LIMIT 1')->closeCursor();
+            $restored->beginTransaction();
+            $restored->exec('CREATE TABLE wm_restore_probe (id INTEGER PRIMARY KEY)');
+            $restored->exec('INSERT INTO wm_restore_probe VALUES (1)');
+            $restored->rollBack();
+            if ((int) $restored->query("SELECT COUNT(*) FROM sqlite_master WHERE name = 'wm_restore_probe'")->fetchColumn() !== 0) {
+                throw new RuntimeException('No se pudo revertir la prueba de escritura.');
+            }
+        } finally {
+            unset($restored);
+            foreach (['-wal', '-shm', '-journal', ''] as $suffix) {
+                if (is_file($path.$suffix) && ! @unlink($path.$suffix)) {
+                    $this->warn('Revisa los archivos temporales de recuperación en la carpeta privada.');
+                }
+            }
         }
     }
 
