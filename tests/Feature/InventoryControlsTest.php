@@ -12,7 +12,6 @@ use App\Services\ReceiptReview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
-use ZipArchive;
 
 class InventoryControlsTest extends TestCase
 {
@@ -112,28 +111,46 @@ class InventoryControlsTest extends TestCase
         $this->assertSame(3, $product->fresh()->stock);
     }
 
+    private function workbook(string $xml): UploadedFile
+    {
+        $name = 'xl/worksheets/sheet1.xml';
+        $compressed = gzdeflate($xml);
+        $fields = [20, 0, 8, 0, 0, crc32($xml), strlen($compressed), strlen($xml), strlen($name), 0];
+        $local = pack('VvvvvvVVVvv', 0x04034B50, ...$fields).$name.$compressed;
+        $directory = pack('VvvvvvvVVVvvvvvVV', 0x02014B50, 20, ...[...$fields, 0, 0, 0, 0, 0]).$name;
+        $end = pack('VvvvvVVv', 0x06054B50, 0, 0, 1, 1, strlen($directory), strlen($local), 0);
+
+        return UploadedFile::fake()->createWithContent('prueba.xlsx', $local.$directory.$end);
+    }
+
+    public function test_template_is_downloadable_and_empty_or_corrupt_workbooks_are_rejected(): void
+    {
+        $this->withSession(['admin_authenticated' => true]);
+        $bytes = $this->get(route('products.template'))->assertOk()->assertDownload('plantilla-productos-wm.xlsx')->getContent();
+        $this->assertStringContainsString('Cantidad inicial', $bytes);
+        $this->post(route('products.import'), ['workbook' => UploadedFile::fake()->createWithContent('plantilla.xlsx', $bytes)])
+            ->assertSessionHasErrors(['workbook' => 'La hoja no contiene productos.']);
+        $this->post(route('products.import'), ['workbook' => UploadedFile::fake()->createWithContent('roto.xlsx', substr($bytes, 0, -10))])
+            ->assertSessionHasErrors('workbook');
+        $this->assertDatabaseCount('products', 0);
+    }
+
     public function test_xlsx_preview_and_confirmation_and_formula_rejection(): void
     {
         $this->withSession(['admin_authenticated' => true]);
         Category::firstOrCreate(['name' => 'General']);
-        $file = UploadedFile::fake()->create('prueba.xlsx');
-        $zip = new ZipArchive;
-        $zip->open($file->getPathname(), ZipArchive::CREATE | ZipArchive::OVERWRITE);
         $xml = '<worksheet><sheetData><row r="1">';
         foreach (['WM-XL', 'Ejemplo', 'General', '3', '2'] as $i => $value) {
             $xml .= '<c t="inlineStr" r="'.chr(65 + $i).'1"><is><t>'.$value.'</t></is></c>';
         }
         $xml .= '</row></sheetData></worksheet>';
-        $zip->addFromString('xl/worksheets/sheet1.xml', $xml);
-        $zip->close();
+        $file = $this->workbook($xml);
         $url = route('products.import');
         $preview = $this->post($url, ['workbook' => $file])->assertOk()->assertSee('WM-XL');
         $this->assertDatabaseCount('products', 0);
         $this->post($url, ['sheet' => $preview->viewData('source'), 'approve' => $preview->viewData('revision'), 'bulk' => 1])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('products', ['sku' => 'WM-XL', 'stock' => 3]);
-        $zip->open($file->getPathname());
-        $zip->addFromString('xl/worksheets/sheet1.xml', str_replace('<is>', '<f>1+2</f><is>', $xml));
-        $zip->close();
+        $file = $this->workbook(str_replace('<is>', '<f>1+2</f><is>', $xml));
         $this->post($url, ['workbook' => $file])->assertSessionHasErrors('workbook');
     }
 }

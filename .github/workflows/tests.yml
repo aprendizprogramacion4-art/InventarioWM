@@ -55,8 +55,12 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
-          extensions: mbstring, dom, xml, xmlwriter, fileinfo, pdo_sqlite, sqlite3, zip
+          extensions: mbstring, dom, xml, xmlwriter, fileinfo, pdo_sqlite, sqlite3, ${{ matrix.php-version == '8.5' && ':zip' || 'zip' }}
           coverage: none
+
+      - name: Confirm Codespaces configuration without ZipArchive
+        if: matrix.php-version == '8.5'
+        run: php -r 'exit((int) class_exists("ZipArchive"));'
 
       - name: Validate Composer configuration
         run: composer validate --strict
@@ -89,7 +93,7 @@ jobs:
           fi
 
           printf 'Checking %s changed PHP file(s)...\n' "${#php_files[@]}"
-          vendor/bin/pint --test "${php_files[@]}"
+          vendor/bin/pint --test -v "${php_files[@]}"
 
       - name: Run Laravel feature tests without a local .env
         env:

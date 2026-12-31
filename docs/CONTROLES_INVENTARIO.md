@@ -2,7 +2,7 @@
 
 ## Actualización
 
-Ejecuta `php artisan inventory:backup` antes de aplicar la migración. Conserva una copia privada fuera del entorno. Tras actualizar el código, ejecuta `php artisan migrate`, `php artisan optimize:clear` y `npm run build`. El lector de libros requiere PHP con DOM y ZipArchive. La opción de pegar celdas sigue disponible.
+Ejecuta `php artisan inventory:backup` antes de aplicar la migración. Conserva una copia privada fuera del entorno. Tras actualizar el código, ejecuta `php artisan migrate`, `php artisan optimize:clear` y `npm run build`. El lector de libros requiere PHP con DOM y zlib. ZipArchive es opcional. La opción de pegar celdas sigue disponible.
 
 La migración crea el historial de costos y el registro de conciliaciones. Las acciones nuevas empiezan habilitadas dentro de los permisos existentes. Un módulo previamente desactivado continúa bloqueado. Revertir la migración elimina los vínculos y costos nuevos. Para recuperar esos datos usa un respaldo compatible.
 
@@ -14,7 +14,7 @@ La migración crea el historial de costos y el registro de conciliaciones. Las a
 4. En **Control operativo → Compras** revisa los documentos originales. Solo se propone vincular una entrada sin vínculo si orden, producto, unidades, autor y fecha con hora coinciden de forma única en ambos sentidos. Verifica devoluciones anteriores antes de confirmar. El enlace conserva el usuario y la fecha. No modifica existencias, movimientos ni cantidades recibidas. Sin coincidencia única, revisa el soporte manualmente. No repitas la entrada.
 5. En **Usuarios** abre una cuenta de empleado. Prueba desactivar salidas manteniendo entradas. La baja requiere permisos de movimiento, salida y baja. Enviar conteos requiere consultar conteos. Exportar informes requiere consultar informes. La descarga del historial de movimientos tiene un permiso independiente. Prueba desde otra sesión. La edición de permisos invalida la sesión anterior.
 6. En **Mi cuenta** el administrador puede cambiar el aviso a entre 1 y 365 días. Reabre la campana y actualiza el panel. Cada usuario interno puede ocultar columnas en la tabla de catálogo. Ocultar una columna es una preferencia visual, no limita el acceso a los datos.
-7. Desde **Importar productos** selecciona un libro .xlsx de hasta 2 MB con una sola hoja y hasta 500 productos. Usa las columnas A a E, sin encabezados, fórmulas ni celdas combinadas. SKU en formato texto, nombre, categoría existente, cantidad inicial y mínimo. Ejemplo de una fila con categoría ya creada:
+7. Desde **Importar productos** selecciona un libro .xlsx de hasta 2 MB con una sola hoja y hasta 500 productos. Descarga la plantilla desde el formulario. Completa las columnas A a E desde la fila 2 y conserva sus encabezados exactos. También se aceptan libros sin encabezado. Evita fórmulas y celdas combinadas. SKU en formato texto, nombre, categoría existente, cantidad inicial y mínimo. Ejemplo de una fila con categoría ya creada:
 
 | A | B | C | D | E |
 |---|---|---|---:|---:|
@@ -25,8 +25,14 @@ Revisa la vista previa. Al confirmar se crean los productos y los movimientos in
 ## Pruebas
 
 ```bash
-CODESPACES=false TRUSTED_PROXIES= php artisan test --filter='InventoryControlsTest|LargeCatalogTest'
+CODESPACES=false TRUSTED_PROXIES= php artisan test --filter='InventoryControlsTest|LargeCatalogTest|InventoryReadinessTest|ConcurrentStockTest'
 CODESPACES=false TRUSTED_PROXIES= php artisan test
 ```
 
 La prueba de volumen genera 10.000 y 50.000 productos en SQLite en memoria. Mide el resumen, el filtro de stock bajo y la búsqueda por SKU con paginación. Controla el número de consultas y excluye la preparación de datos del tiempo registrado. No mide concurrencia ni latencia de red.
+
+La prueba de concurrencia ejecuta dos procesos PHP sobre un archivo SQLite temporal. Ambos leen cinco unidades e intentan retirar cuatro. Solo se debe confirmar una salida y el saldo final debe ser uno. La prueba elimina los archivos de ensayo al terminar.
+
+## Comprobación antes de publicar
+
+Ejecuta `php artisan inventory:preflight` después de compilar. Comprueba el almacenamiento, las funciones de Excel y el diagnóstico completo de la base, incluidos los disparadores de costos. En el servidor de destino agrega `--production` para comprobar el entorno, la depuración, las cookies, la URL y la configuración del administrador. En Codespaces es normal que varios ajustes de producción estén desactivados. El comando no cambia valores ni publica el sitio. Verifica por separado los respaldos externos, el programador de tareas y el acceso real por HTTPS.

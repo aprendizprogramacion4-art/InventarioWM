@@ -170,6 +170,23 @@ class InventoryReportXlsxExporter
         return $this->workbook($xml.'</sheetData></worksheet>');
     }
 
+    public function productTemplate(): string
+    {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            .'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews>'
+            .'<cols><col min="1" max="1" width="24" style="19" customWidth="1"/>'
+            .'<col min="2" max="3" width="34" customWidth="1"/><col min="4" max="5" width="21" customWidth="1"/></cols>'
+            .'<sheetData><row r="1" ht="30" customHeight="1">';
+        foreach (ProductWorkbook::HEADERS as $index => $header) {
+            $xml .= $this->xlsxTextCell(chr(65 + $index).'1', $header, 6);
+        }
+        $xml .= '</row></sheetData><dataValidations count="1">'
+            .'<dataValidation type="whole" operator="between" showErrorMessage="1" error="Escribe un entero entre 0 y 1000000" sqref="D2:E501">'
+            .'<formula1>0</formula1><formula2>1000000</formula2></dataValidation></dataValidations></worksheet>';
+
+        return $this->workbook($xml);
+    }
+
     private function workbook(string $worksheet): string
     {
         $files = [
@@ -250,7 +267,7 @@ class InventoryReportXlsxExporter
             .'<border><left/><right/><top/><bottom style="medium"><color rgb="FFF97316"/></bottom><diagonal/></border>'
             .'</borders>'
             .'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            .'<cellXfs count="19">'
+            .'<cellXfs count="20">'
             .'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
             .'<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>'
             .'<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>'
@@ -270,6 +287,7 @@ class InventoryReportXlsxExporter
             .'<xf numFmtId="0" fontId="11" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
             .'<xf numFmtId="0" fontId="11" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
             .'<xf numFmtId="164" fontId="11" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            .'<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
             .'</cellXfs>'
             .'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
             .'</styleSheet>';
