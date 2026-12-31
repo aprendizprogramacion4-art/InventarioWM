@@ -530,7 +530,13 @@ class WorkspaceNavigationTest extends TestCase
     {
         $chrome = $this->chromeBinary();
         $shell = $this->workspace();
-        $pages = [];
+        $product = Product::firstOrFail();
+        $this->post(route('reservations.store'), [
+            'token' => 'e5744e6f-572a-42ca-b28e-fb47d5cf2946', 'destination' => 'Mantenimiento',
+            'quantity' => 2, 'needed_on' => today()->toDateString(), 'product_id' => $product->id,
+        ])->assertSessionHasNoErrors();
+        $this->post(route('reservations.decide', 1), ['decision' => 'reserve', 'revision' => 1])->assertSessionHasNoErrors();
+        $pages = ['reservations.form' => $this->get(route('reservations.index', ['product' => $product->id]))->assertOk()->getContent()];
         foreach ([
             'dashboard', 'products.review', 'workspace.notifications', 'movements.index', 'stock-count.index',
             'reports.index', 'reports.monthly', 'categories.index', 'suppliers.index',

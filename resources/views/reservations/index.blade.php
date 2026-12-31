@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Reservas internas | Inventario WM')
 @section('content')
-@php($states = \App\Services\StockReservations::STATES)
+@php
+    $states = \App\Services\StockReservations::STATES;
+@endphp
 <section class="page-heading">
     <div><h1>Reservas internas</h1><p>Separa unidades para un área y registra cada entrega.</p></div>
     <x-wm.button :href="route('dashboard')" variant="outline">Inventario</x-wm.button>
