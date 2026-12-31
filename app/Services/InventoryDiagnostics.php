@@ -12,13 +12,15 @@ class InventoryDiagnostics
         'product_audits', 'inventory_counts', 'purchase_orders', 'purchase_order_items',
         'purchase_order_receipts', 'purchase_order_receipt_items', 'supplier_deliveries',
         'supplier_delivery_items', 'supplier_delivery_events', 'product_photos',
-        'receipt_links', 'loss_costs', 'product_cost_history',
+        'stock_reservations', 'reservation_events', 'receipt_links', 'loss_costs', 'product_cost_history',
         'otp_uses', 'workspace_settings', 'workspace_accesses', 'employee_events', 'failed_accesses',
     ];
 
     private const COLUMNS = [
         'products' => ['sku', 'name', 'stock', 'minimum_stock', 'buy_price', 'sale_price'],
         'inventory_movements' => ['product_id', 'quantity', 'type', 'stock_before', 'stock_after', 'request_id', 'receipt_line_id'],
+        'stock_reservations' => ['product_id', 'quantity', 'state', 'revision', 'delivered'],
+        'reservation_events' => ['reservation_id', 'actor', 'action', 'units'],
         'receipt_links' => ['line_id', 'movement_id', 'actor', 'created_at'],
         'loss_costs' => ['movement_id', 'cents'],
         'product_cost_history' => ['product_id', 'cents', 'created_at'],
@@ -78,6 +80,9 @@ class InventoryDiagnostics
                 $stage = 'Registro automático de costos y bajas';
                 $checks[$stage] = $db->table('sqlite_master')->where('type', 'trigger')
                     ->whereIn('name', ['wm_initial_cost', 'wm_changed_cost', 'wm_loss_cost'])->count() === 3;
+                $stage = 'Protección de unidades reservadas';
+                $checks[$stage] = $db->table('sqlite_master')->where('type', 'trigger')
+                    ->whereIn('name', ['wm_reserved_floor', 'wm_reservation_initial', 'wm_reservation_transition'])->count() === 3;
                 $stage = 'Excel disponible con DOM y zlib';
                 $checks[$stage] = extension_loaded('dom') && function_exists('gzinflate');
                 $stage = 'Integridad del archivo SQLite';

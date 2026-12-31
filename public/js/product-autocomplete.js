@@ -129,7 +129,7 @@
                         option.setAttribute('aria-selected', 'false');
 
                         const sku = product.sku || 'Sin código';
-                        const availability = product.stock == null ? '' : ' · ' + product.stock + ' disponibles';
+                        const availability = product.stock == null ? '' : ' · ' + (product.available ?? product.stock) + ' disponibles';
                         option.textContent = product.name + ' · ' + sku + availability;
                         list.append(option);
                     });

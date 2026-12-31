@@ -13,6 +13,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseAnalysisController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SupplierDeliveryController;
 use App\Http\Controllers\UserController;
@@ -49,7 +50,12 @@ Route::middleware('admin')->group(function () {
     Route::get('/reports/columns.csv', InventoryColumnsController::class)->middleware('throttle:5,1,exports')->name('reports.columns');
     Route::get('/reports/products.xlsx', [ReportController::class, 'excel'])->middleware('throttle:5,1,exports')->name('reports.excel');
 
+    Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
+    Route::post('/reservations', [ReservationController::class, 'store'])->middleware('throttle:20,1,reserve')->name('reservations.store');
+
     Route::middleware('inventory.role:admin')->group(function () {
+        Route::post('/reservations/{reservation}', [ReservationController::class, 'decide'])
+            ->whereNumber('reservation')->middleware('throttle:30,1,decide')->name('reservations.decide');
         Route::get('/backups', [BackupController::class, 'index'])->name('backups.index');
         Route::post('/backups', [BackupController::class, 'store'])->middleware('throttle:2,10,backups')->name('backups.store');
         Route::get('/settings/diagnostics', [WorkspaceSettingsController::class, 'diagnostics'])->name('settings.diagnostics');

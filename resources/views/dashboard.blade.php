@@ -49,6 +49,14 @@
         @endif
     </div>
 </section>
+@if ($reservations && ($reservations->waiting || $reservations->active))
+    <section class="panel wm-reserve-strip" aria-label="Reservas internas">
+        <strong>Reservas internas</strong>
+        <span>{{ $reservations->waiting }} por aprobar · {{ $reservations->held }} unidades separadas</span>
+        @if ($reservations->late)<strong class="wm-late">{{ $reservations->late }} atrasadas</strong>@endif
+        <x-wm.button :href="route('reservations.index')" variant="outline" size="sm">Revisar solicitudes</x-wm.button>
+    </section>
+@endif
 @if ($lossMonths && max($lossMonths) > 0)
     <details class="panel wm-analysis" data-value-metric open>
         <summary>Pérdidas mensuales · últimos seis meses</summary>
@@ -286,7 +294,7 @@
                     data-list="#movement-product-options"
                     data-hint="#movement-product-search-hint"
                     data-require-selection="true"
-                    value="{{ $selectedMovementProduct ? $selectedMovementProduct->name.' · '.($selectedMovementProduct->sku ?: 'Sin SKU').' ('.$selectedMovementProduct->stock.' disponibles)' : old('product_search') }}"
+                    value="{{ $selectedMovementProduct ? $selectedMovementProduct->name.' · '.($selectedMovementProduct->sku ?: 'Sin SKU').' ('.$selectedMovementProduct->stock.' físicas)' : old('product_search') }}"
                     placeholder="Buscar por nombre o SKU…"
                     autocomplete="off"
                     required

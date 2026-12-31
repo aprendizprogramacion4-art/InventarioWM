@@ -11,6 +11,7 @@ use App\Services\LossReport;
 use App\Services\LotBalances;
 use App\Services\ReceiptLinks;
 use App\Services\ReceiptReview;
+use App\Services\StockReservations;
 use App\Services\WorkspaceProfile;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -85,6 +86,9 @@ class OperationsController extends Controller
             }
             if ($entry?->lot !== null) {
                 InventoryMovement::checkLot($product->id, $entry->lot, $entry->expires_on, $units);
+            }
+            if ($product->stock >= $units && $product->stock - $units < StockReservations::held($product->id)) {
+                throw ValidationException::withMessages(['units' => 'La devolución afectaría unidades reservadas. Revisa las reservas internas.']);
             }
             if ($product->stock < $units || Product::whereKey($product->id)->where('stock', $product->stock)->decrement('stock', $units) !== 1) {
                 throw ValidationException::withMessages(['units' => 'Saldo insuficiente o modificado. Revisa las existencias.']);

@@ -24,6 +24,12 @@
         <div><span>Entradas</span><strong>{{ $incoming }}</strong><small>Últimos 30 días</small></div>
         <div><span>Salidas</span><strong>{{ $outgoing }}</strong><small>Últimos 30 días</small></div>
     </div>
+    <div class="wm-doctor-actions">
+        <strong>{{ $product->stock - $heldUnits }} libres · {{ $heldUnits }} reservadas</strong>
+        @if (\App\Services\EmployeeModules::allows('reservations.store'))
+            <x-wm.button :href="route('reservations.index', ['product' => $product->id]).'#solicitar'" variant="outline">Solicitar unidades</x-wm.button>
+        @endif
+    </div>
     @php
         $labelCode = preg_match('/^[A-Z0-9_-]{1,20}$/D', (string) $product->sku) ? $product->sku : 'WM:'.$product->id;
     @endphp

@@ -20,12 +20,12 @@ class PurchaseAnalysisController extends Controller
             $pending = DB::table('purchase_order_items')->whereIn('purchase_order_id', DB::table('purchase_orders')->select('id')->whereNull('cancelled_at'))
                 ->whereColumn('quantity', '>', 'quantity_received')
                 ->selectRaw('product_id, SUM(quantity - quantity_received) AS incoming')->groupBy('product_id');
-            $products = Product::query()->where('supplier_id', $supplier)
+            $products = $replenishment->availability()->where('supplier_id', $supplier)
                 ->leftJoinSub($pending, 'orders', 'orders.product_id', '=', 'products.id')
                 ->leftJoinSub($replenishment->demand(), 'demand', 'demand.product_id', '=', 'products.id')
-                ->whereRaw('(minimum_stock > stock + COALESCE(incoming, 0) OR units * 7 > (stock + COALESCE(incoming, 0)) * 30)')
-                ->select(['products.id', 'name', 'sku', 'stock', 'minimum_stock', 'units', 'incoming'])
-                ->orderBy('stock')->orderBy('products.id')->simplePaginate(25)->appends(['supplier' => $supplier]);
+                ->whereRaw('(minimum_stock > free_units + COALESCE(incoming, 0) OR units * 7 > (free_units + COALESCE(incoming, 0)) * 30)')
+                ->select(['products.id', 'name', 'sku', 'stock', 'free_units', 'minimum_stock', 'units', 'incoming'])
+                ->orderBy('free_units')->orderBy('products.id')->simplePaginate(25)->appends(['supplier' => $supplier]);
             $page = $products->getCollection();
             $replenishment->calculate($page, true, $page->pluck('incoming', 'id'));
         }
