@@ -31,7 +31,7 @@
         Ver catálogo <x-wm.icon name="chevron-down" />
     </x-wm.button>
     <div class="inventory-intro-actions">
-        <button type="button" class="button button-outline" hidden data-start-tour>Guía rápida</button>
+        <button type="button" class="button button-outline" disabled data-start-tour aria-haspopup="dialog" aria-controls="wm-tour">Guía rápida</button>
         @if ($needsCategory)
             <a class="button button-dark" href="{{ route('categories.index') }}">Crear primera categoría</a>
         @elseif ($canManageCatalog)

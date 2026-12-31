@@ -595,7 +595,8 @@ body.app-shell main[data-reading=large] :is(table th, table td, form label, .wm-
 .wm-cost-row meter { width: 100%; height: 1.5rem; }
 .wm-cost-row meter::-webkit-meter-optimum-value { background: var(--ui-accent); }
 .wm-cost-row meter::-moz-meter-bar { background: var(--ui-accent); }
-#wm-tour [hidden], [data-start-tour][hidden] { display: none; }
+#wm-tour [hidden] { display: none; }
+[data-start-tour]:disabled { opacity: .65; cursor: not-allowed; }
 #wm-tour { max-height: 85dvh; overflow-y: auto; }
 @media (max-width: 640px) {
     .wm-cost-row { grid-template-columns: minmax(0, 1fr) auto; }

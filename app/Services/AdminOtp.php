@@ -45,7 +45,7 @@ class AdminOtp
         foreach ([$counter, $counter - 1, $counter + 1] as $step) {
             $digest = hash_hmac('sha1', pack('J', $step), $key, true);
             $offset = ord($digest[19]) & 15;
-            $value = unpack('N', substr($digest, $offset, 4))[1] & 0x7fffffff;
+            $value = unpack('N', substr($digest, $offset, 4))[1] & 0x7FFFFFFF;
             if (hash_equals(sprintf('%06d', $value % 1000000), $input)) {
                 DB::table('otp_uses')->where('expires', '<', $now)->delete();
 
