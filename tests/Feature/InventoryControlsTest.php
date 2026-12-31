@@ -11,7 +11,6 @@ use App\Services\LossReport;
 use App\Services\ReceiptReview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 use ZipArchive;
 
