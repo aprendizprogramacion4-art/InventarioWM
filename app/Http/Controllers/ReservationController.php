@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\InventoryMovement;
 use App\Models\Product;
+use App\Models\User;
 use App\Services\LotBalances;
 use App\Services\StockReservations;
 use App\Services\StockWrite;
@@ -100,6 +101,50 @@ class ReservationController extends Controller
         return redirect()->route('reservations.index')->with('status', 'Solicitud registrada. La aprobación separará las unidades.');
     }
 
+    private function reviewer(Request $request): User
+    {
+        $user = $request->attributes->get('inventory_account');
+        abort_unless($user && $user->role === 'employee' && $user->id === config('inventory.reviewer_id')
+            && $user->can_move && $user->can_exit, 403);
+
+        return $user;
+    }
+
+    public function review(Request $request): View
+    {
+        $user = $this->reviewer($request);
+        $rows = DB::table('stock_reservations as r')->join('products as p', 'p.id', '=', 'r.product_id')
+            ->leftJoin('reservation_reviews as v', 'v.reservation_id', '=', 'r.id')
+            ->where('r.state', 'reserved')->where('r.quantity', '>=', config('inventory.critical_units'))
+            ->whereRaw('COALESCE(r.employee_id,0) <> ?', [$user->id])
+            ->whereRaw('(v.reservation_id IS NULL OR v.reviewer_id <> ? OR v.reviewer_version <> ?)', [$user->id, $user->auth_version])
+            ->select('r.*', 'p.name', 'p.sku')->orderBy('r.needed_on')->orderBy('r.id')->simplePaginate(15);
+
+        return view('warehouse.review', compact('rows'));
+    }
+
+    public function endorse(Request $request, int $reservation): RedirectResponse
+    {
+        $user = $this->reviewer($request);
+        $request->validate(['revision' => ['required', 'integer'], 'confirm' => ['accepted']]);
+        StockWrite::run(function () use ($reservation, $user, $request) {
+            $row = DB::table('stock_reservations')->find($reservation);
+            abort_unless($row && $row->employee_id !== $user->id, 403);
+            $previous = DB::table('reservation_reviews')->where('reservation_id', $reservation)->first();
+            if ($row->state !== 'reserved' || $row->revision !== $request->integer('revision')
+                || $row->quantity < config('inventory.critical_units')
+                || ($previous && $previous->reviewer_id === $user->id && $previous->reviewer_version === $user->auth_version)) {
+                throw ValidationException::withMessages(['revision' => 'La solicitud cambió o ya tiene autorización.']);
+            }
+            DB::table('reservation_reviews')->updateOrInsert(['reservation_id' => $reservation], [
+                'reviewer_id' => $user->id, 'reviewer_version' => $user->auth_version, 'created_at' => now(),
+            ]);
+            $this->event($reservation, 'Segunda aprobación', $row->quantity - $row->delivered, null);
+        });
+
+        return back()->with('status', 'Entrega autorizada. El administrador puede despachar el saldo.');
+    }
+
     public function decide(Request $request, int $reservation): RedirectResponse
     {
         $data = $request->validate([
@@ -121,6 +166,15 @@ class ReservationController extends Controller
                 throw ValidationException::withMessages(['revision' => 'La solicitud cambió. Actualiza la lista antes de continuar.']);
             }
             $product = Product::findOrFail($row->product_id);
+            if ($action === 'deliver' && $row->quantity >= config('inventory.critical_units')) {
+                $approved = DB::table('reservation_reviews as v')->join('users as u', 'u.id', '=', 'v.reviewer_id')
+                    ->where('v.reservation_id', $reservation)->where('u.id', config('inventory.reviewer_id'))
+                    ->where('u.role', 'employee')->where('u.is_active', true)->where('u.can_move', true)
+                    ->where('u.can_exit', true)->whereColumn('u.auth_version', 'v.reviewer_version')->exists();
+                if (! $approved) {
+                    throw ValidationException::withMessages(['revision' => 'Falta la segunda aprobación del empleado autorizado. Consulta el historial.']);
+                }
+            }
             $remaining = $row->quantity - $row->delivered;
             $amount = $action === 'deliver' ? (int) $data['units'] : $remaining;
             if ($amount > $remaining) {

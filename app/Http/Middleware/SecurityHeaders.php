@@ -16,7 +16,8 @@ class SecurityHeaders
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $response->headers->set('Permissions-Policy', 'camera=(), geolocation=(), microphone=()');
+        $camera = $request->routeIs('warehouse.camera') && $response->isSuccessful() ? '(self)' : '()';
+        $response->headers->set('Permissions-Policy', "camera={$camera}, geolocation=(), microphone=()");
 
         // HSTS must never be sent over plain HTTP. Laravel also recognizes the
         // forwarded HTTPS protocol configured for the Codespaces proxy.

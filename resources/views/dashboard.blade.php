@@ -156,6 +156,7 @@
     <details class="wm-activity wm-scan-tools" name="inventory-tools" @if ($errors->has('code')) open @endif>
         <summary><x-wm.icon name="scan" /> Escanear producto</summary>
         <section class="wm-tools">
+            <a class="button button-outline" href="{{ route('warehouse.camera') }}">Usar cámara del celular</a>
             <form method="GET" action="{{ route('products.scan') }}">
                 <label for="wm-code">Lector de barras o QR</label>
                 <div><input class="wm-control" id="wm-code" type="text" name="code" maxlength="100" required autocomplete="off" placeholder="Escanea o escribe el SKU">
@@ -199,6 +200,9 @@
     </x-wm.button>
 </div>
 
+@if ($canManageCatalog)
+    <div class="wm-dock"><a class="button button-dark" href="{{ route('warehouse.index') }}">Control de bodega</a> <span>Comparar periodos · Prever faltantes · Imprimir etiquetas</span></div>
+@endif
 @include('products.catalog')
 
 @push('scripts')

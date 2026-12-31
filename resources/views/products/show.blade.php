@@ -16,6 +16,7 @@
             <p>{{ $product->location ?: 'Sin ubicación asignada' }} · {{ $product->unit_label ?: 'Unidad' }}</p>
         </div>
         @if ($orders !== null)
+            <a class="button button-outline" href="{{ route('warehouse.ledger', $product) }}">Kardex valorizado</a>
             <a class="button button-outline" href="{{ route('products.edit', ['product' => $product] + $catalogFilters) }}">Editar producto</a>
         @endif
     </div>

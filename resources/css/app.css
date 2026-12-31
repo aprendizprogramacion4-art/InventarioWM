@@ -3,6 +3,8 @@
 @import "../../public/css/workspace.css";
 @import "../../public/css/inventory.css";
 
+@import "./warehouse.css";
+
 @source "../views/**/*.blade.php";
 @source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
 
