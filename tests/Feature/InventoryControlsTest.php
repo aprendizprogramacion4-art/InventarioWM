@@ -40,7 +40,8 @@ class InventoryControlsTest extends TestCase
         $exit = $data + ['type' => 'exit', 'fefo' => 1, 'request_id' => '7fc51766-b357-40ac-b681-2529c42782b5'];
         $this->post(route('movements.store'), $exit + ['quantity' => 7])->assertSessionHasErrors('quantity');
         $this->assertSame(9, $product->fresh()->stock);
-        $this->post(route('movements.store'), $exit + ['quantity' => 4])->assertSessionHasNoErrors();
+        $this->post(route('movements.store'), $exit + ['quantity' => 4])->assertSessionHasNoErrors()
+            ->assertSessionHas('status', fn ($status) => str_contains($status, 'L2 (3), L8 (1)'));
         $this->assertSame(['L2' => 3, 'L8' => 1], $product->movements()->where('type', 'exit')->orderBy('id')->pluck('quantity', 'lot')->all());
         $this->post(route('movements.store'), $exit + ['quantity' => 1])->assertSessionHasErrors('quantity');
         $this->assertSame(5, $product->fresh()->stock);
@@ -114,7 +115,7 @@ class InventoryControlsTest extends TestCase
     public function test_xlsx_preview_and_confirmation_and_formula_rejection(): void
     {
         $this->withSession(['admin_authenticated' => true]);
-        Category::create(['name' => 'General']);
+        Category::firstOrCreate(['name' => 'General']);
         $file = UploadedFile::fake()->create('prueba.xlsx');
         $zip = new ZipArchive;
         $zip->open($file->getPathname(), ZipArchive::CREATE | ZipArchive::OVERWRITE);

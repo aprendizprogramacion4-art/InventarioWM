@@ -208,7 +208,8 @@ class InventoryMovementController extends Controller
         $expectedStock = $data['expected_stock'] ?? null;
         unset($data['request_id'], $data['expected_stock']);
 
-        $error = DB::transaction(function () use ($data, $requestId, $expectedStock) {
+        $allocation = [];
+        $error = DB::transaction(function () use ($data, $requestId, $expectedStock, &$allocation) {
             $product = Product::query()->whereKey($data['product_id'])->lockForUpdate()->firstOrFail();
 
             if ($requestId !== null && InventoryMovement::where('request_id', $requestId)->exists()) {
@@ -242,15 +243,20 @@ class InventoryMovementController extends Controller
             if (! $parts) {
                 return 'Revisa los saldos por lote. FEFO necesita suficientes unidades con fecha vigente y sin diferencias.';
             }
+            $allocation = ! empty($data['fefo']) ? $parts : [];
             unset($data['fefo']);
             foreach ($parts as $index => $part) {
                 $row = $part + $data;
                 $next = $data['type'] === 'entry' ? $stockAfter : $stockBefore - $row['quantity'];
                 if (DB::table('products')->where('id', $product->id)->where('stock', $stockBefore)
                     ->update(['stock' => $next, 'updated_at' => now()]) !== 1) {
-                    throw ValidationException::withMessages([
-                        'quantity' => 'Las existencias cambiaron mientras se registraba el movimiento. Actualiza la página e inténtalo nuevamente.',
-                    ]);
+                    $message = 'Las existencias cambiaron mientras se registraba el movimiento. Actualiza la página e inténtalo nuevamente.';
+                    if ($index === 0) {
+                        return $message;
+                    }
+
+                    // A later conflict must also roll back the earlier FEFO allocations.
+                    throw ValidationException::withMessages(['quantity' => $message]);
                 }
 
                 $movement = new InventoryMovement($row + ['stock_before' => $stockBefore, 'stock_after' => $next]);
@@ -270,6 +276,11 @@ class InventoryMovementController extends Controller
             return back()->withErrors(['quantity' => $error])->withInput();
         }
 
-        return redirect()->route('dashboard')->with('status', 'Movimiento de inventario registrado.');
+        $status = 'Movimiento de inventario registrado.';
+        if ($allocation) {
+            $status .= ' FEFO · '.collect($allocation)->map(fn ($part) => $part['lot'].' ('.$part['quantity'].')')->implode(', ');
+        }
+
+        return redirect()->route('dashboard')->with('status', $status);
     }
 }

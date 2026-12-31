@@ -111,10 +111,11 @@
                 const type = form.querySelector('#movement-type');
                 messages.push(type.selectedOptions[0].textContent.trim() + ' · ' + form.elements.quantity.value + ' unidades');
                 messages.push(form.querySelector('#movement-product-search').value, form.querySelector('#movement-preview').textContent);
+                if (form.elements.fefo?.checked) messages.push('Salida FEFO con los lotes vigentes que vencen primero.');
                 messages.push('Motivo: ' + form.elements.notes.value.trim());
                 if (form.elements.reason?.value) messages.push(form.elements.reason.selectedOptions[0].textContent);
-                if (form.elements.lot?.value) messages.push('Lote ' + form.elements.lot.value);
-                if (form.elements.expires_on?.value) messages.push('Vence ' + form.elements.expires_on.value);
+                if (!form.elements.fefo?.checked && form.elements.lot?.value) messages.push('Lote ' + form.elements.lot.value);
+                if (!form.elements.fefo?.checked && form.elements.expires_on?.value) messages.push('Vence ' + form.elements.expires_on.value);
             }
             if (form.matches('[data-purchase-draft]')) {
                 messages.push('Proveedor: ' + form.querySelector('#purchase-supplier').selectedOptions[0].textContent.trim());
@@ -484,6 +485,18 @@ document.getElementById('sheet')?.addEventListener('input', () => {
     const lot = document.getElementById('movement-lot');
     const expiry = document.getElementById('movement-expiry');
     const details = cause.closest('details');
+    const fefo = type.form.elements.fefo;
+    function syncFefo() {
+        if (!fefo) return;
+        const allowed = type.value === 'exit' && !['damage', 'expired', 'loss'].includes(cause.value);
+        if (!allowed) fefo.checked = false;
+        fefo.disabled = !allowed;
+        lot.disabled = expiry.disabled = fefo.checked;
+    }
+    fefo?.addEventListener('change', syncFefo);
+    type.addEventListener('change', syncFefo);
+    cause.addEventListener('change', syncFefo);
+    syncFefo();
     const validateCause = () => {
         const mismatch = cause.value && (cause.value === 'customer_return') !== (type.value === 'entry');
         cause.setCustomValidity(mismatch ? 'Revisa la causa y el tipo de movimiento.' : '');
