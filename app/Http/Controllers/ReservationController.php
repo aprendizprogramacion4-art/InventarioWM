@@ -6,6 +6,7 @@ use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Services\LotBalances;
 use App\Services\StockReservations;
+use App\Services\StockWrite;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,7 @@ class ReservationController extends Controller
         $term = $filters['q'] ?? '';
         $admin = session('inventory_role') === 'admin' || session('admin_authenticated');
         $query = DB::table('stock_reservations as r')->join('products as p', 'p.id', '=', 'r.product_id')
-            ->select('r.*', 'p.name', 'p.sku', 'p.stock')
+            ->select('r.*', 'p.name', 'p.sku', 'p.stock', 'p.minimum_stock')
             ->selectSub(StockReservations::active()->whereColumn('product_id', 'r.product_id')
                 ->selectRaw('COALESCE(SUM(quantity - delivered), 0)'), 'held');
         if (! $admin) {
@@ -85,7 +86,7 @@ class ReservationController extends Controller
             'quantity.*' => 'Solicita entre 1 y 1.000.000 de unidades enteras.',
             'needed_on.*' => 'Selecciona hoy o una fecha posterior.',
         ]);
-        DB::transaction(function () use ($request, $data) {
+        StockWrite::run(function () use ($request, $data) {
             if (DB::table('stock_reservations')->where('token', $data['token'])->exists()) {
                 throw ValidationException::withMessages(['token' => 'Esta solicitud ya fue registrada.']);
             }
@@ -94,7 +95,7 @@ class ReservationController extends Controller
                 'requested_by' => $this->actor(), 'created_at' => now(), 'updated_at' => now(),
             ]);
             $this->event($id, 'Solicitud', $data['quantity']);
-        }, 3);
+        });
 
         return redirect()->route('reservations.index')->with('status', 'Solicitud registrada. La aprobación separará las unidades.');
     }
@@ -111,7 +112,7 @@ class ReservationController extends Controller
             'units.*' => 'Escribe una cantidad entera positiva para entregar.',
             'note.*' => 'Explica el cierre con un motivo de 3 a 200 caracteres.',
         ]);
-        $message = DB::transaction(function () use ($reservation, $data) {
+        $message = StockWrite::run(function () use ($reservation, $data) {
             $row = DB::table('stock_reservations')->find($reservation);
             abort_unless($row, 404);
             $action = $data['decision'];
@@ -150,7 +151,7 @@ class ReservationController extends Controller
             $this->event($reservation, $label, $amount, $data['note'] ?? null);
 
             return $label.' · '.$amount.' unidades.';
-        }, 3);
+        });
 
         return back()->with('status', $message);
     }

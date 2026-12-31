@@ -7,7 +7,7 @@
 </section>
 <section class="panel wm-insights">
     <h2>Prioridades de reposición</h2>
-    <p>La reposición sugerida cubre 7 días según las salidas de los últimos 30 días o alcanza el mínimo, lo que sea mayor.
+    <p>Las unidades reservadas se excluyen del saldo libre. La reposición sugerida cubre 7 días según las salidas de los últimos 30 días o alcanza el mínimo, lo que sea mayor.
         @if ($admin)
             Para calcular cuánto falta por pedir, descontamos las unidades pendientes de recibir. Confirma la fecha de entrega antes de comprar.
         @endif
@@ -30,8 +30,8 @@
                 <h3><x-wm.button :href="route('products.show', $item)" variant="outline" size="sm">{{ $item->name }}</x-wm.button></h3>
                 <small>{{ $item->sku }} · {{ $item->unit_label ?: 'Unidad' }}</small>
             </div>
-            <div>Existencias <b>{{ $item->stock }}</b> · Mínimo {{ $item->minimum_stock }}<br>Salidas en 30 días <b>{{ $units }}</b></div>
-            <div>Cobertura estimada <b>{{ $item->stock === 0 ? '0 días' : ($units ? number_format($item->stock * 30 / $units, 1, ',', '.').' días' : 'Sin salidas') }}</b><br>
+            <div>Existencias <b>{{ $item->stock }}</b> · Libres <b>{{ $item->free_units }}</b> · Mínimo {{ $item->minimum_stock }}<br>Salidas en 30 días <b>{{ $units }}</b></div>
+            <div>Cobertura estimada <b>{{ $item->free_units === 0 ? '0 días' : ($units ? number_format($item->free_units * 30 / $units, 1, ',', '.').' días' : 'Sin salidas') }}</b><br>
                 <strong>Reposición sugerida · {{ $item->suggested_units }}</strong>
                 @if ($admin)
                     <div class="wm-order-balance">

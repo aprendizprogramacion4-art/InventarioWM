@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Services\Replenishment;
 use App\Services\StockReservations;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -102,6 +103,24 @@ class StockReservationTest extends TestCase
         $this->assertDatabaseHas('inventory_counts', ['status' => 'pending']);
         $this->expectException(QueryException::class);
         DB::table('products')->where('id', $product->id)->update(['stock' => 7]);
+    }
+
+    public function test_replenishment_uses_available_units_and_accounts_for_open_orders(): void
+    {
+        $product = $this->product();
+        $supplier = Supplier::create(['name' => 'Abasto']);
+        $product->update(['supplier_id' => $supplier->id, 'minimum_stock' => 6]);
+        $url = $this->reserve($product, 7);
+        $this->get(route('workspace.notifications'))->assertOk()->assertSee('Caja azul');
+        $this->get(route('purchases.plan', ['supplier' => $supplier->id]))->assertOk()->assertSee('3 libres de 10');
+        $this->get(route('purchases.create', ['restock' => $product->id]))->assertOk()
+            ->assertViewHas('restock', fn ($item) => $item->units_to_order === 3);
+        $this->post(route('purchases.store'), ['supplier_id' => $supplier->id, 'items' => [
+            ['product_id' => $product->id, 'quantity' => 2, 'unit_cost' => 10],
+        ]])->assertSessionHasNoErrors();
+        $this->assertSame(1, app(Replenishment::class)->forProduct($product->id)->units_to_order);
+        $this->post($url, ['decision' => 'release', 'revision' => 2, 'note' => 'Ya no se necesita'])->assertSessionHasNoErrors();
+        $this->assertSame(0, app(Replenishment::class)->forProduct($product->id)->units_to_order);
     }
 
     public function test_reserved_units_cannot_be_returned_to_supplier(): void

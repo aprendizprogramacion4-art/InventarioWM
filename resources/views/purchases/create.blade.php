@@ -7,7 +7,7 @@
         <section class="wm-restock" aria-labelledby="restock-title">
             <h2 id="restock-title">Reposición de {{ $restock->name }} · {{ $restock->sku }}</h2>
             <dl>
-                <div><dt>En inventario</dt><dd>{{ $restock->stock }}</dd></div>
+                <div><dt>En inventario</dt><dd>{{ $restock->stock }} @if ($restock->free_units < $restock->stock) · {{ $restock->free_units }} libres @endif</dd></div>
                 <div><dt>Reposición sugerida</dt><dd>{{ $restock->suggested_units }}</dd></div>
                 <div><dt>Por recibir</dt><dd>{{ $restock->incoming_units }}</dd></div>
                 <div><dt>Falta por pedir</dt><dd>{{ $restock->units_to_order }}</dd></div>

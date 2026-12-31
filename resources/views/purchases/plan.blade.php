@@ -19,7 +19,7 @@
         </form>
     @endif
     @if ($products)
-        <p>Marca hasta cinco productos de esta página. Descontamos el inventario y las compras por recibir del objetivo a siete días o del mínimo, el mayor de los dos.</p>
+        <p>Marca hasta cinco productos de esta página. Descontamos las unidades libres y las compras por recibir del objetivo a siete días o del mínimo, el mayor de los dos.</p>
         <form data-plan action="{{ route('purchases.create') }}" method="get">
             <input type="hidden" name="group" value="{{ $supplier }}">
             <div class="table-scroll"><table>
@@ -27,7 +27,7 @@
                 <tbody>
                 @forelse ($products as $item)
                     <tr><td><label><input type="checkbox" name="products[]" value="{{ $item->id }}"> {{ $item->name }} · {{ $item->sku }}</label></td>
-                        <td>{{ $item->stock }}</td><td>{{ $item->incoming_units }}</td><td><strong>{{ $item->units_to_order }}</strong></td></tr>
+                        <td>{{ $item->free_units }} libres de {{ $item->stock }}</td><td>{{ $item->incoming_units }}</td><td><strong>{{ $item->units_to_order }}</strong></td></tr>
                 @empty
                     <tr><td colspan="4">No hay faltantes para este proveedor en esta página.</td></tr>
                 @endforelse

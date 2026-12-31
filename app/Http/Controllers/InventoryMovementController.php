@@ -6,6 +6,7 @@ use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Services\LotBalances;
 use App\Services\StockReservations;
+use App\Services\StockWrite;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -210,7 +211,7 @@ class InventoryMovementController extends Controller
         unset($data['request_id'], $data['expected_stock']);
 
         $allocation = [];
-        $error = DB::transaction(function () use ($data, $requestId, $expectedStock, &$allocation) {
+        $error = StockWrite::run(function () use ($data, $requestId, $expectedStock, &$allocation) {
             $product = Product::query()->whereKey($data['product_id'])->lockForUpdate()->firstOrFail();
 
             if ($requestId !== null && InventoryMovement::where('request_id', $requestId)->exists()) {
@@ -275,7 +276,7 @@ class InventoryMovementController extends Controller
             }
 
             return null;
-        }, attempts: 3);
+        }, movement: true);
 
         if ($error) {
             return back()->withErrors(['quantity' => $error])->withInput();

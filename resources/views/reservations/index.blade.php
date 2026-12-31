@@ -70,6 +70,9 @@
                     <strong>{{ $row->delivered }} de {{ $row->quantity }} entregadas</strong>
                     <progress aria-label="Unidades entregadas" value="{{ $row->delivered }}" max="{{ $row->quantity }}"></progress>
                     <small>{{ $row->stock }} físicas · {{ $row->held }} reservadas · {{ $free }} libres</small>
+                    @if ($admin && $free < $row->minimum_stock && $open)
+                        <p><x-wm.button :href="route('purchases.create', ['restock' => $row->product_id])" size="sm" variant="outline">Revisar reposición</x-wm.button></p>
+                    @endif
                     @if ($pending && $free < $balance)<p class="wm-late">Faltan {{ $balance - $free }} unidades libres para aprobar.</p>@endif
                 </div>
                 <div>

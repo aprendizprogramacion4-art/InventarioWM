@@ -39,22 +39,22 @@ class WorkspaceInsightsController extends Controller
             'page' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
         ]);
         $priority = $filters['priority'] ?? '';
-        $items = Product::query()
+        $items = $replenishment->availability()
             ->leftJoinSub($replenishment->demand(), 'demand', 'demand.product_id', '=', 'products.id')
-            ->select(['products.id', 'sku', 'name', 'stock', 'minimum_stock', 'unit_label', 'demand.units'])
-            ->selectRaw("CASE WHEN stock = 0 THEN 'empty' WHEN stock <= minimum_stock THEN 'low' ELSE 'risk' END AS priority")
+            ->select(['products.id', 'sku', 'name', 'stock', 'free_units', 'minimum_stock', 'unit_label', 'demand.units'])
+            ->selectRaw("CASE WHEN free_units = 0 THEN 'empty' WHEN free_units <= minimum_stock THEN 'low' ELSE 'risk' END AS priority")
             ->where(function ($query) {
-                $query->whereColumn('stock', '<=', 'minimum_stock')
-                    ->orWhereRaw('stock * 30 <= demand.units * 7');
+                $query->whereColumn('free_units', '<=', 'minimum_stock')
+                    ->orWhereRaw('free_units * 30 <= demand.units * 7');
             });
         match ($priority) {
-            'empty' => $items->where('stock', 0),
-            'low' => $items->where('stock', '>', 0)->whereColumn('stock', '<=', 'minimum_stock'),
-            'risk' => $items->whereColumn('stock', '>', 'minimum_stock'),
+            'empty' => $items->where('free_units', 0),
+            'low' => $items->where('free_units', '>', 0)->whereColumn('free_units', '<=', 'minimum_stock'),
+            'risk' => $items->whereColumn('free_units', '>', 'minimum_stock'),
             default => null,
         };
-        $items->orderByRaw('CASE WHEN stock = 0 THEN 0 WHEN stock <= minimum_stock THEN 1 ELSE 2 END')
-            ->orderByRaw('CASE WHEN stock > minimum_stock THEN 1.0 * stock / NULLIF(demand.units, 0) END');
+        $items->orderByRaw('CASE WHEN free_units = 0 THEN 0 WHEN free_units <= minimum_stock THEN 1 ELSE 2 END')
+            ->orderByRaw('CASE WHEN free_units > minimum_stock THEN 1.0 * free_units / NULLIF(demand.units, 0) END');
         $products = $items->orderByDesc('demand.units')->orderBy('products.id')
             ->simplePaginate(15)->appends(['priority' => $priority]);
 
