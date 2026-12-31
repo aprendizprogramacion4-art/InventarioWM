@@ -43,6 +43,13 @@
     <p>Una bodega · Unidades enteras · COP · {{ config('app.timezone') }}</p>
     <p>Retención configurada de respaldos: {{ config('inventory.backup_retention') }}.</p>
     <h2 id="accesses">Historial de sesiones y dispositivos</h2>
+    @if ($canFilter)
+        <nav class="wm-doctor-actions" aria-label="Filtrar sesiones">
+            @foreach (['all' => 'Todas', 'open' => 'Sin cierre registrado', 'closed' => 'Finalizadas'] as $key => $label)
+                <x-wm.button :href="route('settings.edit', ['sessions' => $key]).'#accesses'" :variant="$sessionFilter === $key ? 'dark' : 'outline'" :aria-current="$sessionFilter === $key ? 'page' : null">{{ $label }}</x-wm.button>
+            @endforeach
+        </nav>
+    @endif
     <p>El dispositivo es aproximado. Un acceso sin cierre registrado no demuestra que la sesión siga activa.</p>
     <div class="table-scroll">
         <table>

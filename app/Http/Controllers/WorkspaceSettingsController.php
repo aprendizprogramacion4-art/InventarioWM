@@ -24,10 +24,23 @@ class WorkspaceSettingsController extends Controller
             return redirect()->route('settings.diagnostics');
         }
 
+        $filter = request()->validate(['sessions' => ['sometimes', 'string', 'in:all,open,closed']])['sessions'] ?? 'all';
+        $canFilter = ! in_array('workspace_accesses.ended_at', $result['columns'], true);
+        if (! $canFilter) {
+            $filter = 'all';
+        }
+        $accesses = DB::table('workspace_accesses');
+        if ($filter === 'open') {
+            $accesses->whereNull('ended_at');
+        } elseif ($filter === 'closed') {
+            $accesses->whereNotNull('ended_at');
+        }
+
         return view('settings.workspace', [
+            'sessionFilter' => $filter, 'canFilter' => $canFilter,
             'healthy' => $result['healthy'],
             'settings' => DB::table('workspace_settings')->find(1),
-            'accesses' => DB::table('workspace_accesses')->orderByDesc('id')->simplePaginate(20)->fragment('accesses'),
+            'accesses' => $accesses->orderByDesc('id')->simplePaginate(20)->appends(['sessions' => $filter])->fragment('accesses'),
         ]);
     }
 

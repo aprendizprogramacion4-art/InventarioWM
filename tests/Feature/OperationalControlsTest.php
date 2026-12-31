@@ -127,6 +127,79 @@ class OperationalControlsTest extends TestCase
         $this->getJson(route('operations', ['filter' => 'unknown']))->assertUnprocessable()->assertJsonValidationErrors('filter');
     }
 
+    public function test_alerts_group_positive_lots_by_product_and_expiry_window(): void
+    {
+        $this->freezeTime();
+        $product = $this->order()->items->first()->product;
+        $data = ['product_id' => $product->id, 'quantity' => 1, 'notes' => 'Validar indicador'];
+        foreach ([-1, 0, 1, 30, 31] as $days) {
+            $this->post(route('movements.store'), $data + [
+                'type' => 'entry', 'lot' => 'WM'.$days, 'expires_on' => today()->addDays($days)->toDateString(),
+            ])->assertSessionHasNoErrors();
+        }
+        $this->post(route('movements.store'), $data + ['type' => 'exit', 'lot' => 'WM1'])->assertSessionHasNoErrors();
+        $alerts = collect($this->getJson(route('workspace.alerts'))->assertOk()->json('alerts'))->keyBy('key');
+        $this->assertSame('Productos: 1 · Lotes: 2', $alerts['soon']['detail']);
+        $this->assertSame('Productos: 1 · Lotes: 1', $alerts['expired']['detail']);
+        $this->get(route('dashboard'))->assertOk()->assertSee('Productos en riesgo por vencimiento');
+    }
+
+    public function test_losses_and_filtered_history_share_inclusive_dates(): void
+    {
+        $this->freezeTime();
+        $product = $this->order()->items->first()->product;
+        $product->update(['buy_price' => 12.35, 'sale_price' => 20]);
+        $this->post(route('movements.store'), [
+            'product_id' => $product->id, 'quantity' => 2, 'type' => 'exit',
+            'reason' => 'damage', 'notes' => 'Envase averiado',
+        ])->assertSessionHasNoErrors();
+
+        $period = ['from' => today()->toDateString(), 'until' => today()->toDateString()];
+        $this->get(route('operations', ['tab' => 'losses'] + $period))->assertOk()->assertSee('24,70 COP');
+        $history = ['tab' => 'history', 'kind' => 'movement'] + $period;
+        $this->get(route('operations', ['actor' => 'admin'] + $history))->assertOk()
+            ->assertSee('Envase averiado')->assertDontSee('Orden creada #');
+        $this->get(route('operations', ['actor' => 'otro'] + $history))->assertOk()->assertDontSee('Envase averiado');
+        $this->getJson(route('operations', ['from' => today()->addDay()->toDateString()] + $history))
+            ->assertUnprocessable()->assertJsonValidationErrors('until');
+    }
+
+    public function test_receipt_review_keeps_partial_returns_separate_from_gross_receipts(): void
+    {
+        $order = $this->order();
+        $item = $order->items->first();
+        foreach ([0, 3] as $before) {
+            $this->post(route('purchases.receive', $order), [
+                'received_before' => $before, 'received' => [$item->id => 3],
+            ])->assertSessionHasNoErrors();
+        }
+        $line = $order->receipts()->firstOrFail()->items()->firstOrFail();
+        $url = route('purchases.return', [$order, $line]);
+        $this->post($url, ['units' => 1, 'returned_before' => 0, 'justification' => 'Faltan accesorios'])->assertSessionHasNoErrors();
+        $this->get(route('operations', ['tab' => 'purchases']))->assertOk()->assertSee('Sin diferencias detectadas');
+        $this->post($url, ['units' => 1, 'returned_before' => 1, 'justification' => ''])
+            ->assertSessionHasErrors(['justification' => 'Explica la devolución con un texto de 5 a 350 caracteres.']);
+        $this->assertSame(7, $item->product->stock);
+    }
+
+    public function test_session_filters_distinguish_remote_closure_from_an_open_record(): void
+    {
+        $this->withSession(['admin_authenticated' => true, 'inventory_username' => 'admin']);
+        $data = ['role' => 'employee', 'created_at' => now()];
+        DB::table('workspace_accesses')->insert(['username' => 'pendiente.wm'] + $data);
+        DB::table('workspace_accesses')->insert(['username' => 'cerrada.wm', 'ended_at' => now(), 'end_reason' => 'revoked'] + $data);
+        $this->get(route('settings.edit', ['sessions' => 'open']))->assertOk()
+            ->assertSee('pendiente.wm')->assertDontSee('cerrada.wm');
+        $this->get(route('settings.edit', ['sessions' => 'closed']))->assertOk()
+            ->assertDontSee('pendiente.wm')->assertSee('cerrada.wm');
+    }
+
+    public function test_session_with_conflicting_roles_cannot_view_admin_reports(): void
+    {
+        $this->withSession(['admin_authenticated' => true, 'inventory_role' => 'employee'])
+            ->get(route('operations'))->assertRedirect(route('login'))->assertSessionMissing('admin_authenticated');
+    }
+
     public function test_admin_requires_a_fresh_authenticator_code_when_enabled(): void
     {
         $this->travelTo(now()->setTimestamp(2000000000));

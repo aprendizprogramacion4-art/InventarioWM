@@ -634,3 +634,23 @@ main[data-indicators=summary] .recent-panel { display: none !important; }
     .wm-control-box { padding: .7rem; }
     .inventory-tools > a[href*="/operations"] { grid-column: 1/-1; }
 }
+
+.wm-analysis .wm-operation-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    align-items: end;
+    gap: .8rem;
+}
+.wm-analysis .wm-operation-filters label { display: grid; gap: .35rem; min-width: 0; }
+.wm-operation-filters :is(input, select, .button), .wm-analysis .wm-doctor-actions .button {
+    min-width: 0; min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+}
+.wm-operation-filters :is(input, select) { width: 100%; box-sizing: border-box; }
+.wm-event > *, .wm-control-box label { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+    .wm-analysis .wm-doctor-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wm-operation-filters :is(input, select), .wm-control-box :is(input, textarea) { font-size: 16px; }
+}
+@media (max-width: 520px) {
+    .wm-analysis .wm-doctor-actions, .wm-analysis .wm-operation-filters { grid-template-columns: minmax(0, 1fr); }
+}

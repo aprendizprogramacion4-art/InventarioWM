@@ -6,6 +6,8 @@ use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderReceiptItem;
+use App\Services\LotBalances;
+use App\Services\ReceiptReview;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +20,9 @@ class OperationsController extends Controller
 {
     public function cancel(Request $request, PurchaseOrder $purchase): RedirectResponse
     {
-        $data = $request->validate(['cancel_reason' => ['required', 'string', 'min:5', 'max:500']]);
+        $data = $request->validate(['cancel_reason' => ['required', 'string', 'min:5', 'max:500']], [
+            'cancel_reason.*' => 'Explica la cancelación con un texto de 5 a 500 caracteres.',
+        ]);
         $changed = PurchaseOrder::whereKey($purchase->id)->whereNull('cancelled_at')
             ->where('status', 'pending')->whereDoesntHave('receipts')
             ->whereDoesntHave('items', fn ($query) => $query->where('quantity_received', '>', 0))
@@ -37,9 +41,16 @@ class OperationsController extends Controller
             'units' => ['required', 'integer', 'between:1,1000000'],
             'returned_before' => ['required', 'integer', 'min:0'],
             'justification' => ['required', 'string', 'min:5', 'max:350'],
+        ], [
+            'units.*' => 'Indica una cantidad entera entre 1 y 1.000.000, sin superar el saldo de la recepción.',
+            'returned_before.*' => 'Actualiza la orden para consultar las devoluciones anteriores.',
+            'justification.*' => 'Explica la devolución con un texto de 5 a 350 caracteres.',
         ]);
         DB::transaction(function () use ($purchase, $line, $data) {
             abort_unless($line->receipt->purchase_order_id == $purchase->id, 404);
+            if (ReceiptReview::discrepancies($line->purchase_order_item_id)->exists()) {
+                throw ValidationException::withMessages(['units' => 'Revisa esta orden en Control operativo → Compras antes de devolver. Faltan vínculos o hay cantidades inconsistentes.']);
+            }
             $units = (int) $data['units'];
             $previous = (int) InventoryMovement::where('receipt_line_id', $line->id)->where('type', 'exit')->sum('quantity');
             if ($previous !== (int) $data['returned_before'] || $previous + $units > $line->quantity) {
@@ -71,11 +82,7 @@ class OperationsController extends Controller
 
     private function lots(): Builder
     {
-        $balances = DB::table('inventory_movements')->whereNotNull('lot')
-            ->groupBy('product_id', 'lot')
-            ->selectRaw("product_id, lot, MIN(expires_on) AS expiry,
-                SUM(CASE WHEN type='entry' THEN quantity ELSE -quantity END) AS balance")
-            ->havingRaw('balance <> 0');
+        $balances = LotBalances::query();
 
         // Sum before filtering or paginating. Negative balances must not hide excess units.
         $totals = DB::query()->fromSub($balances, 'b')
@@ -89,11 +96,31 @@ class OperationsController extends Controller
 
     public function index(Request $request): View
     {
-        $tab = $request->validate(['tab' => ['sometimes', 'in:lots,losses,history']])['tab'] ?? 'lots';
+        $tab = $request->validate(['tab' => ['sometimes', 'in:lots,losses,history,purchases']])['tab'] ?? 'lots';
         $params = ['tab' => $tab];
         $today = today();
         $start = $today->toDateString();
         $end = $today->copy()->addDays(30)->toDateString();
+        $losses = [];
+        if (in_array($tab, ['history', 'losses'], true)) {
+            $fields = [
+                'from' => ['nullable', 'date_format:Y-m-d'],
+                'until' => ['nullable', 'date_format:Y-m-d'],
+            ];
+            if ($tab === 'history') {
+                $fields['actor'] = ['nullable', 'string', 'max:100'];
+                $fields['kind'] = ['nullable', 'string', 'in:movement,order,cancel,audit'];
+            }
+            $params += $request->validate($fields, [
+                'from.*' => 'Selecciona una fecha inicial válida.',
+                'until.*' => 'Selecciona una fecha final válida.',
+                'actor.*' => 'El nombre de usuario admite hasta 100 caracteres.',
+                'kind.*' => 'Selecciona una operación de la lista.',
+            ]);
+            if (isset($params['from'], $params['until']) && $params['from'] > $params['until']) {
+                throw ValidationException::withMessages(['until' => 'La fecha final debe ser igual o posterior a la inicial.']);
+            }
+        }
         if ($tab === 'lots') {
             $filter = $request->validate(['filter' => ['sometimes', 'string', 'in:all,review,expired,soon,undated']])['filter'] ?? 'all';
             $params['filter'] = $filter;
@@ -106,9 +133,16 @@ class OperationsController extends Controller
                 'undated' => $rows->whereNull('l.expiry'),
                 default => $rows,
             };
+        } elseif ($tab === 'purchases') {
+            $rows = ReceiptReview::discrepancies()->orderByDesc('order_id')->orderBy('item_id')->orderBy('line_id');
         } elseif ($tab === 'losses') {
-            $rows = InventoryMovement::with('product:id,name,sku')->where('type', 'exit')
-                ->whereIn('reason', ['damage', 'expired', 'loss'])->orderByDesc('id');
+            $base = DB::table('inventory_movements as m')->join('products as p', 'p.id', '=', 'm.product_id')
+                ->where('m.type', 'exit')->whereIn('m.reason', ['damage', 'expired', 'loss']);
+            $this->period($base, 'm.created_at', $params);
+            $losses = (clone $base)->groupBy('m.reason')
+                ->selectRaw('m.reason, SUM(m.quantity) AS units, SUM(ROUND(p.buy_price * 100) * m.quantity) AS cents,
+                    SUM(CASE WHEN COALESCE(p.buy_price, 0) <= 0 THEN m.quantity ELSE 0 END) AS unpriced')->get();
+            $rows = $base->select('m.*', 'p.name', 'p.buy_price')->orderByDesc('m.id');
         } else {
             $events = DB::table('inventory_movements as m')->join('products as p', 'p.id', '=', 'm.product_id')
                 ->selectRaw("m.created_at AS stamp, m.id, 'movement' AS kind, m.created_by AS actor,
@@ -118,11 +152,28 @@ class OperationsController extends Controller
                     ->selectRaw("cancelled_at, id, 'cancel', cancelled_by, 'Cancelación #' || id || ' · ' || cancel_reason"))
                 ->unionAll(DB::table('product_audits')->selectRaw("created_at, id, 'audit', changed_by, product_name || ' · ' || CASE action WHEN 'created' THEN 'Creado' WHEN 'updated' THEN 'Actualizado' WHEN 'deleted' THEN 'Eliminado' ELSE action END"));
             $rows = DB::query()->fromSub($events, 'events')->orderByDesc('stamp')->orderByDesc('id')->orderBy('kind');
+            $this->period($rows, 'stamp', $params);
+            foreach (['actor', 'kind'] as $field) {
+                if (isset($params[$field])) {
+                    $rows->where($field, $params[$field]);
+                }
+            }
         }
 
         return view('operations', [
+            'params' => $params, 'losses' => $losses,
             'tab' => $tab, 'filter' => $params['filter'] ?? null, 'start' => $start, 'end' => $end,
             'rows' => $rows->simplePaginate(25)->appends($params),
         ]);
+    }
+
+    private function period(Builder $query, string $column, array $params): void
+    {
+        if (isset($params['from'])) {
+            $query->where($column, '>=', $params['from']);
+        }
+        if (isset($params['until'])) {
+            $query->where($column, '<=', $params['until'].' 23:59:59.999999');
+        }
     }
 }

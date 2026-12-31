@@ -9,6 +9,7 @@ use App\Models\ProductAudit;
 use App\Models\Supplier;
 use App\Models\SupplierDelivery;
 use App\Services\InventoryCatalog;
+use App\Services\LotBalances;
 use App\Services\ProductSheet;
 use App\Services\SupplierDeliveryPendingSummary;
 use App\Services\WorkspaceAlerts;
@@ -138,7 +139,10 @@ class ProductController extends Controller
             }
         }
 
+        $lotAlerts = $admin ? LotBalances::alerts() : [];
+
         return view('dashboard', [
+            'lotAlerts' => $lotAlerts,
             'products' => $products,
             'catalogFilters' => $filters,
             'filterTotals' => $filterTotals,
@@ -158,11 +162,11 @@ class ProductController extends Controller
                 ->whereDoesntHave('movements', fn ($query) => $query->where('created_at', '>=', today()->subDays(89)))
                 ->selectRaw('COUNT(*) AS items_count, COALESCE(SUM(stock * buy_price), 0) AS amount')->first() : null,
             'inventoryValue' => (float) $inventorySummary->inventory_value,
-            'initialAlerts' => WorkspaceAlerts::fromCounts(
+            'initialAlerts' => array_merge(WorkspaceAlerts::fromCounts(
                 (int) $inventorySummary->low_stock_count,
                 (int) $inventorySummary->empty_stock_count,
                 (int) $supplierReviewSummary->pending_delivery_count,
-            ),
+            ), $lotAlerts),
             'canReviewSupplierDeliveries' => $admin,
             'supplierReviewSummary' => $supplierReviewSummary,
             'supplierDeliveriesNeedingAttention' => $supplierDeliveriesNeedingAttention,

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\SupplierDelivery;
+use App\Services\LotBalances;
 use App\Services\Replenishment;
 use App\Services\WorkspaceAlerts;
 use Carbon\CarbonImmutable;
@@ -19,11 +20,13 @@ class WorkspaceInsightsController extends Controller
         $stock = Product::query()->selectRaw('COUNT(*) AS total, SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END) AS depleted')
             ->whereColumn('stock', '<=', 'minimum_stock')->first();
         $pending = 0;
+        $lotAlerts = [];
         if (session('inventory_role') === 'admin' || session('admin_authenticated')) {
+            $lotAlerts = LotBalances::alerts();
             $pending = SupplierDelivery::whereHas('items', fn ($query) => $query->whereIn('status', ['pending', 'partially_approved']))->count();
         }
 
-        $alerts = WorkspaceAlerts::fromCounts((int) $stock->total, (int) $stock->depleted, $pending);
+        $alerts = array_merge(WorkspaceAlerts::fromCounts((int) $stock->total, (int) $stock->depleted, $pending), $lotAlerts);
 
         return response()->json(['alerts' => $alerts])->header('Cache-Control', 'private, no-store');
     }

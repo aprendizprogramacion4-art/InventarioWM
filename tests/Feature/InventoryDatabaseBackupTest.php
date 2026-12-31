@@ -198,6 +198,15 @@ class InventoryDatabaseBackupTest extends TestCase
         $this->assertCount(2, File::files($this->backupDirectory));
     }
 
+    public function test_failed_trial_restore_keeps_the_previous_backup_and_cleans_temporary_files(): void
+    {
+        $this->artisan('inventory:backup')->assertSuccessful();
+        $before = scandir($this->backupDirectory);
+        DB::statement('DROP TABLE products');
+        $this->artisan('inventory:backup', ['--keep' => 1])->assertFailed();
+        $this->assertSame($before, scandir($this->backupDirectory));
+    }
+
     public function test_backup_rejects_an_in_memory_database(): void
     {
         config(['database.connections.sqlite.database' => ':memory:']);

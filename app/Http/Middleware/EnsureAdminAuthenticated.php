@@ -15,6 +15,12 @@ class EnsureAdminAuthenticated
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // An explicit non-admin role takes precedence over the legacy session flag.
+        $role = $request->session()->get('inventory_role');
+        if ($role !== null && $role !== 'admin') {
+            $request->session()->forget('admin_authenticated');
+        }
+
         if (! $request->session()->get('inventory_authenticated') && ! $request->session()->get('admin_authenticated')) {
             return redirect()->route('login');
         }
@@ -43,8 +49,6 @@ class EnsureAdminAuthenticated
 
         // Employee and supplier sessions are bound to an active account and its current version.
         // Updating credentials or disabling an account invalidates earlier sessions.
-        $role = $request->session()->get('inventory_role');
-
         if (in_array($role, ['employee', 'supplier'], true)) {
             $userId = $request->session()->get('inventory_user_id');
             $account = $userId === null ? null : User::query()
@@ -87,7 +91,6 @@ class EnsureAdminAuthenticated
 
         // Reject incomplete or unknown inventory sessions while preserving
         // compatibility with the administrator session created by older versions.
-        $role = $request->session()->get('inventory_role');
         $hasLegacyAdminSession = (bool) $request->session()->get('admin_authenticated');
 
         if (! $hasLegacyAdminSession && ! in_array($role, ['admin', 'employee', 'supplier'], true)) {

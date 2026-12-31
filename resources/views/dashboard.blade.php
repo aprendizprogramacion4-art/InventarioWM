@@ -46,6 +46,16 @@
         @endif
     </div>
 </section>
+@if ($lotAlerts)
+    <section class="panel wm-analysis" aria-label="Productos en riesgo por vencimiento">
+        <h2>Productos en riesgo por vencimiento</h2>
+        <div class="wm-doctor-actions">
+            @foreach ($lotAlerts as $alert)
+                <x-wm.button :href="$alert['url']" variant="outline">{{ $alert['label'] }} · {{ $alert['detail'] }}</x-wm.button>
+            @endforeach
+        </div>
+    </section>
+@endif
 
 <dl class="inventory-metrics" aria-label="Resumen de todo el inventario">
     <div class="inventory-metric">

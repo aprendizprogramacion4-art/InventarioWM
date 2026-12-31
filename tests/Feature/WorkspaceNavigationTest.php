@@ -540,6 +540,9 @@ class WorkspaceNavigationTest extends TestCase
         ] as $route) {
             $pages[$route] = $this->get(route($route))->assertOk()->getContent();
         }
+        foreach (['history', 'losses', 'purchases'] as $tab) {
+            $pages['operations.'.$tab] = $this->get(route('operations', ['tab' => $tab]))->assertOk()->getContent();
+        }
         $this->post(route('logout'));
         User::create([
             'name' => 'Marta', 'username' => 'portal.test', 'password' => 'supplier-test',
