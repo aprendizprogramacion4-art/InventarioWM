@@ -14,6 +14,7 @@ use App\Services\LossReport;
 use App\Services\LotBalances;
 use App\Services\ProductSheet;
 use App\Services\ProductWorkbook;
+use App\Services\StockReservations;
 use App\Services\SupplierDeliveryPendingSummary;
 use App\Services\WorkspaceAlerts;
 use Illuminate\Http\JsonResponse;
@@ -63,6 +64,14 @@ class ProductController extends Controller
             ->orderBy('id')
             ->limit(20)
             ->get(['id', 'name', 'sku', 'stock', 'minimum_stock']);
+
+        $held = StockReservations::active()->whereIn('product_id', $products->modelKeys())->groupBy('product_id')
+            ->selectRaw('product_id, SUM(quantity - delivered) AS units')->pluck('units', 'product_id');
+        foreach ($products as $product) {
+            if (isset($held[$product->id])) {
+                $product->available = $product->stock - $held[$product->id];
+            }
+        }
 
         return response()->json(['data' => $products]);
     }
@@ -145,7 +154,12 @@ class ProductController extends Controller
 
         $lotAlerts = $admin ? LotBalances::alerts() : [];
 
+        $reservations = $admin ? StockReservations::totals() : null;
+        $held = StockReservations::active()->whereIn('product_id', $products->pluck('id'))->groupBy('product_id')
+            ->selectRaw('product_id, SUM(quantity - delivered) AS units')->pluck('units', 'product_id');
+
         return view('dashboard', [
+            'reservations' => $reservations, 'held' => $held,
             'lossMonths' => $admin ? LossReport::months() : [],
             'lotAlerts' => $lotAlerts,
             'products' => $products,
@@ -171,7 +185,7 @@ class ProductController extends Controller
                 (int) $inventorySummary->low_stock_count,
                 (int) $inventorySummary->empty_stock_count,
                 (int) $supplierReviewSummary->pending_delivery_count,
-            ), $lotAlerts),
+            ), $lotAlerts, $admin ? StockReservations::notices($reservations) : []),
             'canReviewSupplierDeliveries' => $admin,
             'supplierReviewSummary' => $supplierReviewSummary,
             'supplierDeliveriesNeedingAttention' => $supplierDeliveriesNeedingAttention,
@@ -334,6 +348,7 @@ class ProductController extends Controller
         $admin = session('inventory_role') === 'admin' || session('admin_authenticated');
 
         return view('products.show', [
+            'heldUnits' => StockReservations::held($product->id),
             'catalogFilters' => $this->catalogFilters($request),
             'product' => $product->load('supplier:id,name'),
             'photo' => DB::table('product_photos')->where('product_id', $product->id)->first(),
@@ -428,7 +443,8 @@ class ProductController extends Controller
                 ->firstOrFail();
 
             if (
-                $lockedProduct->movements()->exists()
+                DB::table('stock_reservations')->where('product_id', $lockedProduct->id)->exists()
+                || $lockedProduct->movements()->exists()
                 || $lockedProduct->purchaseOrderItems()->exists()
                 || $lockedProduct->supplierDeliveryItems()->exists()
                 || $lockedProduct->inventoryCounts()->where('status', 'pending')->exists()
@@ -451,7 +467,7 @@ class ProductController extends Controller
         });
 
         if (! $deleted) {
-            return back()->withErrors(['product' => 'No se puede eliminar un producto con movimientos, órdenes de compra, entregas de proveedores o conteos físicos pendientes.']);
+            return back()->withErrors(['product' => 'No se puede eliminar un producto con movimientos, órdenes de compra, entregas de proveedores o conteos físicos pendientes. Revisa también sus reservas internas.']);
         }
 
         return redirect()->route('dashboard', $filters)->with('status', 'Producto eliminado.');

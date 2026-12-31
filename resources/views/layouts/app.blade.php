@@ -56,6 +56,7 @@
                         : ['Operación' => [
                             ['Inventario', 'dashboard', ['dashboard', 'products.*', 'workspace.notifications'], 'package'],
                             ['Entradas y salidas', 'movements.index', ['movements.*'], 'arrow-left-right'],
+                            ['Reservas internas', 'reservations.index', ['reservations.*'], 'clipboard-check'],
                             ['Verificar existencias', 'stock-count.index', ['stock-count.*'], 'clipboard-check'],
                             ['Informes', 'reports.index', ['reports.*'], 'chart-column'],
                         ]];

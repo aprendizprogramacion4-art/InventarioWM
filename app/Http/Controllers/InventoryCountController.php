@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\InventoryCount;
 use App\Models\InventoryMovement;
 use App\Models\Product;
+use App\Services\StockReservations;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -272,6 +273,10 @@ class InventoryCountController extends Controller
 
             if ($adjustedStock < 0 || $adjustedStock > 1000000) {
                 return ['error' => 'No se puede aplicar esta diferencia sobre el stock vigente. Revisa los movimientos posteriores o realiza un nuevo conteo.'];
+            }
+
+            if ($adjustedStock < $currentStock && $adjustedStock < StockReservations::held($product->id)) {
+                return ['error' => 'El conteo dejaría menos unidades que las reservadas. Revisa las reservas internas antes de aprobar.'];
             }
 
             $actor = (string) session(

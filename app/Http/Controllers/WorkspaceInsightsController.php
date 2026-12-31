@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\SupplierDelivery;
 use App\Services\LotBalances;
 use App\Services\Replenishment;
+use App\Services\StockReservations;
 use App\Services\WorkspaceAlerts;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -22,7 +23,7 @@ class WorkspaceInsightsController extends Controller
         $pending = 0;
         $lotAlerts = [];
         if (session('inventory_role') === 'admin' || session('admin_authenticated')) {
-            $lotAlerts = LotBalances::alerts();
+            $lotAlerts = array_merge(LotBalances::alerts(), StockReservations::notices(StockReservations::totals()));
             $pending = SupplierDelivery::whereHas('items', fn ($query) => $query->whereIn('status', ['pending', 'partially_approved']))->count();
         }
 

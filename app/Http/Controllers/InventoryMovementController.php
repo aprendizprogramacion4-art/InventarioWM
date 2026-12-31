@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Services\LotBalances;
+use App\Services\StockReservations;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -222,6 +223,10 @@ class InventoryMovementController extends Controller
 
             if ($data['type'] === 'exit' && $product->stock < $data['quantity']) {
                 return 'Stock insuficiente para '.$product->name.'.';
+            }
+
+            if ($data['type'] === 'exit' && $product->stock - $data['quantity'] < StockReservations::held($product->id)) {
+                return 'La salida consumiría unidades reservadas. Consulta Reservas internas antes de continuar.';
             }
 
             if (isset($data['lot'])) {

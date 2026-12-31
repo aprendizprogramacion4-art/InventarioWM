@@ -35,6 +35,7 @@ class EmployeeModules
         }
 
         return match ($route) {
+            'reservations.index', 'reservations.store' => $account?->can_move && $account?->can_exit,
             'movements.export' => (bool) $account?->can_export_movements,
             'reports.columns', 'reports.excel' => (bool) $account?->can_export_reports,
             'stock-count.store' => (bool) $account?->can_submit_count,

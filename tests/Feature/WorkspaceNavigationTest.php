@@ -535,7 +535,7 @@ class WorkspaceNavigationTest extends TestCase
             'dashboard', 'products.review', 'workspace.notifications', 'movements.index', 'stock-count.index',
             'reports.index', 'reports.monthly', 'categories.index', 'suppliers.index',
             'purchases.index', 'purchases.create', 'purchases.plan', 'purchases.performance',
-            'operations', 'inventory.abc', 'supplier-deliveries.index',
+            'operations', 'reservations.index', 'inventory.abc', 'supplier-deliveries.index',
             'product-audits.index', 'users.index', 'users.activity', 'settings.edit', 'settings.diagnostics', 'backups.index',
         ] as $route) {
             $pages[$route] = $this->get(route($route))->assertOk()->getContent();

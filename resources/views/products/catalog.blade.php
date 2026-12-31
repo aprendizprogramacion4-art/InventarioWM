@@ -107,6 +107,9 @@
                             <td class="catalog-source">{{ $product->category }}<small>{{ $supplierName }}</small></td>
                             <td class="catalog-number">
                                 <strong>{{ number_format($product->stock, 0, ',', '.') }}</strong>
+                                @if (isset($held[$product->id]))
+                                    <small class="wm-held">{{ $product->stock - $held[$product->id] }} libres · {{ $held[$product->id] }} reservadas</small>
+                                @endif
                                 <small>Mín. {{ number_format($product->minimum_stock, 0, ',', '.') }}</small>
                                 @if ($product->stock < $product->minimum_stock)
                                     <small class="wm-deficit">{{ $product->minimum_stock - $product->stock === 1 ? 'Falta' : 'Faltan' }} {{ number_format($product->minimum_stock - $product->stock, 0, ',', '.') }} para el mínimo</small>
@@ -133,7 +136,7 @@
                                 <div class="catalog-actions">
                                     @if ($canMove)
                                         <x-wm.button size="sm" hidden data-movement-product="{{ $product->id }}" data-stock="{{ $product->stock }}" data-minimum="{{ $product->minimum_stock }}"
-                                            data-label="{{ $product->name }} · {{ $product->sku ?: 'Sin código' }} · {{ $product->stock }} disponibles">Registrar movimiento</x-wm.button>
+                                            data-label="{{ $product->name }} · {{ $product->sku ?: 'Sin código' }} · {{ $product->stock - ($held[$product->id] ?? 0) }} disponibles">Registrar movimiento</x-wm.button>
                                     @endif
                                     <x-wm.button :href="route('movements.index', ['product_id' => $product->id])" variant="outline" size="sm">Ver historial</x-wm.button>
                                     @if ($canManageCatalog)

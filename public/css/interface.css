@@ -668,3 +668,34 @@ main[data-indicators=summary] .recent-panel { display: none !important; }
     .wm-loss-bars li { grid-template-columns: 1fr auto; gap: .3rem; }
     .wm-loss-bars meter { grid-row: 2; grid-column: 1/-1; }
 }
+
+.wm-reservations { display: grid; gap: 1rem; min-width: 0; grid-template-columns: minmax(0,1fr); }
+.wm-reserve-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1rem 1.25rem; border-inline-start: 4px solid var(--ui-accent); }
+.wm-reserve-strip .button { margin-inline-start: auto; }
+.wm-reserve-cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .85rem; }
+.wm-reservations a.wm-reserve-link { display: grid; gap: .55rem; padding: 1.1rem; color: inherit; text-decoration: none; border: 1px solid var(--ui-border); border-radius: 1rem; }
+.wm-reservations a.wm-reserve-link:is(:hover,:focus-visible,[aria-current]) { border-color: var(--ui-accent); box-shadow: inset 0 -3px var(--ui-accent); }
+.wm-reserve-link strong { font-size: 1.85rem; font-variant-numeric: tabular-nums; }
+.wm-reservations summary { padding-block: .65rem; cursor: pointer; font-weight: 650; }
+.wm-request { padding: .5rem 1.25rem; }
+.wm-request-grid { display: grid; align-items: start; gap: 1rem; grid-template-columns: 2fr 1.5fr 1fr 1.3fr; padding-block: 1rem; }
+.wm-request-product { position: relative; }
+.wm-reservations :is(label, .wm-reservation form) { display: grid; gap: .45rem; min-width: 0; }
+.wm-reservations :is(input,select,.button) { width: 100%; min-width: 0; min-height: 44px; max-width: 100%; white-space: normal; }
+.wm-reservation { display: grid; grid-template-columns: 1.2fr 1fr 1fr; align-items: start; gap: 1.5rem; border-top: 1px solid var(--ui-border); padding-block: 1.35rem; }
+.wm-reservation > div, .wm-reserve-link { min-width: 0; overflow-wrap: anywhere; }
+.wm-reservation progress { display: block; width: 100%; height: .9rem; margin: .6rem 0; accent-color: var(--ui-accent); }
+.wm-reservation h3 { font-size: 1.2rem; margin-top: .3rem; }
+.wm-late { color: #ad351e; }
+[data-theme="dark"] .wm-late { color: #ffac98; }
+.wm-held { font-weight: 650; }
+@media (max-width: 1050px) {
+    .wm-request-grid, .wm-reserve-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .wm-reservation { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .wm-reservation > div:last-child { grid-column: 1/-1; }
+}
+@media (max-width: 620px) {
+    .wm-request-grid, .wm-reservation { grid-template-columns: minmax(0,1fr); gap: .85rem; }
+    .wm-reservations a.wm-reserve-link { padding: .8rem; }
+    .wm-reservations input, .wm-reservations select { font-size: 16px; }
+}
