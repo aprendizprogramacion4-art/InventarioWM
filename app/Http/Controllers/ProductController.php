@@ -9,6 +9,7 @@ use App\Models\ProductAudit;
 use App\Models\Supplier;
 use App\Models\SupplierDelivery;
 use App\Services\InventoryCatalog;
+use App\Services\InventoryReportXlsxExporter;
 use App\Services\LossReport;
 use App\Services\LotBalances;
 use App\Services\ProductSheet;
@@ -18,6 +19,7 @@ use App\Services\WorkspaceAlerts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -276,6 +278,15 @@ class ProductController extends Controller
         );
 
         return (string) $product->sku;
+    }
+
+    public function template(InventoryReportXlsxExporter $exporter): Response
+    {
+        return response($exporter->productTemplate(), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="plantilla-productos-wm.xlsx"',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     public function import(Request $request, ProductSheet $sheet): View|RedirectResponse

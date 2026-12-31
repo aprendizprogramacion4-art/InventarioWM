@@ -86,6 +86,8 @@ Route::middleware('admin')->group(function () {
             ->middleware('throttle:30,1,stock-count')
             ->name('stock-count.reject');
 
+        Route::get('/products/import/template.xlsx', [ProductController::class, 'template'])
+            ->middleware('throttle:10,1,product-template')->name('products.template');
         Route::match(['get', 'post'], '/products/import', [ProductController::class, 'import'])->middleware('throttle:10,1,product-import')->name('products.import');
         Route::post('/products', [ProductController::class, 'store'])->middleware('throttle:20,1,catalog')->name('products.store');
         Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');

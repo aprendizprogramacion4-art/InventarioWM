@@ -55,8 +55,12 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
-          extensions: mbstring, dom, xml, xmlwriter, fileinfo, pdo_sqlite, sqlite3, zip
+          extensions: mbstring, dom, xml, xmlwriter, fileinfo, pdo_sqlite, sqlite3, ${{ matrix.php-version == '8.5' && ':zip' || 'zip' }}
           coverage: none
+
+      - name: Confirm Codespaces configuration without ZipArchive
+        if: matrix.php-version == '8.5'
+        run: php -r 'exit((int) class_exists("ZipArchive"));'
 
       - name: Validate Composer configuration
         run: composer validate --strict

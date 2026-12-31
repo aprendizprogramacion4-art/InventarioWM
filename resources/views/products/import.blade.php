@@ -4,6 +4,8 @@
 <nav class="wm-crumb" aria-label="Ruta de navegación"><x-wm.button :href="route('dashboard').'#productos'" variant="outline" size="sm"><x-wm.icon name="arrow-left" /> Inventario</x-wm.button> / Importar productos</nav>
 <section class="panel wm-sheet">
     <h1>Productos desde Excel</h1>
+    <x-wm.button :href="route('products.template')" variant="outline">Descargar plantilla Excel</x-wm.button>
+    <p>Completa la plantilla desde la fila 2. Conserva sus encabezados y usa una categoría ya registrada.</p>
     <p>Copia hasta 50 filas de Excel sin los encabezados. Usa estas cinco columnas en orden.</p>
     <ol class="sheet-columns">
         <li>Código (SKU)</li><li>Nombre</li><li>Categoría existente</li><li>Cantidad inicial</li><li>Mínimo</li>
@@ -12,7 +14,7 @@
     <form method="POST" action="{{ route('products.import') }}" enctype="multipart/form-data" class="form-stack">
         @csrf
         <label for="workbook">Subir libro Excel (.xlsx) · hasta 500 productos y 2 MB</label>
-        <small>Usa una sola hoja, sin títulos ni fórmulas, con las mismas columnas A a E. Revisa los datos antes de confirmar.</small>
+        <small>Usa una sola hoja sin fórmulas, con las columnas A a E. Puedes conservar los encabezados de la plantilla u omitirlos. Revisa los datos antes de confirmar.</small>
         <input id="workbook" class="wm-control" name="workbook" type="file" accept=".xlsx" required>
         <button type="submit" class="button button-outline">Revisar archivo Excel</button>
     </form>
