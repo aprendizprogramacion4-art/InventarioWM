@@ -12,15 +12,20 @@ class InventoryDiagnostics
         'product_audits', 'inventory_counts', 'purchase_orders', 'purchase_order_items',
         'purchase_order_receipts', 'purchase_order_receipt_items', 'supplier_deliveries',
         'supplier_delivery_items', 'supplier_delivery_events', 'product_photos',
+        'receipt_links', 'loss_costs', 'product_cost_history',
         'otp_uses', 'workspace_settings', 'workspace_accesses', 'employee_events', 'failed_accesses',
     ];
 
     private const COLUMNS = [
         'products' => ['sku', 'name', 'stock', 'minimum_stock', 'buy_price', 'sale_price'],
         'inventory_movements' => ['product_id', 'quantity', 'type', 'stock_before', 'stock_after', 'request_id', 'receipt_line_id'],
+        'receipt_links' => ['line_id', 'movement_id', 'actor', 'created_at'],
+        'loss_costs' => ['movement_id', 'cents'],
+        'product_cost_history' => ['product_id', 'cents', 'created_at'],
         'otp_uses' => ['token', 'expires'],
         'purchase_orders' => ['promised_on', 'cancelled_at', 'cancelled_by', 'cancel_reason'],
-        'users' => ['username', 'password', 'role', 'is_active', 'auth_version', 'can_move', 'can_count', 'can_report'],
+        'users' => ['username', 'password', 'role', 'is_active', 'auth_version', 'can_move', 'can_count', 'can_report',
+            'can_enter', 'can_exit', 'can_write_off', 'can_export_movements', 'can_export_reports', 'can_submit_count'],
         'failed_accesses' => ['username', 'reason', 'created_at'],
         'workspace_settings' => ['id', 'company', 'nit', 'address', 'phone', 'logo'],
         'workspace_accesses' => ['id', 'username', 'role', 'created_at', 'device', 'ended_at', 'end_reason'],
@@ -70,6 +75,11 @@ class InventoryDiagnostics
             $stage = 'Claves foráneas activas';
             $checks[$stage] = (int) $db->scalar('PRAGMA foreign_keys') === 1;
             if ($full) {
+                $stage = 'Registro automático de costos y bajas';
+                $checks[$stage] = $db->table('sqlite_master')->where('type', 'trigger')
+                    ->whereIn('name', ['wm_initial_cost', 'wm_changed_cost', 'wm_loss_cost'])->count() === 3;
+                $stage = 'Excel disponible con DOM y zlib';
+                $checks[$stage] = extension_loaded('dom') && function_exists('gzinflate');
                 $stage = 'Integridad del archivo SQLite';
                 $checks[$stage] = $db->scalar('PRAGMA integrity_check(1)') === 'ok';
                 $stage = 'Relaciones entre registros';

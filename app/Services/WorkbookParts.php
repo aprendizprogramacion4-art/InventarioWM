@@ -38,7 +38,7 @@ class WorkbookParts
                 continue;
             }
             if (isset($this->parts[$name]) || ($entry['flags'] & 1) || $entry['size'] > self::LIMIT
-                || $entry['offset'] + 30 > $dir['offset']) {
+                || $dir['offset'] < $entry['offset'] + 30) {
                 $this->invalid();
             }
             $this->parts[$name] = $entry + ['end' => $dir['offset']];
