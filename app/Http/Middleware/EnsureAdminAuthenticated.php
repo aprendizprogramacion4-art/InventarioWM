@@ -15,6 +15,12 @@ class EnsureAdminAuthenticated
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // An explicit non-admin role takes precedence over the legacy session flag.
+        $role = $request->session()->get('inventory_role');
+        if ($role !== null && $role !== 'admin') {
+            $request->session()->forget('admin_authenticated');
+        }
+
         if (! $request->session()->get('inventory_authenticated') && ! $request->session()->get('admin_authenticated')) {
             return redirect()->route('login');
         }
@@ -26,14 +32,6 @@ class EnsureAdminAuthenticated
             $request->session()->regenerateToken();
 
             return redirect()->route('login');
-        }
-
-        $role = $request->session()->get('inventory_role');
-        if ($request->session()->get('admin_authenticated') && $role !== null && $role !== 'admin') {
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return redirect()->route('login')->withErrors(['username' => 'Los permisos de la sesión cambiaron. Vuelve a ingresar.']);
         }
 
         $access = $request->session()->get('workspace_access_id');
